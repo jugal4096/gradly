@@ -23,9 +23,8 @@ export async function syncUser(data: SyncUserData) {
       email = EXCLUDED.email,
       display_name = EXCLUDED.display_name,
       last_login_at = NOW(),
-      active = CASE WHEN users.deleted_at IS NOT NULL THEN TRUE ELSE users.active END,
-      deleted_at = NULL,
       updated_at = NOW()
+    WHERE users.deleted_at IS NULL
 
     RETURNING
       id,
@@ -66,7 +65,7 @@ export async function findUserByFirebaseUid(firebaseUid: string) {
       created_at,
       updated_at
     FROM users
-    WHERE firebase_uid = $1
+    WHERE firebase_uid = $1 AND active = TRUE AND deleted_at IS NULL
     LIMIT 1;
   `;
 

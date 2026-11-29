@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 import { buildExamTimeline, detectSchemeFamily, type ExamProfile } from "./exam-profile-intelligence";
 import "./ExamProfileSetupPage.css";
 
@@ -16,9 +17,12 @@ const makeAttempt = (): BacklogAttempt => ({ id: `attempt-${Date.now()}-${Math.r
 
 export default function ExamProfileSetupPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const studentProfileStorageKey = user?.uid ? `gradly:v2:student:user_${user.uid}:gradly_student_profile` : "gradly:v2:student:signed_out:gradly_student_profile";
+  const studentExamProfileStorageKey = user?.uid ? `gradly:v2:student:user_${user.uid}:gradly_student_exam_profile` : "gradly:v2:student:signed_out:gradly_student_exam_profile";
   const academic: AcademicProfile = useMemo(() => {
-    try { return JSON.parse(localStorage.getItem("gradly_student_profile") || "{}"); } catch { return {}; }
-  }, []);
+    try { return JSON.parse(localStorage.getItem(studentProfileStorageKey) || "{}"); } catch { return {}; }
+  }, [studentProfileStorageKey]);
   const total = Math.max(1, Number(academic.totalSemesters) || (/mca|m\\.?tech/i.test(academic.programName || "") ? 4 : 8));
   const current = Number(academic.semester) || null;
   const maximumExamSemester = current === null ? 0 : Math.min(total, current);
@@ -113,7 +117,7 @@ export default function ExamProfileSetupPage() {
       sessions: timeline.map(item => ({ ...item, sessionLabel: sessionChoices[item.semester] || item.sessionLabel, estimated: !sessionChoices[item.semester], state: semesterRecords[item.semester]?.eseStatus === "PASSED" ? "DECLARED" : semesterRecords[item.semester]?.eseStatus === "AWAITING_RESULT" ? "AWAITING_RESULT" : appeared.includes(String(item.semester)) ? "AWAITING_RESULT" : item.semester < (current || 0) ? "UNKNOWN" : "NOT_APPEARED" })),
     };
     const backlogAttempts = timeline.flatMap(item => (semesterRecords[item.semester]?.backlogAttempts || []).map(attempt => ({ ...attempt, semester: item.semester })));
-    localStorage.setItem("gradly_student_exam_profile", JSON.stringify({ ...profile, pendingBacklogCount: backlogs === "" ? null : Number(backlogs), appearedSemesters: appeared.map(Number), semesterRecords, backlogAttempts, academicDelayYears: confirmedDelayYears, recommendedNextSemester: nextSemester, recommendedNextSession }));
+    localStorage.setItem(studentExamProfileStorageKey, JSON.stringify({ ...profile, pendingBacklogCount: backlogs === "" ? null : Number(backlogs), appearedSemesters: appeared.map(Number), semesterRecords, backlogAttempts, academicDelayYears: confirmedDelayYears, recommendedNextSemester: nextSemester, recommendedNextSession }));
     setBusy(false);
     navigate("/dashboard", { replace: true });
   }

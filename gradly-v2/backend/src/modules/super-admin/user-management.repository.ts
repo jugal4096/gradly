@@ -235,9 +235,11 @@ export async function findStudentById(
   const query = `
     SELECT
       u.id,
+      u.email,
       u.display_name,
       u.role,
       u.active,
+      u.deleted_at,
       u.last_login_at,
       u.created_at,
       u.updated_at,
@@ -287,7 +289,6 @@ export async function findStudentById(
     WHERE
       u.id = $1
       AND u.role = 'STUDENT'
-      AND u.deleted_at IS NULL
 
     LIMIT 1;
   `;
