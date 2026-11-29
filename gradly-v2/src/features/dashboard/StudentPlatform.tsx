@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -385,7 +385,7 @@ export default function StudentPlatform() {
   const storageIdentity = user?.uid ? `user_${user.uid}` : isGuest
     ? `guest_${localStorage.getItem("gradly_guest_id") || "session"}`
     : "signed_out";
-  const studentStorage = createStudentStorage(storageIdentity);
+  const studentStorage = useMemo(() => createStudentStorage(storageIdentity), [storageIdentity]);
   const [guestSessionReady,setGuestSessionReady] = useState(() => Boolean(studentStorage.getItem("gradly_guest_session_token")));
   const sectionStorageKey = "gradly_user_last_section_" + (user?.uid || ("guest_" + (studentStorage.getItem("gradly_guest_id") || "session")));
   const validSections: Section[] = ["home","sgpa","sgpaWhatIf","sgpaPlanner","tracker","cgpa","cgpaWhatIf","planner","cgpaTracker","community","events","assistant","aiStudyPlanner","profile","academicManagement","settings","credits"];
@@ -425,7 +425,7 @@ export default function StudentPlatform() {
     if (!user || isGuest) { setSecurityNoticeOpen(false); return; }
     const acknowledgementKey = "gradly_security_notice_ack_v1_" + user.uid;
     setSecurityNoticeOpen(studentStorage.getItem(acknowledgementKey) !== "true");
-  }, [user?.uid, isGuest]);
+  }, [user?.uid, isGuest, studentStorage]);
   function acknowledgeSecurityNotice() {
     if (securityNoticeCountdown > 0) return;
     if (user?.uid) studentStorage.setItem("gradly_security_notice_ack_v1_" + user.uid, "true");
@@ -491,7 +491,7 @@ export default function StudentPlatform() {
 
   useEffect(() => {
     if (isGuest) studentStorage.setItem("gradly_guest_subjects", JSON.stringify(subjects));
-  }, [isGuest, subjects]);
+  }, [isGuest, subjects, studentStorage]);
 
   useEffect(() => {
     setCgpaWhatIfSgpas(Object.fromEntries(results.map(row=>[row.semester,String(row.sgpa)])));
@@ -517,6 +517,8 @@ export default function StudentPlatform() {
     setProfile(emptyProfile);
     setOnboarding(!isGuest);
     setSelectedSemester(1);
+    setWhatIfSemester(1);
+    setPlannerSemester(1);
     setSubjects(isGuest
       ? Array.from({length:5},(_,i)=>({id:i+1,name:`Subject ${i+1}`,credits:3,grade:"A"}))
       : [{id:1,name:"",credits:3,grade:"A"}]);
@@ -587,7 +589,7 @@ export default function StudentPlatform() {
       } catch(error) { if(!cancelled) setNotice(error instanceof Error?error.message:"Unable to sync academic profile."); }
     })();
     return ()=>{cancelled=true;};
-  }, [isGuest, user]);
+  }, [isGuest, user, studentStorage]);
 
   useEffect(() => {
     if (isGuest || !user || !profile.curriculumId || !selectedSemester) return;
@@ -729,7 +731,7 @@ export default function StudentPlatform() {
       }
     })();
     return ()=>{cancelled=true;};
-  }, [isGuest, user, profile.curriculumId, selectedSemester, savedSubjectsBySemester]);
+  }, [isGuest, user, profile.curriculumId, selectedSemester, savedSubjectsBySemester, studentStorage]);
 
   useEffect(() => {
     if(isGuest || !user || !profile.curriculumId || section!=="sgpaWhatIf") return;
@@ -756,7 +758,7 @@ export default function StudentPlatform() {
       } finally {if(!cancelled)setWhatIfLoading(false);}
     })();
     return ()=>{cancelled=true;};
-  },[isGuest,user,profile.curriculumId,whatIfSemester,savedSubjectsBySemester,section]);
+  },[isGuest,user,profile.curriculumId,whatIfSemester,savedSubjectsBySemester,section,studentStorage]);
 
   useEffect(() => {
     setPlannerSemester(currentSemester);
@@ -800,7 +802,7 @@ export default function StudentPlatform() {
       } finally {if(!cancelled)setPlannerLoading(false);}
     })();
     return ()=>{cancelled=true;};
-  },[section,isGuest,profile.curriculumId,plannerSemester,savedSubjectsBySemester,subjects]);
+  },[section,isGuest,profile.curriculumId,plannerSemester,savedSubjectsBySemester,subjects,studentStorage]);
 
   const whatIfWeighted=whatIfSubjects.filter(subject=>subject.name.trim()&&subject.credits>0&&POINTS[subject.grade]!==undefined).reduce((sum,subject)=>sum+POINTS[subject.grade]*subject.credits,0);
   const whatIfCountedCredits=whatIfSubjects.filter(subject=>subject.name.trim()&&subject.credits>0).reduce((sum,subject)=>sum+subject.credits,0);
@@ -1385,6 +1387,7 @@ export default function StudentPlatform() {
   const programmeName=profile.programName.toLowerCase();
   const totalProgrammeSemesters=programmeName.includes("mca")||programmeName.includes("m.tech")||programmeName.includes("mtech")?4:8;
 
+  if (previousStorageIdentity.current !== storageIdentity) return <main className="sp-shell" aria-live="polite">Switching student account…</main>;
   if (isGuest && !guestSessionReady) return <GuestOnboarding onComplete={() => setGuestSessionReady(true)} />;
   if (onboarding && !isGuest) return <Navigate to="/academic-setup" replace />;
 
