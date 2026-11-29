@@ -192,9 +192,9 @@ export async function updateStudentProfileController(req: AuthenticatedRequest, 
 
 
 
-/** Student-requested account deletion. The account is disabled and soft-deleted;
- * the original ID, profile, academic records and audit history remain available
- * only through the protected Super Admin directory.
+/** Student-requested account deletion. The account and academic history are
+ * retained for protected Super Admin review, but hidden from all student-facing
+ * endpoints by disabling and soft-deleting the account.
  */
 export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Response) {
   const firebaseUid = req.firebaseUser?.uid;
@@ -216,23 +216,9 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
       return res.status(410).json({ message: "This student account has already been deleted." });
     }
     const userId = account.rows[0].id;
-    // Remove student-owned academic data before disabling the login. This is
-    // transactional: any foreign-key failure rolls back the entire deletion.
-    await client.query(
-      `DELETE FROM public.student_semester_courses
-       WHERE student_semester_id IN (
-         SELECT ss.id FROM public.student_semesters ss
-         JOIN public.student_profiles sp ON sp.id = ss.student_profile_id
-         WHERE sp.user_id = $1
-       )`, [userId]
-    );
-    await client.query(
-      `DELETE FROM public.student_semesters
-       WHERE student_profile_id IN (SELECT id FROM public.student_profiles WHERE user_id = $1)`,
-      [userId]
-    );
-    await client.query("DELETE FROM public.student_profiles WHERE user_id = $1", [userId]);
-    await client.query("DELETE FROM public.student_enrollment_grievances WHERE student_user_id = $1", [userId]);
+    // Keep the account's academic history for protected Super Admin review.
+    // Student-facing endpoints resolve only active, non-deleted identities, so
+    // the preserved profile and records are no longer accessible to the owner.
     await client.query(
       `UPDATE public.users
        SET active = FALSE, deleted_at = NOW(), updated_at = NOW()
@@ -245,7 +231,7 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
        VALUES ('STUDENT', $1, 'STUDENT', 'STUDENT_SELF_DELETED_ACCOUNT',
                'users', $1, $2, $3::jsonb)`,
       [userId, req.ip || req.socket.remoteAddress || null,
-       JSON.stringify({ initiatedBy: "STUDENT", softDeleted: true, retainedAcademicRecords: false, freshOnboardingOnReturn: true })]
+       JSON.stringify({ initiatedBy: "STUDENT", softDeleted: true, retainedAcademicRecords: true, visibleTo: "SUPER_ADMIN_ONLY" })]
     );
     await client.query("COMMIT");
     return res.status(200).json({
