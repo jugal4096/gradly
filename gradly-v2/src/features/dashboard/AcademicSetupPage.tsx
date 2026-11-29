@@ -35,6 +35,7 @@ function validateEnrollmentNumber(value: string): string | null {
 export default function AcademicSetupPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const studentProfileStorageKey = user?.uid ? `gradly:v2:student:user_${user.uid}:gradly_student_profile` : "gradly:v2:student:signed_out:gradly_student_profile";
   const [query, setQuery] = useState("");
   const searchTimer = useRef<number | undefined>(undefined);
   const searchSequence = useRef(0);
@@ -153,7 +154,7 @@ export default function AcademicSetupPage() {
         const data = await response.json();
         if (response.ok && data.profile && !cancelled) {
           const p = data.profile;
-          localStorage.setItem("gradly_student_profile", JSON.stringify({
+          localStorage.setItem(studentProfileStorageKey, JSON.stringify({
             institutionId: p.institution_id || "", institutionName: p.institution_name || "",
             programId: p.program_id || "", programName: p.program_name || "",
             branchId: p.branch_id || "", branchName: p.branch_name || "",
@@ -384,7 +385,7 @@ export default function AcademicSetupPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Unable to save your academic profile.");
       const expectedReferenceSemester = expectedSemester ?? (expectedDurationEnded ? semesterCount : null);
-      localStorage.setItem("gradly_student_profile", JSON.stringify({
+      localStorage.setItem(studentProfileStorageKey, JSON.stringify({
         institutionId: selected.id, institutionName: selected.name, programId,
         programName: programs.find(item => item.id === programId)?.name || preview.programme, branchId, branchName: branches.find(item => item.id === branchId)?.name || preview.branch,
         curriculumId, semester: selectedCurrentSemester || "", enrollment, admissionYear: Number(preview.admissionYear),
