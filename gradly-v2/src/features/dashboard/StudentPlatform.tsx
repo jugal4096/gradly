@@ -28,7 +28,7 @@ function createStudentStorage(scope: string) {
     ? key
     : `gradly:v2:student:${scope}:${key}`;
   return {
-    getItem: (key: string) => studentStorage.getItem(scopedKey(key)),
+    getItem: (key: string) => localStorage.getItem(scopedKey(key)),
     setItem: (key: string, value: string) => localStorage.setItem(scopedKey(key), value),
     removeItem: (key: string) => localStorage.removeItem(scopedKey(key)),
   };
@@ -375,6 +375,10 @@ export default function StudentPlatform() {
   const { user, isGuest, signOut, loginWithGoogle } = useAuth();
   const firstName = user?.displayName?.trim().split(/\s+/)[0] || user?.email?.split("@")[0] || "there";
   const routeNavigate = useNavigate();
+  const storageIdentity = user?.uid ? `user_${user.uid}` : isGuest
+    ? `guest_${localStorage.getItem("gradly_guest_id") || "session"}`
+    : "signed_out";
+  const studentStorage = createStudentStorage(storageIdentity);
   const [guestSessionReady,setGuestSessionReady] = useState(() => Boolean(localStorage.getItem("gradly_guest_session_token")));
   const sectionStorageKey = "gradly_user_last_section_" + (user?.uid || ("guest_" + (localStorage.getItem("gradly_guest_id") || "session")));
   const validSections: Section[] = ["home","sgpa","sgpaWhatIf","sgpaPlanner","tracker","cgpa","cgpaWhatIf","planner","cgpaTracker","community","events","assistant","aiStudyPlanner","profile","academicManagement","settings","credits"];
