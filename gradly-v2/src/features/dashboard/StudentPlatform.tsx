@@ -614,7 +614,7 @@ export default function StudentPlatform() {
       } catch(error) { if(!cancelled) setNotice(error instanceof Error?error.message:"Unable to sync academic profile."); }
     })();
     return ()=>{cancelled=true;};
-  }, [isGuest, user, studentStorage]);
+  }, [isGuest, user, studentStorage, routeNavigate]);
 
   useEffect(() => {
     if (isGuest || !user || !profile.curriculumId || !selectedSemester) return;
