@@ -388,6 +388,7 @@ export default function StudentPlatform() {
     ? `guest_${localStorage.getItem("gradly_guest_id") || "session"}`
     : "signed_out";
   const studentStorage = useMemo(() => createStudentStorage(storageIdentity), [storageIdentity]);
+  const [accountVerified, setAccountVerified] = useState(isGuest);
   const [guestSessionReady,setGuestSessionReady] = useState(() => Boolean(studentStorage.getItem("gradly_guest_session_token")));
   const sectionStorageKey = "gradly_user_last_section_" + (user?.uid || ("guest_" + (studentStorage.getItem("gradly_guest_id") || "session")));
   const validSections: Section[] = ["home","sgpa","sgpaWhatIf","sgpaPlanner","tracker","cgpa","cgpaWhatIf","planner","cgpaTracker","community","events","assistant","aiStudyPlanner","profile","academicManagement","settings","credits"];
@@ -517,6 +518,7 @@ export default function StudentPlatform() {
     // Never let React state from the previous identity remain visible while
     // the newly authenticated account's server profile is being fetched.
     setProfile(emptyProfile);
+    setAccountVerified(isGuest);
     setOnboarding(!isGuest);
     setSelectedSemester(1);
     setWhatIfSemester(1);
@@ -566,10 +568,12 @@ export default function StudentPlatform() {
             setResults([]);
             setSavedSubjectsBySemester({});
             setOnboarding(true);
+            setAccountVerified(true);
           }
           return;
         }
         if(profileResponse.ok && profileData.profile && !cancelled) {
+          setAccountVerified(true);
           const p=profileData.profile;
           const next:Profile={institutionId:p.institution_id||"",institutionName:p.institution_name||"",programId:p.program_id||"",programName:p.program_name||"",branchId:p.branch_id||"",branchName:p.branch_name||"",curriculumId:p.curriculum_id||"",semester:String(p.current_semester_number||""),enrollment:p.student_identifier||"",admissionYear:String(p.admission_year||new Date().getFullYear()),admissionMode:p.admission_mode_name||"Regular",admissionNumber:"",scheme:p.scheme_name||""};
           setProfile(next); setSelectedSemester(Math.max(isDseAdmission(next.admissionMode,next.enrollment)?3:1,Number(next.semester)||(isDseAdmission(next.admissionMode,next.enrollment)?3:1))); studentStorage.setItem("gradly_student_profile",JSON.stringify(next)); setOnboarding(false);
@@ -1412,7 +1416,7 @@ export default function StudentPlatform() {
   const programmeName=profile.programName.toLowerCase();
   const totalProgrammeSemesters=programmeName.includes("mca")||programmeName.includes("m.tech")||programmeName.includes("mtech")?4:8;
 
-  if (previousStorageIdentity.current !== storageIdentity) return <main className="sp-shell" aria-live="polite">Switching student account…</main>;
+  if (previousStorageIdentity.current !== storageIdentity || !accountVerified) return <main className="sp-shell" aria-live="polite">{notice || "Verifying your Gradly account…"}</main>;
   if (isGuest && !guestSessionReady) return <GuestOnboarding onComplete={() => setGuestSessionReady(true)} />;
   if (onboarding && !isGuest) return <Navigate to="/academic-setup" replace />;
 
