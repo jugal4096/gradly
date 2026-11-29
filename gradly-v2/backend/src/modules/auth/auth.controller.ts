@@ -26,7 +26,14 @@ export async function syncAuthUser(
 
     const user = await synchronizeUser(uid, email, name);
 
-    if (user && user.active !== true) {
+    if (!user) {
+      return res.status(403).json({
+        code: "ACCOUNT_DELETED",
+        message: "This Gradly account has been deleted. Contact the platform administrator if you believe this is a mistake.",
+      });
+    }
+
+    if (user.active !== true) {
       return res.status(403).json({
         code: "ACCOUNT_DISABLED",
         message: "This Gradly account is currently disabled. Please contact the platform administrator.",
