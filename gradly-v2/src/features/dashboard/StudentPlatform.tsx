@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -12,6 +12,28 @@ type Section = "home" | "sgpa" | "sgpaWhatIf" | "sgpaPlanner" | "tracker" | "cgp
 type Profile = { institutionId: string; institutionName: string; programId: string; programName: string; branchId: string; branchName: string; curriculumId: string; semester: string; enrollment: string; admissionYear: string; admissionMode: string; admissionNumber: string; scheme: string };
 type Subject = { id: number; name: string; credits: number; grade: string; courseCode?: string; courseType?: string; curriculumSubjectId?: string; electiveKind?: "OE"|"HS"|"PE4"|"PE4LAB"|"PE5"|"PE6A"|"PE6ALAB"|"PE6B"|"PE6BLAB"|"PE6C"|null; electiveSlotCode?: string; pe4Option?: (typeof PE4_OPTIONS)[number]; isCustom?: boolean; isRegisteredDiscovered?: boolean; courseCategory?: string };
 type ElectiveOption = { code: string; name: string; credits: number };
+
+/**
+ * Keep every student-workspace cache isolated by authenticated Firebase UID.
+ * Guest identity bootstrap keys remain browser-global because they are needed
+ * to discover the guest session before its scoped workspace can be opened.
+ */
+function createStudentStorage(scope: string) {
+  const browserGlobalKeys = new Set([
+    "gradly_guest_session", "gradly_guest_id", "gradly_guest_session_token",
+    "gradly_guest_institute", "gradly_guest_remembered_session",
+    "gradly_guest_institute_request_token",
+  ]);
+  const scopedKey = (key: string) => browserGlobalKeys.has(key)
+    ? key
+    : `gradly:v2:student:${scope}:${key}`;
+  return {
+    getItem: (key: string) => studentStorage.getItem(scopedKey(key)),
+    setItem: (key: string, value: string) => localStorage.setItem(scopedKey(key), value),
+    removeItem: (key: string) => localStorage.removeItem(scopedKey(key)),
+  };
+}
+
 const OE_OPTIONS: ElectiveOption[] = [
   {code:"CE3008",name:"Disaster Management",credits:3},{code:"CEOE1010",name:"Disaster Management",credits:3},{code:"CE2014",name:"Rural Technology",credits:3},{code:"CEOE0040",name:"Infrastructure Management",credits:3},
   {code:"ME2022",name:"Total Quality Management",credits:3},{code:"ME4015",name:"Industrial Management",credits:3},{code:"MEOE0031",name:"Renewable Energy Resources",credits:3},{code:"ME3027",name:"Quality Management System",credits:3},{code:"MEOE0050",name:"Additive Manufacturing",credits:3},
@@ -474,6 +496,26 @@ export default function StudentPlatform() {
       });
     });
   }, [results]);
+
+  const previousStorageIdentity = useRef(storageIdentity);
+  useEffect(() => {
+    if (previousStorageIdentity.current === storageIdentity) return;
+    previousStorageIdentity.current = storageIdentity;
+    // Never let React state from the previous identity remain visible while
+    // the newly authenticated account's server profile is being fetched.
+    setProfile(emptyProfile);
+    setOnboarding(!isGuest);
+    setSelectedSemester(1);
+    setSubjects(isGuest
+      ? Array.from({length:5},(_,i)=>({id:i+1,name:`Subject ${i+1}`,credits:3,grade:"A"}))
+      : [{id:1,name:"",credits:3,grade:"A"}]);
+    setResults([]);
+    setSavedSubjectsBySemester({});
+    setCgpaWhatIfSgpas({});
+    setSgpa(null);
+    setNotice("");
+    setSection("home");
+  }, [storageIdentity, isGuest]);
 
   useEffect(() => {
     if (isGuest || !user) return;
