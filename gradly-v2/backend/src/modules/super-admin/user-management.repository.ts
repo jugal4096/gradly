@@ -287,7 +287,6 @@ export async function findStudentById(
     WHERE
       u.id = $1
       AND u.role = 'STUDENT'
-      AND u.deleted_at IS NULL
 
     LIMIT 1;
   `;
