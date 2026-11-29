@@ -235,7 +235,7 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
     );
     await client.query("COMMIT");
     return res.status(200).json({
-      message: "Your Gradly account has been deleted. Your saved academic profile and semester records were deleted. Signing in again starts fresh onboarding.",
+      message: "Your Gradly account has been deleted. Your academic profile and semester history are retained for Super Admin review only and are no longer available in your student view.",
       deleted: true,
     });
   } catch (error) {
