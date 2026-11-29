@@ -1358,7 +1358,7 @@ export default function StudentPlatform() {
   async function deleteStudentAccount() {
     if (isGuest || !user || deletingAccount) return;
     const confirmation = window.prompt(
-      "Delete your Gradly account? Your student profile and saved semester records will be deleted. Minimal account and audit history may remain for security. Type DELETE to confirm."
+      "Delete your Gradly account? Your access will be removed and your browser's private Gradly cache will be cleared. Your academic history will be retained for Super Admin review only. Type DELETE to confirm."
     );
     if (confirmation !== "DELETE") return;
     setDeletingAccount(true);
