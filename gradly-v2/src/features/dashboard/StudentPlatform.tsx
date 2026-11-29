@@ -31,6 +31,13 @@ function createStudentStorage(scope: string) {
     getItem: (key: string) => localStorage.getItem(scopedKey(key)),
     setItem: (key: string, value: string) => localStorage.setItem(scopedKey(key), value),
     removeItem: (key: string) => localStorage.removeItem(scopedKey(key)),
+    clear: () => {
+      const prefix = `gradly:v2:student:${scope}:`;
+      for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(prefix)) localStorage.removeItem(key);
+      }
+    },
   };
 }
 
@@ -516,6 +523,11 @@ export default function StudentPlatform() {
     setResults([]);
     setSavedSubjectsBySemester({});
     setCgpaWhatIfSgpas({});
+    setGuestCgpaRows([{id:1,semester:"1",sgpa:"",credits:""}]);
+    setGuestCgpaResult(null);
+    setWhatIfSubjects([]);
+    setCgpaPlannerScenarios([]);
+    setPlannerReportCards([]);
     setSgpa(null);
     setNotice("");
     setSection("home");
@@ -1359,13 +1371,7 @@ export default function StudentPlatform() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Unable to delete your account.");
-      [
-        "gradly_student_profile",
-        "gradly_semester_results",
-        "gradly_subjects",
-        "gradly_exam_profile",
-        "gradly_student_exam_profile",
-      ].forEach((key) => studentStorage.removeItem(key));
+      studentStorage.clear();
       await signOut();
       routeNavigate("/", { replace: true });
     } catch (error) {
