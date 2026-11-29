@@ -392,7 +392,7 @@ export default function StudentPlatform() {
   const sectionStorageKey = "gradly_user_last_section_" + (user?.uid || ("guest_" + (studentStorage.getItem("gradly_guest_id") || "session")));
   const validSections: Section[] = ["home","sgpa","sgpaWhatIf","sgpaPlanner","tracker","cgpa","cgpaWhatIf","planner","cgpaTracker","community","events","assistant","aiStudyPlanner","profile","academicManagement","settings","credits"];
   const [section,setSection] = useState<Section>(() => { const saved = studentStorage.getItem(sectionStorageKey) as Section | null; return saved && validSections.includes(saved) ? saved : "home"; });
-  useEffect(() => { studentStorage.setItem(sectionStorageKey, section); }, [sectionStorageKey, section]);
+  useEffect(() => { studentStorage.setItem(sectionStorageKey, section); }, [sectionStorageKey, section, studentStorage]);
   const [mobileOpen,setMobileOpen] = useState(false);
   const [profileMenuOpen,setProfileMenuOpen] = useState(false);
   const [themeMode,setThemeMode] = useState<"light"|"dark"|"system">(()=>{const saved=studentStorage.getItem("gradly_theme");return saved==="dark"||saved==="light"||saved==="system"?saved:"light";});
