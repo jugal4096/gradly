@@ -380,6 +380,8 @@ function escapeReportHtml(value: unknown): string {
 
 export default function StudentPlatform() {
   const { user, isGuest, signOut, loginWithGoogle } = useAuth();
+  const signOutRef = useRef(signOut);
+  signOutRef.current = signOut;
   const firstName = user?.displayName?.trim().split(/\s+/)[0] || user?.email?.split("@")[0] || "there";
   const routeNavigate = useNavigate();
   const storageIdentity = user?.uid ? `user_${user.uid}` : isGuest
@@ -544,6 +546,29 @@ export default function StudentPlatform() {
         const headers={Authorization:"Bearer "+token};
         const profileResponse=await fetch(API+"/api/student/profile",{headers});
         const profileData=await profileResponse.json();
+        if (!profileResponse.ok && [401,403,404].includes(profileResponse.status)) {
+          if (!cancelled) {
+            studentStorage.clear();
+            setProfile(emptyProfile);
+            setResults([]);
+            setSavedSubjectsBySemester({});
+            setOnboarding(true);
+            await signOutRef.current();
+            routeNavigate("/", { replace: true });
+          }
+          return;
+        }
+        if (!profileResponse.ok) throw new Error(profileData.message || "Unable to verify your Gradly account.");
+        if (profileResponse.ok && !profileData.profile) {
+          if (!cancelled) {
+            studentStorage.clear();
+            setProfile(emptyProfile);
+            setResults([]);
+            setSavedSubjectsBySemester({});
+            setOnboarding(true);
+          }
+          return;
+        }
         if(profileResponse.ok && profileData.profile && !cancelled) {
           const p=profileData.profile;
           const next:Profile={institutionId:p.institution_id||"",institutionName:p.institution_name||"",programId:p.program_id||"",programName:p.program_name||"",branchId:p.branch_id||"",branchName:p.branch_name||"",curriculumId:p.curriculum_id||"",semester:String(p.current_semester_number||""),enrollment:p.student_identifier||"",admissionYear:String(p.admission_year||new Date().getFullYear()),admissionMode:p.admission_mode_name||"Regular",admissionNumber:"",scheme:p.scheme_name||""};
