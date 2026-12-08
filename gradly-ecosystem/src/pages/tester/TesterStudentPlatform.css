@@ -1915,3 +1915,10 @@
 .sp-add-elective-modal{max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .sp-save-success-backdrop:has(.sp-add-elective-modal){align-items:start;overflow-y:auto;overscroll-behavior:contain;padding:18px}
 @media(max-width:720px){.sp-calculator-hero{min-height:160px;padding:22px 18px}.sp-subject-zoom{margin-left:0}.sp-reset-grade-row>span{flex-basis:100%}}
+
+/* Distinct premium treatment for official result fetching. */
+.sp-entry-modes .sp-entry-mode:not(:first-child){border-color:#8bcac0;background:linear-gradient(135deg,#e5fbf7 0%,#e8f3ff 56%,#f3efff 100%);box-shadow:0 10px 26px rgba(26,139,132,.11)}
+.sp-entry-modes .sp-entry-mode:not(:first-child)>span{color:#087b70}
+.sp-entry-modes .sp-entry-mode:not(:first-child)>strong{color:#244b70}
+.sp-entry-modes .sp-entry-mode:not(:first-child)>small{color:#397fba}
+.sp-entry-modes .sp-entry-mode:not(:first-child):hover{border-color:#43b6a6;box-shadow:0 14px 30px rgba(26,139,132,.16)}
