@@ -290,20 +290,20 @@ function compactPdfText(value: string): string {
 // Reject institutional, personal, exam and table metadata before treating PDF
 // text as a subject title. Ambiguous text is intentionally left unresolved.
 export function isUsableCourseTitle(value: unknown): boolean {
-  const title = String(value ?? "").replace(/[|•·]/g, " ").replace(/\\s+/g, " ").trim();
+  const title = String(value ?? "").replace(/[|•·]/g, " ").replace(/\s+/g, " ").trim();
   if (title.length < 4 || title.length > 100 || !/[A-Za-z]{3}/.test(title)) return false;
-  if (/\\d{2,}/.test(title) || /\\b(?:GECA|GOVERNMENT COLLEGE|COLLEGE OF ENGINEERING|CHHATRAPATI SAMBHAJINAGAR|AURANGABAD|MAHARASHTRA|INDIA|PIN ?CODE|ADDRESS|ROAD|TALUKA|DISTRICT|UNIVERSITY|INSTITUTE)\\b/i.test(title)) return false;
-  if (/\\b(?:RESULT|EXAM(?:INATION)?|ESE|REGULAR|BACKLOG|ATKT|RE-?EXAM|SEMESTER|SESSION|BRANCH|PROGRAMME|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|ENROLLMENT|REGISTER NUMBER|REGNO|STUDENT NAME|GRADE|MARKS|CREDITS?|DATE|PAGE|TOTAL|SGPA|CGPA|PASS|FAIL|ABSENT)\\b/i.test(title)) return false;
-  if (/\\b(?:BT|BE|MC|MT)\\d{2}[A-Z0-9]{7,9}\\b/i.test(title) || /\\b[A-Z]{2,6}\\d{4}\\b/i.test(title)) return false;
-  if (/^(?:A\\+\\+|A\\+|B\\+|C\\+|AB|[ABCDFP]|D[123]?|-)$/i.test(title)) return false;
+  if (/\d{2,}/.test(title) || /\b(?:GECA|GOVERNMENT COLLEGE|COLLEGE OF ENGINEERING|CHHATRAPATI SAMBHAJINAGAR|AURANGABAD|MAHARASHTRA|INDIA|PIN ?CODE|ADDRESS|ROAD|TALUKA|DISTRICT|UNIVERSITY|INSTITUTE)\b/i.test(title)) return false;
+  if (/\b(?:RESULT|EXAM(?:INATION)?|ESE|REGULAR|BACKLOG|ATKT|RE-?EXAM|SEMESTER|SESSION|BRANCH|PROGRAMME|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|ENROLLMENT|REGISTER NUMBER|REGNO|STUDENT NAME|GRADE|MARKS|CREDITS?|DATE|PAGE|TOTAL|SGPA|CGPA|PASS|FAIL|ABSENT)\b/i.test(title)) return false;
+  if (/\b(?:BT|BE|MC|MT)\d{2}[A-Z0-9]{7,9}\b/i.test(title) || /\b[A-Z]{2,6}\d{4}\b/i.test(title)) return false;
+  if (/^(?:A\+\+|A\+|B\+|C\+|AB|[ABCDFP]|D[123]?|-)$/i.test(title)) return false;
   return true;
 }
 
 function courseTitleFromCodeCell(text: string, courseCode: string): string | undefined {
   const codeAt = text.toUpperCase().indexOf(courseCode.toUpperCase());
   if (codeAt < 0) return undefined;
-  const tail = text.slice(codeAt + courseCode.length).split(/\\b[A-Z]{2,6}\\d{4}\\b/i)[0];
-  const candidate = tail.split(/\\r?\\n/).map(part => part.trim()).filter(Boolean).join(" ");
+  const tail = text.slice(codeAt + courseCode.length).split(/\b[A-Z]{2,6}\d{4}\b/i)[0];
+  const candidate = tail.split(/\r?\n/).map(part => part.trim()).filter(Boolean).join(" ");
   return isUsableCourseTitle(candidate) ? candidate : undefined;
 }
 
