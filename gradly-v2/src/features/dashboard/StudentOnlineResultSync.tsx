@@ -380,7 +380,7 @@ export default function StudentOnlineResultSync({
     }));
     const invalidNames = grades.filter(row => row.isNewSubject && (!row.courseName || /Subject name not reliably detected/i.test(row.courseName)));
     if (invalidNames.length) { setError("Enter or correct the subject name for: " + invalidNames.map(row => row.courseCode).join(", ")); return; }
-    const missing = grades.filter(row => !GRADE_SYMBOLS.includes(row.grade.toUpperCase()));
+    const missing = grades.filter(row => !normalizeResultGrade(row.grade));
     const invalidCredits = grades.filter(row => row.isNewSubject && (!String(creditEdits[normalizeCourseCode(row.courseCode)] ?? "").trim() || !Number.isFinite(Number(row.credits)) || Number(row.credits) < 0 || Number(row.credits) > 30));
     if (invalidCredits.length) { setError("Enter a valid credit value (zero or more, up to 30) for: " + invalidCredits.map(row => row.courseName || row.courseCode).join(", ")); return; }
     if (missing.length) {
@@ -491,7 +491,7 @@ export default function StudentOnlineResultSync({
         
         {!scan.matches.length && <p className="sp-online-result-muted">{scan.enrollmentHits > 0 ? "The enrollment was found, but the result table could not be parsed. No grades have been applied." : "No exact enrollment match was found in this examination session."}</p>}
         {scan.matches.filter(document => resultDocumentSemester(document) === selectedSemester && document.grades.some(row => row.courseCode.trim())).map(document => {
-          const validRows = document.grades.filter(row => row.courseCode.trim() && GRADE_SYMBOLS.includes(row.grade.toUpperCase()));
+          const validRows = document.grades.filter(row => row.courseCode.trim() && Boolean(normalizeResultGrade(row.grade)));
           const backlogRows = validRows.filter(row => row.grade.toUpperCase() === "D");
           const canApply = resultDocumentSemester(document) === selectedSemester && validRows.length > 0;
           return <article className="sp-online-match" key={document.url}>
