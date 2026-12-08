@@ -303,7 +303,7 @@ test("individual subject parser imports only the target enrollment row with the 
   ];
   const parsed = extractSubjectResultGrades(lines, "BT25F02F001", ["mechanical"]);
   assert.equal(parsed.enrollmentFound, true);
-  assert.deepEqual(parsed.grades, [{ courseCode: "AMESC1001", grade: "A+" }]);
+  assert.deepEqual(parsed.grades, [{ courseCode: "AMESC1001", grade: "A+", courseName: "Engineering Mechanics" }]);
 });
 
 test("individual subject parser handles GECA tables with optional SEM and shifted row columns", () => {
@@ -324,7 +324,7 @@ test("individual subject parser handles GECA tables with optional SEM and shifte
         { text: "CEPCC1001", x: 564, y: 652 }, { text: "Civil Engineering", x: 632, y: 652 },
         { text: "A", x: 754, y: 652 },
       ],
-      expected: [{ courseCode: "CEPCC1001", grade: "A" }],
+      expected: [{ courseCode: "CEPCC1001", grade: "A", courseName: "Engineering Geology" }],
     },
     {
       // CHBSC-style: no SEM column; title begins at the COURSENAME header.
@@ -373,7 +373,7 @@ test("individual subject parser supports split headers and a separate grade base
   ];
   const parsed = extractSubjectResultGrades(lines, enrollment, ["civil"]);
   assert.equal(parsed.enrollmentFound, true);
-  assert.deepEqual(parsed.grades, [{ courseCode: "INMDM1002", grade: "A+" }]);
+  assert.deepEqual(parsed.grades, [{ courseCode: "INMDM1002", grade: "A+", courseName: "Engineering Mathematics" }]);
 });
 
 test("individual subject parser refuses a target enrollment when its branch column conflicts", () => {
