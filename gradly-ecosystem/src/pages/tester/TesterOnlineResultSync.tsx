@@ -146,9 +146,9 @@ export default function TesterOnlineResultSync({
   }
 
   useEffect(() => {
-    if (!reExamTargetCourseCode) { setReExamMode(false); return; }
+    if (!reExamTargetCourseCode) { setReExamMode(false); setExamTypeSelected(false); return; }
     setReExamMode(true);
-    setReExamConfirmed(false);
+    setExamTypeSelected(false);
     setOpen(true);
     setScan(null);
     setSelectedSessionId("");
