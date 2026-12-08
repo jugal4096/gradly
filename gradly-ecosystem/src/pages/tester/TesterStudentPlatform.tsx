@@ -207,7 +207,7 @@ const studentStorage = {
 const POINTS: Record<string, number> = { "A++":10, "A+":9, "A":8, "B+":7, "B":6, "C+":5, "C":4, "D":0 };
 const gradeNames = ["A++","A+","A","B+","B","C+","C","D"];
 function normalizeTesterGradeSymbol(value: unknown): string {
-  const grade=String(value??"").trim().toUpperCase().replace(/\\s+/g,"");
+  const grade=String(value??"").trim().toUpperCase().replace(/\s+/g,"");
   const aliases:Record<string,string>={O:"A++",P:"C",D1:"D",D2:"D",D3:"D",F:"D",AB:"D"};
   return aliases[grade] || (POINTS[grade]!==undefined?grade:"D");
 }
