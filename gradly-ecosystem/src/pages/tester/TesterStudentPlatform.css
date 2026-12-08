@@ -1900,3 +1900,18 @@
 .sp-entry-mode>small{font-size:11px;font-weight:750}
 @media(max-width:560px){.sp-entry-mode{min-height:92px}}
 @media(prefers-reduced-motion:reduce){.sp-entry-mode{transition:none}.sp-entry-mode:hover{transform:none}}
+
+
+/* Tester SGPA UI parity: refined entry cards, zoom controls, PDF and scrollable add-course modal. */
+.sp-calculator-hero{min-height:184px;padding:25px 28px;margin-bottom:18px;border-radius:24px}.sp-calculator-hero h1{font-size:clamp(31px,4.2vw,45px);margin:8px 0 6px}
+.sp-entry-modes .sp-entry-mode:first-child{border-color:#8d79df;background:linear-gradient(135deg,#fff4e8,#f0eaff 52%,#e7f8f5)}
+.sp-entry-modes .sp-entry-mode:first-child>span{color:#8b5a22}.sp-entry-modes .sp-entry-mode:first-child>strong{color:#37265f}.sp-entry-modes .sp-entry-mode:first-child>small{color:#087e71}
+.sp-subject-zoom{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:5px 7px;border:1px solid #e4dfef;border-radius:10px;background:linear-gradient(120deg,#f5f0ff,#effaf8);color:#61548c}
+.sp-subject-zoom span{font-size:8px;font-weight:900;letter-spacing:.1em}.sp-subject-zoom strong{min-width:34px;text-align:center;font-size:10px}
+.sp-subject-zoom button{min-width:25px;height:25px;border:1px solid #ded6f2;border-radius:7px;background:#fff;color:#5a4b9a;font-size:12px;font-weight:900;cursor:pointer}.sp-subject-zoom button:last-child{padding:0 7px;font-size:9px}
+.sp-clear-subject-grade{align-self:center;border:1px solid #f0d4ce;border-radius:7px;background:#fff4f1;color:#b45e51;padding:5px 7px;font-size:9px;font-weight:800;cursor:pointer}
+.sp-reset-grade-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.sp-download-current-pdf{border:1px solid #b9e3d9;border-radius:9px;background:linear-gradient(120deg,#e8faf4,#e9f0ff);color:#176b66;padding:9px 12px;font-size:10px;font-weight:900;cursor:pointer}.sp-download-current-pdf:disabled{opacity:.45;cursor:not-allowed}
+.sp-add-elective-modal{max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sp-save-success-backdrop:has(.sp-add-elective-modal){align-items:start;overflow-y:auto;overscroll-behavior:contain;padding:18px}
+@media(max-width:720px){.sp-calculator-hero{min-height:160px;padding:22px 18px}.sp-subject-zoom{margin-left:0}.sp-reset-grade-row>span{flex-basis:100%}}
