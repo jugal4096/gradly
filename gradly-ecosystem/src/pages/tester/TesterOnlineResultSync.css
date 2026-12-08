@@ -244,3 +244,17 @@
 .sp-online-exam-type-picker button.active small{color:#6553b7}
 @media(max-width:560px){.sp-online-exam-type-picker>div{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.sp-online-exam-type-picker button{transition:none}}
+
+
+/* Tester session identity — unmistakable, but compact in the workspace header. */
+.sp-status-tester{display:inline-flex!important;align-items:center;gap:7px!important;min-height:36px;padding:6px 11px!important;border:1px solid #8ed2c4!important;border-radius:12px!important;background:linear-gradient(115deg,#102d3e,#116a61)!important;color:#f3fffc!important;box-shadow:0 7px 18px rgba(15,93,85,.19)!important}
+.sp-status-tester>i{width:7px!important;height:7px!important;border-radius:50%!important;background:#72f0c5!important;box-shadow:0 0 0 4px rgba(114,240,197,.15)!important}
+.sp-status-tester>b{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.14);font-size:13px}
+.sp-status-tester>span{font-size:9px!important;font-weight:950!important;letter-spacing:.1em!important;color:#fff!important}
+.sp-status-tester>small{padding:3px 6px;border:1px solid rgba(168,255,223,.38);border-radius:5px;background:rgba(96,227,186,.13);color:#9cf5d7;font-size:7px;font-weight:950;letter-spacing:.12em}
+.sp-online-result-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding:13px 14px;border:1px solid #dce7ed;border-radius:13px;background:linear-gradient(110deg,#f4f8fc,#effaf6);color:#587084;font-size:10px}
+.sp-online-source-note{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-weight:700}
+.sp-online-source-note a{color:#176f82;font-weight:950;text-decoration:underline;text-underline-offset:3px}
+.sp-online-tester-note{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #b9d8ca;border-radius:9px;background:#e5f6ee;color:#235b48;font-size:9px;font-weight:800}
+.sp-online-tester-note>b{padding:4px 6px;border-radius:5px;background:#176b52;color:#fff;font-size:7px;font-weight:950;letter-spacing:.12em}
+@media(max-width:680px){.sp-status-tester{gap:5px!important;padding:5px 7px!important}.sp-status-tester>span{font-size:8px!important}.sp-status-tester>small{font-size:6px}.sp-online-result-foot{align-items:stretch;flex-direction:column}.sp-online-tester-note{justify-content:flex-start}}
