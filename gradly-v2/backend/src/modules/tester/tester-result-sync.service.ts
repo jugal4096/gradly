@@ -796,7 +796,7 @@ export function extractSubjectResultGrades(
         item.x < Math.max(courseNameX, codeX) - 8 &&
         Math.abs(item.x - courseNameX) <= 220,
       );
-      const candidateName = titleItems.map(item => item.text).join(" ").replace(/\\s+/g, " ").trim();
+      const candidateName = titleItems.map(item => item.text).join(" ").replace(/\s+/g, " ").trim();
       matches.set(courseCode, {
         courseCode,
         grade: grade === "-" ? "" : grade,
