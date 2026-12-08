@@ -106,7 +106,7 @@ export async function confirmDiscoveredResultSubject(req: AuthenticatedRequest, 
     const credits = Number(req.body?.credits);
     const semesterNumber = Number(req.body?.semesterNumber);
     if (curriculumId !== profile.curriculumId) return res.status(403).json({ success: false, message: "The requested curriculum does not match your confirmed academic profile." });
-    if (!/^[A-Z]{2,6}\\d{4}$/.test(courseCode) || !isValidDiscoveredCourseTitle(courseName) || !Number.isFinite(credits) || credits <= 0 || credits > 30 || !["BSC","ESC","PCC","PEC","OE","MDM","AEC","VEC","VSEC","INT","PRJ","HSSM","EEM","IKS","RMC","CEP","CCC","HNC","RPR"].includes(courseCategory) || !Number.isInteger(semesterNumber) || semesterNumber < 1 || semesterNumber > 12) {
+    if (!/^[A-Z]{2,6}\d{4}$/.test(courseCode) || !isValidDiscoveredCourseTitle(courseName) || !Number.isFinite(credits) || credits <= 0 || credits > 30 || !["BSC","ESC","PCC","PEC","OE","MDM","AEC","VEC","VSEC","INT","PRJ","HSSM","EEM","IKS","RMC","CEP","CCC","HNC","RPR"].includes(courseCategory) || !Number.isInteger(semesterNumber) || semesterNumber < 1 || semesterNumber > 12) {
       return res.status(400).json({ success: false, message: "Subject details failed validation. Gradly rejected the entry because the title, course category, credits or code may be PDF noise." });
     }
     const inserted = await pool.query(
