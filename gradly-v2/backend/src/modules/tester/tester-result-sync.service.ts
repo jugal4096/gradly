@@ -287,6 +287,26 @@ function compactPdfText(value: string): string {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+// Reject institutional, personal, exam and table metadata before treating PDF
+// text as a subject title. Ambiguous text is intentionally left unresolved.
+export function isUsableCourseTitle(value: unknown): boolean {
+  const title = String(value ?? "").replace(/[|•·]/g, " ").replace(/\\s+/g, " ").trim();
+  if (title.length < 4 || title.length > 100 || !/[A-Za-z]{3}/.test(title)) return false;
+  if (/\\d{2,}/.test(title) || /\\b(?:GECA|GOVERNMENT COLLEGE|COLLEGE OF ENGINEERING|CHHATRAPATI SAMBHAJINAGAR|AURANGABAD|MAHARASHTRA|INDIA|PIN ?CODE|ADDRESS|ROAD|TALUKA|DISTRICT|UNIVERSITY|INSTITUTE)\\b/i.test(title)) return false;
+  if (/\\b(?:RESULT|EXAM(?:INATION)?|ESE|REGULAR|BACKLOG|ATKT|RE-?EXAM|SEMESTER|SESSION|BRANCH|PROGRAMME|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|ENROLLMENT|REGISTER NUMBER|REGNO|STUDENT NAME|GRADE|MARKS|CREDITS?|DATE|PAGE|TOTAL|SGPA|CGPA|PASS|FAIL|ABSENT)\\b/i.test(title)) return false;
+  if (/\\b(?:BT|BE|MC|MT)\\d{2}[A-Z0-9]{7,9}\\b/i.test(title) || /\\b[A-Z]{2,6}\\d{4}\\b/i.test(title)) return false;
+  if (/^(?:A\\+\\+|A\\+|B\\+|C\\+|AB|[ABCDFP]|D[123]?|-)$/i.test(title)) return false;
+  return true;
+}
+
+function courseTitleFromCodeCell(text: string, courseCode: string): string | undefined {
+  const codeAt = text.toUpperCase().indexOf(courseCode.toUpperCase());
+  if (codeAt < 0) return undefined;
+  const tail = text.slice(codeAt + courseCode.length).split(/\\b[A-Z]{2,6}\\d{4}\\b/i)[0];
+  const candidate = tail.split(/\\r?\\n/).map(part => part.trim()).filter(Boolean).join(" ");
+  return isUsableCourseTitle(candidate) ? candidate : undefined;
+}
+
 function enrollmentEndInLine(line: TextLine, enrollment: string): number {
   const joined = line.items.map(item => item.text).join(" ");
   // Match the complete enrollment token only. A substring match can mistake
@@ -311,7 +331,7 @@ function gradeTokensFromItem(item: PositionedItem): string[] {
   });
 }
 
-type CourseColumn = { courseCode: string; x: number };
+type CourseColumn = { courseCode: string; x: number; courseName?: string };
 
 function findCourseColumns(lines: TextLine[], referenceY?: number): CourseColumn[] {
   // Parse headers from the bounded table window supplied by the enrollment-row
@@ -332,7 +352,7 @@ function findCourseColumns(lines: TextLine[], referenceY?: number): CourseColumn
       const embeddedCodes = item.text.toUpperCase().match(/[A-Z]{2,6}\d{4}/g) || [];
       if (embeddedCodes.length) {
         for (const code of embeddedCodes) {
-          if (!ENROLLMENT_PATTERN.test(code)) columns.push({ courseCode: code, x: item.x });
+          if (!ENROLLMENT_PATTERN.test(code)) columns.push({ courseCode: code, x: item.x, courseName: courseTitleFromCodeCell(item.text, code) });
         }
         continue;
       }
@@ -485,7 +505,10 @@ function gradesInEnrollmentRow(line: TextLine, enrollment: string, columns: Cour
   for (const column of sortedColumns) {
     if (!mapped.has(column.courseCode)) mapped.set(column.courseCode, "UNREAD");
   }
-  return Array.from(mapped, ([courseCode, grade]) => ({ courseCode, grade }));
+  return Array.from(mapped, ([courseCode, grade]) => {
+    const courseName = sortedColumns.find(column => column.courseCode === courseCode)?.courseName;
+    return { courseCode, grade, ...(courseName ? { courseName } : {}) };
+  });
 }
 
 /** Parse the selected course from GECA's single-subject re-examination tables. */
@@ -717,7 +740,7 @@ export function extractSubjectResultGrades(
   if (!enrollmentLines.length) return { grades: [], enrollmentFound: false };
   if (!headerRows.length) return { grades: [], enrollmentFound: true };
 
-  const matches = new Map<string, string>();
+  const matches = new Map<string, GecaMatchedGrade>();
   for (const { line } of enrollmentLines) {
     const rowY = line.items[0]?.y ?? 0;
     const header = [...headerRows].sort((a, b) =>
@@ -766,11 +789,25 @@ export function extractSubjectResultGrades(
     // A grade is accepted only from the grade column; do not infer it from
     // names, branch labels, or unrelated tokens in the row.
     const grade = gradeCandidates[0];
-    if (grade) matches.set(courseCode, grade === "-" ? "" : grade);
+    if (grade) {
+      // The COURSENAME column is read only from the exact target student's row
+      // and only from the horizontal cell between the name and code columns.
+      const titleItems = localItems.filter(item =>
+        item.x >= Math.min(courseNameX, codeX) - 28 &&
+        item.x < Math.max(courseNameX, codeX) - 8 &&
+        Math.abs(item.x - courseNameX) <= 220,
+      );
+      const candidateName = titleItems.map(item => item.text).join(" ").replace(/\\s+/g, " ").trim();
+      matches.set(courseCode, {
+        courseCode,
+        grade: grade === "-" ? "" : grade,
+        ...(isUsableCourseTitle(candidateName) ? { courseName: candidateName } : {}),
+      });
+    }
   }
 
   return {
-    grades: Array.from(matches, ([courseCode, grade]) => ({ courseCode, grade })),
+    grades: Array.from(matches.values()),
     enrollmentFound: true,
   };
 }
