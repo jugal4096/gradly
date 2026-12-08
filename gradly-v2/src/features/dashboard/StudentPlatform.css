@@ -3364,3 +3364,19 @@
 .sp-dark-theme .sp-online-exam-type-picker button.active{background:#30294f;border-color:#8d7be8;color:#e6dfff}
 @media(max-width:560px){.sp-online-exam-type-picker>div{grid-template-columns:1fr}.sp-entry-mode{min-height:92px}}
 @media(prefers-reduced-motion:reduce){.sp-entry-mode,.sp-online-exam-type-picker button{transition:none}.sp-entry-mode:hover{transform:none}}
+
+
+/* SGPA workspace refinements: tighter hero, zoom controls, clear grades and modal scrolling. */
+.sp-calculator-hero{min-height:184px;padding:25px 28px;margin-bottom:18px;border-radius:24px;box-shadow:0 18px 42px rgba(30,62,91,.16),inset 0 1px 0 rgba(255,255,255,.34)}
+.sp-calculator-hero h1{font-size:clamp(31px,4.2vw,45px);margin:8px 0 6px}.sp-calculator-hero p{font-size:12px;max-width:520px}.sp-calc-art{transform:translateY(-50%) scale(.82);right:4%}
+.sp-entry-modes .sp-entry-mode:first-child{border-color:#8d79df;background:linear-gradient(135deg,#fff4e8,#f0eaff 52%,#e7f8f5);box-shadow:0 10px 26px rgba(109,85,183,.13)}
+.sp-entry-modes .sp-entry-mode:first-child>span{color:#8b5a22}.sp-entry-modes .sp-entry-mode:first-child>strong{color:#37265f}.sp-entry-modes .sp-entry-mode:first-child>small{color:#087e71}
+.sp-subject-zoom{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:5px 7px;border:1px solid #e4dfef;border-radius:10px;background:linear-gradient(120deg,#f5f0ff,#effaf8);color:#61548c}
+.sp-subject-zoom span{font-size:8px;font-weight:900;letter-spacing:.1em}.sp-subject-zoom strong{min-width:34px;text-align:center;font-size:10px}
+.sp-subject-zoom button{min-width:25px;height:25px;border:1px solid #ded6f2;border-radius:7px;background:#fff;color:#5a4b9a;font-size:12px;font-weight:900;cursor:pointer}.sp-subject-zoom button:last-child{padding:0 7px;font-size:9px}
+.sp-clear-subject-grade{align-self:center;border:1px solid #f0d4ce;border-radius:7px;background:#fff4f1;color:#b45e51;padding:5px 7px;font-size:9px;font-weight:800;cursor:pointer}.sp-clear-subject-grade:hover{background:#ffe8e2;border-color:#e7b8ae}
+.sp-reset-grade-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.sp-download-current-pdf{border:1px solid #b9e3d9;border-radius:9px;background:linear-gradient(120deg,#e8faf4,#e9f0ff);color:#176b66;padding:9px 12px;font-size:10px;font-weight:900;cursor:pointer}.sp-download-current-pdf:disabled{opacity:.45;cursor:not-allowed}
+.sp-add-elective-modal{max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sp-save-success-backdrop:has(.sp-add-elective-modal){align-items:start;overflow-y:auto;overscroll-behavior:contain;padding:18px}
+@media(max-width:720px){.sp-calculator-hero{min-height:160px;padding:22px 18px}.sp-calc-art{opacity:.25;right:-15px;transform:translateY(-50%) scale(.65)}.sp-calculator-hero-copy{max-width:100%;padding-right:10px}.sp-subject-zoom{margin-left:0}.sp-reset-grade-row>span{flex-basis:100%}}
