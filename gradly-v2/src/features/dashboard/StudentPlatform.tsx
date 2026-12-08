@@ -584,7 +584,7 @@ export default function StudentPlatform() {
                 .filter((item:{courseCode:string})=>!savedByCode.has(normalizeResultCourseCode(item.courseCode))&&!curriculumByCode.has(normalizeResultCourseCode(item.courseCode)))
                 .map((item:{courseCode:string;courseName:string;courseCategory:string;credits:number},index:number)=>({
                   id:Math.max(0,...saved.map(subject=>subject.id))+index+1,
-                  name:String(item.courseName||item.courseCode),credits:Number(item.credits)||0,grade:"",
+                  name:String(item.courseName||item.courseCode),credits:Number(item.credits)||0,grade:"A++",
                   courseCode:String(item.courseCode||"").trim().toUpperCase(),
                   courseType:String(item.courseCategory||"UNCLASSIFIED"),courseCategory:String(item.courseCategory||"UNCLASSIFIED"),
                   isCustom:true,
@@ -1004,7 +1004,7 @@ export default function StudentPlatform() {
       }
       const options=item.electiveKind==="OE"?OE_OPTIONS:item.electiveKind==="HS"?hsOptionsForSemester(selectedSemester):item.electiveKind==="PE6C"?PE6_THIRD_OPTIONS:PE5_OPTIONS;
       const option=options.find(candidate=>candidate.code===code);
-      return {...item,courseCode:option?.code||item.electiveSlotCode,name:option?.name||"",credits:option?.credits||item.credits};
+      return {...item,courseCode:option?.code||item.electiveSlotCode,name:option?.name||"",credits:option?.credits||item.credits,grade:option?(item.grade||"A++"):""};
     }));
     setSgpa(null);
   }
