@@ -310,7 +310,8 @@ export default function StudentOnlineResultSync({
       const parsedCredits = row.credits == null ? null : Number(row.credits);
       const officialSemesterSixCredits: Record<string,number> = { ITHS1030:3, ITPE3005:3, ITPE3006:1, ITPE3007:3, ITPE3008:1, ITPE3032:3, ITPC3010:1, ITPR3002:2 };
       const registryEntry = discoveredRegistry[code];
-      const subjectName = registryEntry?.courseName || existing?.name || catalog?.name || knownNames[code] || usableParsedCourseName(row.courseName);
+      const parsedCourseName = usableParsedCourseName(row.courseName);
+      const subjectName = registryEntry?.courseName || existing?.name || catalog?.name || knownNames[code] || parsedCourseName;
       const inferredCategory = (() => {
         const match = code.match(/^[A-Z]{2}(BSC|ESC|PCC|PEC|MDM|OEC|VSE|AEC|EEM|IKS|VEC|RMC|CEP|PRJ|INT|CCC|HNC|RPR)/);
         if (match) return match[1] === "VSE" ? "VSEC" : match[1] === "OEC" ? "OE" : match[1];
@@ -333,7 +334,7 @@ export default function StudentOnlineResultSync({
       const creditCandidates = [catalog?.credits, registryEntry?.credits, existing?.credits, parsedCredits].map(value => value == null ? Number.NaN : Number(value));
       const mappedCredits = creditCandidates.find(value => Number.isFinite(value) && value > 0);
       const resolvedCredits = code === "INHS1020" ? 3 : ["INMC2001","INMC2010"].includes(code) ? 0 : mappedCredits ?? fallbackCredits;
-      return { ...row, courseCode: code, grade, courseName: registryEntry?.courseName || subjectName, credits: resolvedCredits, isNewSubject: !existing && !catalog && !registryEntry && !knownNames[code], courseCategory: (catalog?.courseType && catalog.courseType.toUpperCase() !== "UNCLASSIFIED" ? catalog.courseType : null) || (registryEntry?.courseCategory && registryEntry.courseCategory.toUpperCase() !== "UNCLASSIFIED" ? registryEntry.courseCategory : null) || inferredCategory, creditStatus: registryEntry ? "USER_CONFIRMED" : (existing || catalog || knownNames[code] ? "CURRICULUM" : "FIRST_USER_CONFIRMATION") };
+      return { ...row, courseCode: code, grade, courseName: registryEntry?.courseName || subjectName, credits: resolvedCredits, isNewSubject: !existing && !catalog && !registryEntry && !knownNames[code], titleAutoDetected: Boolean(parsedCourseName && !existing && !catalog && !registryEntry && !knownNames[code] && subjectName === parsedCourseName), courseCategory: (catalog?.courseType && catalog.courseType.toUpperCase() !== "UNCLASSIFIED" ? catalog.courseType : null) || (registryEntry?.courseCategory && registryEntry.courseCategory.toUpperCase() !== "UNCLASSIFIED" ? registryEntry.courseCategory : null) || inferredCategory, creditStatus: registryEntry ? "USER_CONFIRMED" : (existing || catalog || knownNames[code] ? "CURRICULUM" : "FIRST_USER_CONFIRMATION") };
     });
     // Course code is the only deduplication key. Retain the first valid row
     // for each normalized course code, even when names differ; distinct codes
