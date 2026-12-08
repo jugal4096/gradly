@@ -63,7 +63,7 @@ export default function StudentOnlineResultSync({
   apiBase, curriculumId, getIdToken, enrollmentNumber, selectedSemester, subjects, reExamTargetCourseCode, onCancelReExam, onApply,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const [sessions, setSessions] = useState<ResultSession[]>([]);
+  const [sessions, setSessions] = useState<ResultSession[]>(() => { try { const cached=JSON.parse(sessionStorage.getItem("gradly_geca_exam_sessions_cache_v1")||"null"); return cached&&cached.expiresAt>Date.now()&&Array.isArray(cached.sessions)?cached.sessions:[]; } catch { return []; } });
   const [loadingSessions, setLoadingSessions] = useState(false);
   const [loadingSessionId, setLoadingSessionId] = useState("");
   const [selectedSessionId, setSelectedSessionId] = useState("");
@@ -130,7 +130,7 @@ export default function StudentOnlineResultSync({
   async function openArchive(forceRefresh = false) {
     setOpen(true);
     if (loadingSessions || (!forceRefresh && sessions.length)) return;
-    if (forceRefresh) { setSessions([]); setScan(null); setSelectedSessionId(""); }
+    if (forceRefresh) { setSessions([]); setScan(null); setSelectedSessionId(""); sessionStorage.removeItem("gradly_geca_exam_sessions_cache_v1"); }
     const controller = new AbortController();
     activeRequest.current = controller;
     setShowCancelConfirm(false);
@@ -145,6 +145,7 @@ export default function StudentOnlineResultSync({
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Unable to load GECA examination sessions.");
       setSessions(Array.isArray(body.sessions) ? body.sessions : []);
+      if (Array.isArray(body.sessions) && body.sessions.length) { try { sessionStorage.setItem("gradly_geca_exam_sessions_cache_v1",JSON.stringify({expiresAt:Date.now()+30*60*1000,sessions:body.sessions})); } catch { /* session cache is optional */ } }
       if (!Array.isArray(body.sessions) || !body.sessions.length) setError("No examination sessions were listed by the GECA portal.");
     } catch (reason) {
       if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(reason instanceof Error ? reason.message : "Unable to load GECA examination sessions.");
@@ -457,7 +458,7 @@ export default function StudentOnlineResultSync({
         <div className="sp-online-result-heading"><span>GECA · RESULT IMPORT</span><h3>{reExamMode ? "Fetch your re-examination marks" : "Select an examination session"}</h3>{reExamMode&&reExamTargetCourseCode&&<div className="sp-reexam-subject-callout"><b>! Backlog subject selected</b><strong>{subjects.find(subject=>normalizeCourseCode(subject.courseCode)===normalizeCourseCode(reExamTargetCourseCode))?.name||reExamTargetCourseCode}</strong><span>Choose the examination session in which you appeared for this subject. Gradly will update this subject’s grade only.</span></div>}<p>Choose the examination in which you appeared for Semester {selectedSemester}. We’ll scan its linked department result PDFs for enrollment <b>{enrollmentNumber}</b>. Review the official GECA result before applying grades to your student workspace.</p></div>
         <button type="button" onClick={() => { if (reExamMode) onCancelReExam?.(); setReExamMode(false); setOpen(false); }} aria-label="Close online result archive">×</button>
       </div>
-      {(loadingSessions || Boolean(loadingSessionId)) && createPortal(<div className="sp-online-loading-backdrop" role="presentation">
+      {Boolean(loadingSessionId) && createPortal(<div className="sp-online-loading-backdrop" role="presentation">
         <div className="sp-online-loading-dialog" role="status" aria-live="polite" aria-label={loadingSessions ? "Loading GECA examination archive" : "Scanning GECA result PDFs"}>
           <div className="sp-online-loader-art" aria-hidden="true">
             <span className="sp-online-loader-orbit sp-online-loader-orbit-one" />
