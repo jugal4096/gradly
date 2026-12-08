@@ -398,6 +398,7 @@ test("course-title validation rejects college identity, addresses and result met
   assert.equal(isUsableCourseTitle("Battery Science, Lubricant and Green Chemistry"), true);
   assert.equal(isUsableCourseTitle("Government College of Engineering"), false);
   assert.equal(isUsableCourseTitle("Chhatrapati Sambhajinagar Maharashtra"), false);
+  assert.equal(isUsableCourseTitle("Information Technology Department"), false);
   assert.equal(isUsableCourseTitle("ESE APRIL-MAY 2026"), false);
   assert.equal(isUsableCourseTitle("Enrollment BT24F01F001"), false);
   assert.equal(isUsableCourseTitle("Subject title 1"), false);
