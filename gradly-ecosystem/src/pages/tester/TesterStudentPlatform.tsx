@@ -90,7 +90,7 @@ function getTesterOEOptions(profile:Profile,semester:number):ElectiveOption[] {
 }
 function electiveKind(code:string, semester:number, name="", courseType="", nep=false):"OE"|"HS"|"MDM"|"PE4"|"PE4LAB"|"PE5"|"PE6A"|"PE6ALAB"|"PE6B"|"PE6BLAB"|"PE6C"|null {
   const slotName=(name+" "+courseType).toLowerCase().replace(/[–—]/g,"-").replace(/\s+/g," ").trim();
-  if(nep && (/\bHSSM\b|humanities\s*(?:&|and)\s*social sciences|\bHS\b/.test(slotName) || /^(?:[A-Z]{2}HS|INHS)/i.test(code))) return "HS";
+  if (/\bhssm\b|humanities\s*(?:&|and)\s*social sciences|\bhs\b/.test(slotName) || (nep && /^(?:[A-Z]{2}HS|INHS)/i.test(code))) return "HS";
   if(nep && /multidisciplinary\s*minor|\bMDM\b/.test(slotName)) return "MDM";
   if(nep && (/open\s*elective|\bOE\b/.test(slotName) || /^(?:EEOEC|ETOEC|NEP-OE-|[A-Z]{2}OEC|ITOE)/i.test(code))) return "OE";
   if(semester===6 && /professional elective/.test(slotName)) {
