@@ -204,8 +204,13 @@ const studentStorage = {
   removeItem(key: string) { const prefix = sessionStorage.getItem("gradly_tester_storage_prefix"); if (prefix) sessionStorage.removeItem(prefix + ":" + key); else localStorage.removeItem(key); },
 };
 // GECA grade-point reference used by the earlier Gradly academic engine: A++=10 through D=0.
-const POINTS: Record<string, number> = { "A++":10, "A+":9, "A":8, "B+":7, "B":6, "C+":5, "C":4, "D":0, "D1":0, "D2":0, "D3":0, "F":0, "AB":0 };
-const gradeNames = Object.keys(POINTS);
+const POINTS: Record<string, number> = { "A++":10, "A+":9, "A":8, "B+":7, "B":6, "C+":5, "C":4, "D":0 };
+const gradeNames = ["A++","A+","A","B+","B","C+","C","D"];
+function normalizeTesterGradeSymbol(value: unknown): string {
+  const grade=String(value??"").trim().toUpperCase().replace(/\\s+/g,"");
+  const aliases:Record<string,string>={O:"A++",P:"C",D1:"D",D2:"D",D3:"D",F:"D",AB:"D"};
+  return aliases[grade] || (POINTS[grade]!==undefined?grade:"D");
+}
 function isActiveBacklogGrade(grade: unknown): boolean { return String(grade || "").trim().toUpperCase() === "D"; }
 function normalizeResultCourseCode(value:unknown):string { return String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
 const isDseAdmission = (admissionMode: string, enrollment: string) => /\bDSE\b|DIRECT\s+SECOND\s+YEAR|SECOND\s+YEAR\s+DIRECT/i.test(admissionMode||"") || String(enrollment||"").trim().toUpperCase().replace(/\s+/g,"")[4] === "S";
@@ -489,7 +494,7 @@ export default function TesterStudentPlatform({ onExit, onChangeIdentity }: { on
       try { const saved=JSON.parse(studentStorage.getItem("gradly_tester_subjects") || "null"); if(Array.isArray(saved)&&saved.length) return saved; } catch { /* use a clean test workspace */ }
     }
     if (isGuest) {
-      try { const saved=JSON.parse(studentStorage.getItem("gradly_guest_subjects") || "null"); if(Array.isArray(saved)&&saved.length) return saved.map((subject:Subject)=>({...subject,grade:({O:"A++",C:"C+",P:"C",F:"D"} as Record<string,string>)[subject.grade] || (POINTS[subject.grade]!==undefined?subject.grade:"A")})); } catch { /* use defaults */ }
+      try { const saved=JSON.parse(studentStorage.getItem("gradly_guest_subjects") || "null"); if(Array.isArray(saved)&&saved.length) return saved.map((subject:Subject)=>({...subject,grade:normalizeTesterGradeSymbol(subject.grade)})); } catch { /* use defaults */ }
       return Array.from({length:5},(_,i)=>({id:i+1,name:`Subject ${i+1}`,credits:3,grade:"A"}));
     }
     return [{id:1,name:"",credits:3,grade:"A"}];
@@ -607,7 +612,7 @@ export default function TesterStudentPlatform({ onExit, onChangeIdentity }: { on
             savedSubjects[semesterNumber]=[...byCode.values()].map((course,index)=>{
               const code=course.course_code_snapshot||"";
               const courseType=code==="INHS1020"?"Universal Human Values (UHV)":OE_OPTIONS.some(option=>option.code===code)?"Open Elective (OE)":HS_OPTIONS.some(option=>option.code===code)?"Humanities & Social Sciences (HS)":PE_OPTIONS.some(option=>option.code===code)?"Professional Elective (PE)":/^ITPE3/.test(code)?"Professional Elective (PE)":"Additional course";
-              return {id:index+1,name:course.course_name_snapshot||"",credits:Number(course.credits||0),grade:String(course.grade_symbol||""),courseCode:code,courseType,curriculumSubjectId:course.curriculum_subject_id||undefined};
+              return {id:index+1,name:course.course_name_snapshot||"",credits:Number(course.credits||0),grade:normalizeTesterGradeSymbol(course.grade_symbol),courseCode:code,courseType,curriculumSubjectId:course.curriculum_subject_id||undefined};
             });
           });
           setResults(saved); setSavedSubjectsBySemester(savedSubjects); studentStorage.setItem("gradly_semester_results",JSON.stringify(saved));
