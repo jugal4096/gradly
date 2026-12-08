@@ -1089,6 +1089,7 @@ export default function TesterStudentPlatform({ onExit, onChangeIdentity }: { on
         credits:option?.credits??item.credits,
         curriculumSubjectId:option?.curriculumSubjectId||item.curriculumSubjectId,
         courseType:item.electiveKind==="OE"?"Open Elective (OE)":item.electiveKind==="HS"?"Humanities & Social Sciences (HS)":item.electiveKind==="MDM"?"Multidisciplinary Minor (MDM)":item.courseType,
+        grade:option?(item.grade||"A++"):"",
       };
     }));
     setSgpa(null);
@@ -1119,7 +1120,7 @@ export default function TesterStudentPlatform({ onExit, onChangeIdentity }: { on
     if(slot){
       if(droppedSlot&&!emptySlot){const nextDropped=droppedElectives.filter(subject=>subject.id!==droppedSlot.id);setDroppedElectives(nextDropped);studentStorage.setItem("gradly_dropped_electives_"+profile.curriculumId+"_"+selectedSemester,JSON.stringify(nextDropped));}
       setSubjects(current=>[...current.filter(subject=>subject.id!==slot.id),{...slot,name:option.name,credits:option.credits,grade:"A++",courseCode:option.code,courseType,electiveKind:"OE",isCustom:false}]);
-    } else setSubjects(current=>[...current,{id:nextId,name:option.name,credits:option.credits,grade:"",courseCode:option.code,courseType,curriculumSubjectId:(option as { curriculumSubjectId?: string }).curriculumSubjectId,electiveKind:addCourseType==="OE"||addCourseType==="HS"?addCourseType:undefined,isCustom:true}]);
+    } else setSubjects(current=>[...current,{id:nextId,name:option.name,credits:option.credits,grade:"A++",courseCode:option.code,courseType,curriculumSubjectId:(option as { curriculumSubjectId?: string }).curriculumSubjectId,electiveKind:addCourseType==="OE"||addCourseType==="HS"?addCourseType:undefined,isCustom:true}]);
     setSgpa(null); setNotice(""); setAddCourseDialogOpen(false); setAddCourseType(null); setAddCourseCode(""); playGradlySound("add");
   }
   function confirmAddManualElective() {
