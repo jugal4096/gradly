@@ -97,7 +97,20 @@ export default function TesterOnlineResultSync({
       return;
     }
     let cancelled = false;
-    setCatalogueLoading(true);
+    const cacheKey = "gradly_tester_curriculum_catalogue_v1_" + curriculumId + "_" + selectedSemester;
+    let hasWarmCatalogue = false;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+      if (cached && cached.expiresAt > Date.now() && Array.isArray(cached.data)) {
+        setCatalogue(cached.data);
+        setCatalogueLoading(false);
+        hasWarmCatalogue = true;
+      } else {
+        setCatalogueLoading(true);
+      }
+    } catch {
+      setCatalogueLoading(true);
+    }
     setCatalogueError("");
     void fetch(apiBase + "/api/academic/curricula/" + encodeURIComponent(curriculumId) + "/semesters/" + selectedSemester + "/subjects?includeAllBranches=true&includeAllSemesters=true")
       .then(async response => {
@@ -108,13 +121,17 @@ export default function TesterOnlineResultSync({
       })
       .then(data => {
         if (cancelled) return;
-        setCatalogue(data.map((item: { code?: string | number | null; name?: string | null; credits?: string | number | null; courseType?: string | null; course_type?: string | null }) => ({ code: String(item.code || ""), name: String(item.name || ""), credits: Number(item.credits || 0), courseType: String(item.courseType || item.course_type || "").trim() })));
+        const normalized = data.map((item: { code?: string | number | null; name?: string | null; credits?: string | number | null; courseType?: string | null; course_type?: string | null }) => ({ code: String(item.code || ""), name: String(item.name || ""), credits: Number(item.credits || 0), courseType: String(item.courseType || item.course_type || "").trim() }));
+        setCatalogue(normalized);
+        try { sessionStorage.setItem(cacheKey, JSON.stringify({ expiresAt: Date.now() + 15 * 60 * 1000, data: normalized })); } catch { /* optional warm cache */ }
         setCatalogueLoading(false);
       })
       .catch(error => {
         if (cancelled) return;
-        setCatalogue([]);
-        setCatalogueError(error instanceof Error ? error.message : "Unable to load the curriculum catalogue.");
+        if (!hasWarmCatalogue) {
+          setCatalogue([]);
+          setCatalogueError(error instanceof Error ? error.message : "Unable to load the curriculum catalogue.");
+        }
         setCatalogueLoading(false);
       });
     return () => { cancelled = true; };
@@ -430,25 +447,33 @@ export default function TesterOnlineResultSync({
         <div className="sp-online-result-heading"><span>GECA · RESULT IMPORT</span><h3>{reExamMode ? "Fetch your re-examination marks" : "Select an examination session"}</h3>{reExamMode&&reExamTargetCourseCode&&<div className="sp-reexam-subject-callout"><b>! Backlog subject selected</b><strong>{subjects.find(subject=>normalizeCourseCode(subject.courseCode)===normalizeCourseCode(reExamTargetCourseCode))?.name||reExamTargetCourseCode}</strong><span>Choose the examination session in which you appeared for this subject. Gradly will update this subject’s grade only.</span></div>}<p>Choose the examination in which you appeared for Semester {selectedSemester}. We’ll scan its linked department result PDFs for enrollment <b>{enrollmentNumber}</b>. Review the official GECA result before applying grades to this isolated tester workspace.</p></div>
         <button type="button" onClick={() => { if (reExamMode) onCancelReExam?.(); setReExamMode(false); setOpen(false); }} aria-label="Close online result archive">×</button>
       </div>
-      {Boolean(loadingSessionId) && createPortal(<div className="sp-online-loading-backdrop" role="presentation">
-        <div className="sp-online-loading-dialog" role="status" aria-live="polite" aria-label={loadingSessions ? "Loading GECA examination archive" : "Scanning GECA result PDFs"}>
-          <div className="sp-online-loader-art" aria-hidden="true">
+      {(Boolean(loadingSessionId) || loadingSessions) && createPortal(<div className="sp-online-loading-backdrop" role="presentation">
+        <section className="sp-online-loading-dialog sp-tester-fetch-dialog" role="status" aria-live="polite" aria-label={loadingSessions ? "Loading GECA examination archive" : "Fetching and analysing GECA result PDFs"}>
+          <div className="sp-tester-loader-topline"><span className="sp-tester-loader-brandmark">G</span><span>GRADLY <b>·</b> TESTER WORKSPACE</span><em>ISOLATED SESSION</em></div>
+          <div className="sp-online-loader-art sp-tester-loader-art" aria-hidden="true">
             <span className="sp-online-loader-orbit sp-online-loader-orbit-one" />
             <span className="sp-online-loader-orbit sp-online-loader-orbit-two" />
+            <span className="sp-tester-loader-orbit-three" />
             <span className="sp-online-loader-core"><i /></span>
+            <span className="sp-tester-loader-spark sp-tester-loader-spark-one" />
+            <span className="sp-tester-loader-spark sp-tester-loader-spark-two" />
           </div>
-          <span className="sp-online-loader-eyebrow">GRADLY · TESTER WORKSPACE</span>
-          <h3>{loadingSessions ? "Loading GECA examinations" : "Fetching your grades"}</h3>
-          {!loadingSessions && loadingSession && <div className="sp-online-loader-session">
-            <span>SELECTED EXAMINATION</span>
+          <span className="sp-online-loader-eyebrow sp-tester-loader-eyebrow">{loadingSessions ? "CONNECTING TO OFFICIAL ARCHIVE" : "OFFICIAL RESULT · SECURE READ"}</span>
+          <h3>{loadingSessions ? "Preparing your examination archive" : "Fetching your grades"}</h3>
+          {!loadingSessions && loadingSession && <div className="sp-online-loader-session sp-tester-loader-session">
+            <span><i /> SELECTED EXAMINATION</span>
             <strong>{loadingSession.title}</strong>
-            <small>Semester {selectedSemester} · Enrollment {enrollmentNumber}</small>
+            <small>Semester {selectedSemester}<b>·</b> Enrollment {enrollmentNumber}</small>
           </div>}
-          <p>{loadingSessions ? "Retrieving the latest examination sessions from the official GECA archive." : "Gradly is checking the relevant department result PDFs and reading the matching result row. Your grades will remain unchanged until you review and apply them."}</p>
-          <div className="sp-online-loader-progress" aria-hidden="true"><span /></div>
-          <div className="sp-online-loader-foot"><span className="sp-online-loader-dot" />{loadingSessions ? "Loading examination list" : "Fetching and analysing your result PDFs"}<span className="sp-online-loader-pulse">Please wait</span></div>
-          {!showCancelConfirm ? <button type="button" className="sp-online-cancel-fetch" onClick={() => setShowCancelConfirm(true)}>Cancel fetching</button> : <div className="sp-online-cancel-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sp-online-cancel-title"><strong id="sp-online-cancel-title">Stop fetching?</strong><p>The current request will be cancelled. Any results already loaded will remain unchanged.</p><div><button type="button" onClick={() => setShowCancelConfirm(false)}>Continue fetching</button><button type="button" onClick={() => { activeRequest.current?.abort(); activeRequest.current = null; setShowCancelConfirm(false); setLoadingSessions(false); setLoadingSessionId(""); setNotice("Fetching was cancelled. No grades were applied."); }}>Stop fetching</button></div></div>}
-        </div>
+          <p>{loadingSessions ? "Gradly is retrieving the latest examination sessions from GECA." : "Gradly is checking the relevant department result PDFs and reading your matching result row. Your grades will stay unchanged until you review and apply them."}</p>
+          <div className="sp-tester-loader-steps" aria-hidden="true">
+            <span className="is-complete"><i>✓</i><b>Session selected</b></span><span className="is-active"><i /><b>{loadingSessions ? "Connecting" : "Scanning PDFs"}</b></span><span><i /><b>Reading result</b></span>
+          </div>
+          <div className="sp-online-loader-progress sp-tester-loader-progress" aria-hidden="true"><span /></div>
+          <div className="sp-online-loader-foot sp-tester-loader-foot"><span className="sp-online-loader-dot" />{loadingSessions ? "Loading examination sessions" : "Fetching and analysing your result PDFs"}<span className="sp-online-loader-pulse">Please wait</span></div>
+          {!showCancelConfirm ? <button type="button" className="sp-online-cancel-fetch sp-tester-cancel-fetch" onClick={() => setShowCancelConfirm(true)}>Cancel fetching <span>×</span></button> : <div className="sp-online-cancel-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sp-online-cancel-title"><strong id="sp-online-cancel-title">Stop fetching?</strong><p>The current request will be cancelled. Any results already loaded will remain unchanged.</p><div><button type="button" onClick={() => setShowCancelConfirm(false)}>Continue fetching</button><button type="button" onClick={() => { activeRequest.current?.abort(); activeRequest.current = null; setShowCancelConfirm(false); setLoadingSessions(false); setLoadingSessionId(""); setNotice("Fetching was cancelled. No grades were applied."); }}>Stop fetching</button></div></div>}
+          <small className="sp-tester-loader-safety">TESTER PREVIEW <b>·</b> NO GRADES ARE APPLIED AUTOMATICALLY</small>
+        </section>
       </div>, document.body)}
 <div className="sp-online-exam-type-picker" role="group" aria-label="Select an examination type"><span>SELECT AN EXAMINATION TYPE</span><div><button type="button" className={examTypeSelected&&!reExamMode?"active":""} aria-pressed={examTypeSelected&&!reExamMode} onClick={()=>{setReExamMode(false);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");}}>REGULAR EXAM <small>ESE sessions</small></button><button type="button" className={examTypeSelected&&reExamMode?"active":""} aria-pressed={examTypeSelected&&reExamMode} onClick={()=>{setReExamMode(true);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");}}>RE-ESE <small>Backlog / re-examination</small></button></div></div>
       {loadingSessions && <p className="sp-online-result-muted">Loading the current examination list from GECA…</p>}
