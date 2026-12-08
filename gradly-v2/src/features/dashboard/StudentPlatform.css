@@ -3421,3 +3421,12 @@
 .sp-dark-theme .sp-tester-identity-switch strong{color:#e5f3ff}
 @media(max-width:720px){.sp-sgpa-toolbar{align-items:stretch;flex-direction:column}.sp-sgpa-toolbar-zoom{justify-content:flex-start;flex-wrap:wrap}.sp-download-top{width:100%}.sp-tester-identity-switch{min-height:38px;padding:5px 8px}.sp-tester-identity-switch strong{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.sp-download-top,.sp-tester-identity-switch{transition:none}.sp-download-top:hover,.sp-tester-identity-switch:hover{transform:none}}
+
+
+/* SGPA banner — bold editorial layout with a clear title hierarchy */
+.sp-sgpa-zoom-stage>.sp-calculator-hero{justify-content:flex-start;min-height:205px;padding:32px clamp(24px,5vw,58px);border-radius:25px;background:radial-gradient(circle at 82% 18%,rgba(117,238,214,.24),transparent 25%),radial-gradient(circle at 10% 110%,rgba(128,126,255,.25),transparent 34%),linear-gradient(118deg,#10243e 0%,#155f67 57%,#4d5087 100%);box-shadow:0 22px 48px rgba(24,54,83,.22),inset 0 1px 0 rgba(255,255,255,.26)}
+.sp-sgpa-zoom-stage>.sp-calculator-hero .sp-calculator-hero-copy{max-width:650px;text-align:left}
+.sp-sgpa-zoom-stage>.sp-calculator-hero .sp-calculator-hero h1{font-size:clamp(32px,4vw,46px);letter-spacing:-1.7px}
+.sp-sgpa-zoom-stage>.sp-calculator-hero p{margin:0;max-width:510px}
+.sp-sgpa-zoom-stage>.sp-calculator-hero .sp-calc-eyebrow{padding:7px 10px;border:1px solid rgba(178,247,230,.24);border-radius:999px;background:rgba(255,255,255,.09);letter-spacing:1.7px}
+@media(max-width:760px){.sp-sgpa-zoom-stage>.sp-calculator-hero{min-height:185px;padding:25px 20px}.sp-sgpa-zoom-stage>.sp-calculator-hero .sp-calculator-hero-copy{text-align:left}.sp-sgpa-zoom-stage>.sp-calculator-hero h1{font-size:34px}}
