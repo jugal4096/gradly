@@ -131,7 +131,7 @@ export async function listTesterDiscoveredResultSubjects(req: TesterAuthenticate
 
 function isValidDiscoveredCourseTitle(value: string): boolean {
   const name = value.replace(/[|•·]/g, " ").replace(/\s+/g, " ").trim();
-  if (name.length < 4 || name.length > 100 || !/[A-Za-z]{3}/.test(name) || /\d{2,}/.test(name)) return false;
+  if (name.length < 4 || name.length > 100 || !/[A-Za-z]{3}/.test(name) || /\d/.test(name)) return false;
   if (/\b(?:GECA|GOVERNMENT COLLEGE|GOVERNMENT POLYTECHNIC|POLYTECHNIC|COLLEGE OF ENGINEERING|CHHATRAPATI SAMBHAJINAGAR|AURANGABAD|MAHARASHTRA|INDIA|PIN ?CODE|ADDRESS|ROAD|STREET|PLOT|LANDMARK|TEHSIL|TALUKA|VILLAGE|DISTRICT|JALNA|UNIVERSITY|INSTITUTE|DEPARTMENT|CAMPUS|CONTACT|WEBSITE|PHONE|EMAIL|AFFILIATED|PRINCIPAL|ACADEMIC YEAR)\b/i.test(name)) return false;
   if (/\b(?:RESULT|EXAM(?:INATION)?|ESE|REGULAR|BACKLOG|ATKT|RE-?EXAM|SEMESTER|SESSION|BRANCH|PROGRAMME|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|SUBJECT TITLE|ENROLLMENT|REGISTER NUMBER|REGNO|STUDENT NAME|GRADE|MARKS|CREDITS?|DATE|PAGE|TOTAL|SGPA|CGPA|PASS|FAIL|ABSENT)\b/i.test(name)) return false;
   if (/\b(?:BT|BE|MC|MT)\d{2}[A-Z0-9]{7,9}\b/i.test(name) || /\b[A-Z]{2,6}\d{4}\b/i.test(name)) return false;
