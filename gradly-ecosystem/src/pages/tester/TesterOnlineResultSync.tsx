@@ -22,7 +22,7 @@ type MatchResponse = {
 function normalizeCourseCode(value:unknown):string { return String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
 const GRADE_SYMBOLS = ["A++","A+","A","B+","B","C+","C","D"] as const;
 function normalizeResultGrade(value:unknown):string {
-  const grade=String(value??"").trim().toUpperCase().replace(/\\s+/g,"");
+  const grade=String(value??"").trim().toUpperCase().replace(/\s+/g,"");
   const aliases:Record<string,string>={O:"A++",P:"C",D1:"D",D2:"D",D3:"D",F:"D",AB:"D"};
   const normalized=aliases[grade]||grade;
   return (GRADE_SYMBOLS as readonly string[]).includes(normalized)?normalized:"";
