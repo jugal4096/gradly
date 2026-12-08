@@ -1890,3 +1890,13 @@
 .sp-dark-theme .sp-nep-dual-progress>div{background:#202a37;border-color:#3a4656}
 .sp-dark-theme .sp-nep-dual-progress strong{color:#e8eef5}
 @media(max-width:700px){.sp-nep-dual-progress{grid-template-columns:1fr}}
+
+
+/* Result-entry actions: clear hierarchy and centered labels */
+.sp-entry-mode{align-items:center!important;justify-content:center;text-align:center!important;gap:7px;min-height:104px;padding:18px 20px;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.sp-entry-mode:hover{transform:translateY(-2px);border-color:#8a7be8;box-shadow:0 12px 26px rgba(48,42,112,.12)}
+.sp-entry-mode>span{font-size:10px;letter-spacing:1.6px;font-weight:950}
+.sp-entry-mode>strong{font-size:15px;font-weight:900;line-height:1.25;color:var(--sp-text,#20243a)}
+.sp-entry-mode>small{font-size:11px;font-weight:750}
+@media(max-width:560px){.sp-entry-mode{min-height:92px}}
+@media(prefers-reduced-motion:reduce){.sp-entry-mode{transition:none}.sp-entry-mode:hover{transform:none}}
