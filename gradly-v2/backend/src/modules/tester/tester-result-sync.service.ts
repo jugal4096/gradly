@@ -647,6 +647,7 @@ export function extractESE2024VerticalGrades(
     const grades = columns.map((column, cellIndex) => ({
       courseCode: column.courseCode,
       grade: gradeCells[cellIndex].grade === "-" ? "" : gradeCells[cellIndex].grade,
+      ...(column.courseName ? { courseName: column.courseName } : {}),
     }));
     return { grades, enrollmentFound: true };
   }
@@ -681,11 +682,9 @@ export function extractMatchingGrades(lines: TextLine[], enrollment: string): { 
   }
 
   return {
-    // Do not infer titles by collecting nearby PDF text. GECA result PDFs place
-    // course codes, titles and grade cells in separate columns; a broad nearby
-    // text search can concatenate several unrelated subjects into one title.
-    // The client resolves names from the selected curriculum / confirmed
-    // catalogue, and asks the user to enter a title when neither is available.
+    // Titles are attached only when they share the exact course-code header cell.
+    // We intentionally do not scrape arbitrary nearby page text: that can turn
+    // college identity, addresses or examination headings into fake subjects.
     grades: Array.from(matches, ([courseCode, grade]) => ({ courseCode, grade })),
     enrollmentFound,
   };
