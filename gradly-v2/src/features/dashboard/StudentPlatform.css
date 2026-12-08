@@ -3387,3 +3387,37 @@
 .sp-entry-modes .sp-entry-mode:not(:first-child)>strong{color:#244b70}
 .sp-entry-modes .sp-entry-mode:not(:first-child)>small{color:#397fba}
 .sp-entry-modes .sp-entry-mode:not(:first-child):hover{border-color:#43b6a6;box-shadow:0 14px 30px rgba(26,139,132,.16)}
+
+
+/* SGPA calculator — page-level controls and unified responsive workspace */
+.sp-sgpa-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:11px 13px;border:1px solid #dfe7f2;border-radius:16px;background:linear-gradient(110deg,#f7f9ff 0%,#f1fbf8 52%,#fff8f0 100%);box-shadow:0 8px 22px rgba(33,55,88,.07)}
+.sp-sgpa-toolbar-zoom{display:flex;align-items:center;gap:8px;min-width:0}
+.sp-sgpa-toolbar-zoom>span{font-size:9px;font-weight:950;letter-spacing:.13em;color:#596b85;white-space:nowrap}
+.sp-sgpa-toolbar-zoom strong{min-width:46px;text-align:center;font-size:12px;font-weight:950;color:#334b70;font-variant-numeric:tabular-nums}
+.sp-sgpa-toolbar-zoom button{min-width:31px;height:31px;padding:0 9px;border:1px solid #d8e0ee;border-radius:9px;background:#fff;color:#40547a;font-size:15px;font-weight:900;cursor:pointer}
+.sp-sgpa-toolbar-zoom button:last-child{font-size:10px}
+.sp-sgpa-toolbar-zoom button:hover{border-color:#8e9ed0;background:#f4f2ff}
+.sp-download-top{min-height:40px;padding:10px 17px!important;border:1px solid #147c70!important;border-radius:11px!important;background:linear-gradient(110deg,#087f72,#1766a0)!important;color:#fff!important;font-size:12px!important;font-weight:950!important;letter-spacing:.01em;box-shadow:0 7px 17px rgba(13,115,111,.2)}
+.sp-download-top:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 22px rgba(13,115,111,.28)}
+.sp-sgpa-zoom-stage{min-width:0;transform-origin:top left}
+.sp-sgpa-zoom-stage .sp-two-col{align-items:start}
+.sp-clear-subject-grade{display:grid!important;place-items:center;align-self:center;flex:0 0 27px!important;width:27px!important;min-width:27px!important;height:27px!important;max-width:27px!important;padding:0!important;border:1px solid #f0c9c2!important;border-radius:8px!important;background:#fff1ee!important;color:#b34f43!important;font-size:19px!important;font-weight:800!important;line-height:1!important;overflow:hidden;white-space:nowrap}
+.sp-clear-subject-grade:hover{background:#ffe3dd!important;border-color:#dc9388!important}
+.sp-sgpa-zoom-stage .sp-card{box-shadow:0 12px 34px rgba(25,43,69,.065)}
+.sp-sgpa-zoom-stage .sp-result{border:1px solid rgba(111,135,187,.18)}
+.sp-dark-theme .sp-sgpa-toolbar{border-color:#344052;background:linear-gradient(110deg,#202a3b,#1c3434 55%,#3a2d25);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.sp-dark-theme .sp-sgpa-toolbar-zoom>span,.sp-dark-theme .sp-sgpa-toolbar-zoom strong{color:#d5e0f3}
+.sp-dark-theme .sp-sgpa-toolbar-zoom button{border-color:#48546a;background:#283447;color:#e3e9f5}
+.sp-dark-theme .sp-clear-subject-grade{border-color:#714b4a!important;background:#432c2b!important;color:#ffb6a9!important}
+.sp-dark-theme .sp-download-top{border-color:#42bca9!important;background:linear-gradient(110deg,#087f72,#285d91)!important}
+.sp-tester-identity-switch{display:inline-flex;align-items:center;gap:10px;min-height:42px;padding:6px 13px;border:1px solid #b9d5f3;border-radius:13px;background:linear-gradient(115deg,#eaf4ff,#e7fbf5);color:#244c77;box-shadow:0 6px 16px rgba(45,105,160,.11);cursor:pointer;text-align:left;transition:transform .18s ease,box-shadow .18s ease}
+.sp-tester-identity-switch>span:first-child{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:linear-gradient(135deg,#416fc3,#239b88);color:#fff;font-size:18px;font-weight:900}
+.sp-tester-identity-switch>span:last-child{display:grid;gap:2px}
+.sp-tester-identity-switch small{font-size:8px;font-weight:950;letter-spacing:.13em;color:#527a9d}
+.sp-tester-identity-switch strong{font-size:11px;font-weight:950;color:#244c77}
+.sp-tester-identity-switch:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(45,105,160,.17)}
+.sp-dark-theme .sp-tester-identity-switch{border-color:#3c647b;background:linear-gradient(115deg,#23374c,#1e403e);color:#e5f3ff}
+.sp-dark-theme .sp-tester-identity-switch small{color:#9dc8e4}
+.sp-dark-theme .sp-tester-identity-switch strong{color:#e5f3ff}
+@media(max-width:720px){.sp-sgpa-toolbar{align-items:stretch;flex-direction:column}.sp-sgpa-toolbar-zoom{justify-content:flex-start;flex-wrap:wrap}.sp-download-top{width:100%}.sp-tester-identity-switch{min-height:38px;padding:5px 8px}.sp-tester-identity-switch strong{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.sp-download-top,.sp-tester-identity-switch{transition:none}.sp-download-top:hover,.sp-tester-identity-switch:hover{transform:none}}
