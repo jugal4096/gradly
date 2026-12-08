@@ -389,7 +389,7 @@ export default function TesterOnlineResultSync({
     if (invalidNames.length) { setError("Enter or correct the subject name for: " + invalidNames.map(row => row.courseCode).join(", ")); return; }
     const missing = grades.filter(row => !normalizeResultGrade(row.grade));
     const invalidCredits = grades.filter(row => row.isNewSubject && (!Number.isFinite(Number(row.credits)) || Number(row.credits) <= 0 || Number(row.credits) > 30));
-    if (invalidCredits.length) { setError("Enter a valid credit value (zero or more, up to 30) for: " + invalidCredits.map(row => row.courseName || row.courseCode).join(", ")); return; }
+    if (invalidCredits.length) { setError("Enter a valid credit value greater than zero (up to 30) for: " + invalidCredits.map(row => row.courseName || row.courseCode).join(", ")); return; }
     if (missing.length) {
       setError("Enter a grade for every subject before saving. Missing: " + missing.map(row => row.courseName || row.courseCode).join(", "));
       return;
