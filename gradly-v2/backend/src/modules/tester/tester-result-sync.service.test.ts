@@ -10,6 +10,7 @@ import {
   extractMatchingGrades,
   extractESE2024VerticalGrades,
   isRestrictedGecaResultFetch,
+  isUsableCourseTitle,
   type GecaAcademicSection,
 } from "./tester-result-sync.service";
 
@@ -338,7 +339,7 @@ test("individual subject parser handles GECA tables with optional SEM and shifte
         { text: "CHBSC1002", x: 695, y: 771 }, { text: "Civil Engineering", x: 735, y: 771 },
         { text: "A+", x: 873, y: 771 },
       ],
-      expected: [{ courseCode: "CHBSC1002", grade: "A+" }],
+      expected: [{ courseCode: "CHBSC1002", grade: "A+", courseName: "Battery Science, Lubricant and Green Chemistry" }],
     },
   ];
 
@@ -389,4 +390,33 @@ test("individual subject parser refuses a target enrollment when its branch colu
   const parsed = extractSubjectResultGrades(lines, "BT25F02F001", ["mechanical"]);
   assert.equal(parsed.enrollmentFound, true);
   assert.deepEqual(parsed.grades, []);
+});
+
+
+test("course-title validation rejects college identity, addresses and result metadata noise", () => {
+  assert.equal(isUsableCourseTitle("Engineering Mathematics"), true);
+  assert.equal(isUsableCourseTitle("Battery Science, Lubricant and Green Chemistry"), true);
+  assert.equal(isUsableCourseTitle("Government College of Engineering"), false);
+  assert.equal(isUsableCourseTitle("Chhatrapati Sambhajinagar Maharashtra"), false);
+  assert.equal(isUsableCourseTitle("ESE APRIL-MAY 2026"), false);
+  assert.equal(isUsableCourseTitle("Enrollment BT24F01F001"), false);
+  assert.equal(isUsableCourseTitle("Subject title 1"), false);
+});
+
+test("consolidated result parser extracts a title only when it shares the course-code header cell", () => {
+  const enrollment = "BT24F01F001";
+  const lines = [
+    { text: "ITPCC3010\\nCryptography and Network Security", items: [
+      { text: "ITPCC3010\\nCryptography and Network Security", x: 200, y: 700 },
+    ] },
+    { text: "4 " + enrollment + " A", items: [
+      { text: "4", x: 20, y: 680 },
+      { text: enrollment, x: 70, y: 680 },
+      { text: "A", x: 200, y: 680 },
+    ] },
+  ];
+  assert.deepEqual(extractMatchingGrades(lines, enrollment), {
+    enrollmentFound: true,
+    grades: [{ courseCode: "ITPCC3010", grade: "A", courseName: "Cryptography and Network Security" }],
+  });
 });
