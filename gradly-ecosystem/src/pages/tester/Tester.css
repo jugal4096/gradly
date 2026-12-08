@@ -369,3 +369,22 @@
 .tester-ultra-audit-clear-row button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid #e7baba;border-radius:8px;background:#fff;color:#a52d37;font:inherit;font-weight:800;cursor:pointer}
 .tester-ultra-audit-clear-row button:hover{background:#fff0f0;border-color:#d99b9b}
 .tester-ultra-audit-clear-row button:focus-visible{outline:3px solid rgba(165,45,55,.2);outline-offset:2px}
+
+
+/* Enrollment identification preview: right-side animated panel */
+.tester-virtual-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,.88fr);column-gap:28px;align-items:start;width:min(1120px,calc(100% - 40px))}
+.tester-virtual-heading{grid-column:1/-1;max-width:760px}
+.tester-virtual-form{grid-column:1;grid-row:2;max-width:none;width:100%}
+.tester-virtual-profile{grid-column:2;grid-row:2;margin-top:0;max-width:none;width:100%;position:sticky;top:24px;animation:testerProfileSlideIn .42s cubic-bezier(.2,.75,.25,1) both;box-shadow:0 18px 44px rgba(34,53,92,.09);border-color:#d9e2f1}
+@keyframes testerProfileSlideIn{from{opacity:0;transform:translateX(30px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+.tester-virtual-profile-head{align-items:flex-start}
+.tester-virtual-eyebrow{color:#5f55b6}
+.tester-virtual-readonly{border-color:#d9d2fb;background:#f2efff;color:#5b4bb0}
+@media(max-width:820px){
+ .tester-virtual-main{grid-template-columns:minmax(0,1fr);width:min(720px,calc(100% - 32px));row-gap:18px}
+ .tester-virtual-heading{grid-column:1}
+ .tester-virtual-form{grid-column:1;grid-row:2}
+ .tester-virtual-profile{grid-column:1;grid-row:3;position:relative;top:auto;animation:testerProfileSlideUp .38s ease both}
+}
+@keyframes testerProfileSlideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.tester-virtual-profile{animation:none}}
