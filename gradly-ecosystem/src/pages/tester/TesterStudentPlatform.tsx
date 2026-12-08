@@ -1477,6 +1477,8 @@ export default function TesterStudentPlatform({ onExit, onChangeIdentity }: { on
             </div>
           </section>
 
+          <HomeDashboardBoost resultsCount={results.length} latestSgpa={results.length ? results[results.length-1].sgpa : null} onProgress={() => navigate("tracker")} />
+
           <section className="gd-home-focus">
             <div className="gd-home-section-intro"><div><span className="gd-home-kicker">PICK UP WHERE YOU LEFT OFF</span><h2>Make your next move</h2><p>Useful shortcuts for the work that matters right now.</p></div></div>
             <div className="gd-home-focus-grid">
