@@ -713,7 +713,7 @@ export default function TesterStudentPlatform({ onExit, onChangeIdentity }: { on
           const selectedCode=previous?.courseCode||courseCode;
           const option=kind==="OE"?getTesterOEOptions(profile,selectedSemester).find(x=>x.code===selectedCode):kind==="HS"?getTesterHSOptions(profile,selectedSemester,hsOptionsBySemester).find(x=>x.code===selectedCode):kind==="PE5"?PE5_OPTIONS.find(x=>x.code===selectedCode):kind==="PE6C"?PE6_THIRD_OPTIONS.find(x=>x.code===selectedCode):undefined;
           const pe4=kind==="PE4"?PE4_OPTIONS.find(x=>x.code===selectedCode):kind==="PE4LAB"?PE4_OPTIONS.find(x=>x.labCode===selectedCode):undefined;
-          return {id:index+1,name:previous?.name||(kind==="OE"?"":item.name||""),credits:previous?.credits??Number(item.credits||0),grade:previous?normalizeTesterGradeSymbol(previous.grade):"A++",courseCode:previous?.courseCode||((kind==="OE"&&isNepScheme(profile))?"":courseCode),courseType:itemCourseType,curriculumSubjectId:subjectId,electiveKind:kind,electiveSlotCode:courseCode,pe4Option:pe4, ...((option||pe4)?{}:{})};
+          return {id:index+1,name:previous?.name||(kind==="OE"?"":item.name||""),credits:previous?.credits??Number(item.credits||0),grade:previous?(previous.grade?normalizeTesterGradeSymbol(previous.grade):""):"A++",courseCode:previous?.courseCode||((kind==="OE"&&isNepScheme(profile))?"":courseCode),courseType:itemCourseType,curriculumSubjectId:subjectId,electiveKind:kind,electiveSlotCode:courseCode,pe4Option:pe4, ...((option||pe4)?{}:{})};
         });
         const droppedKey="gradly_dropped_electives_"+profile.curriculumId+"_"+selectedSemester;
         let dropped:Subject[]=[];
