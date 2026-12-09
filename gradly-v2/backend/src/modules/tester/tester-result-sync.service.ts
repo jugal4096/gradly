@@ -853,14 +853,17 @@ export function inferGecaSemesterFromCourseCodes(branchCode: string, grades: Gec
 
 function romanSemester(text: string): number | null {
   const values: Record<string, number> = {
-    I:1, FIRST:1, II:2, SECOND:2, III:3, THIRD:3, IV:4, FOURTH:4,
-    V:5, FIFTH:5, VI:6, SIXTH:6, VII:7, SEVENTH:7, VIII:8, EIGHTH:8,
-    IX:9, X:10, XI:11, XII:12,
+    I: 1, FIRST: 1, II: 2, SECOND: 2, III: 3, THIRD: 3, IV: 4, FOURTH: 4,
+    V: 5, FIFTH: 5, VI: 6, SIXTH: 6, VII: 7, SEVENTH: 7, VIII: 8, EIGHTH: 8,
+    IX: 9, X: 10, XI: 11, XII: 12,
   };
   const token = "(VIII|VII|VI|V|IV|III|II|I|[1-8]|FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)";
+  // RegExp constructor strings need doubled backslashes. A single "\\b"
+  // becomes a backspace character and silently prevents labels like "I SEM"
+  // from matching; "\\s" must likewise survive as a regex whitespace token.
   const patterns = [
-    new RegExp("\b" + token + "(?:ST|ND|RD|TH)?\s*(?:SEM(?:ESTER)?\b|REG(?:ULAR)?\b|BACK(?:LOG)?\b|ATKT\b|RE-?EXAM\b)", "i"),
-    new RegExp("\bSEM(?:ESTER)?\s*" + token + "(?:ST|ND|RD|TH)?\b", "i"),
+    new RegExp("\\\\b" + token + "(?:ST|ND|RD|TH)?\\\\s*(?:SEM(?:ESTER)?\\\\b|REG(?:ULAR)?\\\\b|BACK(?:LOG)?\\\\b|ATKT\\\\b|RE-?EXAM\\\\b)", "i"),
+    new RegExp("\\\\bSEM(?:ESTER)?\\\\s*" + token + "(?:ST|ND|RD|TH)?\\\\b", "i"),
   ];
   const matches = patterns.map(pattern => pattern.exec(text)).filter(Boolean) as RegExpExecArray[];
   if (!matches.length) return null;
@@ -868,7 +871,6 @@ function romanSemester(text: string): number | null {
   const match = matches[matches.length - 1];
   return values[match[1].toUpperCase()] ?? (Number(match[1]) || null);
 }
-
 // PDF.js documents retain worker/font caches until destroyed. Serialize parsing across
 // requests (not just within one request) because the Render free instance has 512 MiB.
 let pdfParserActive = false;
