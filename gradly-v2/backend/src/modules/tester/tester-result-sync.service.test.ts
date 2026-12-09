@@ -44,8 +44,8 @@ test("ESE Nov-Dec 2024 consolidated rows map ordered grades to the nearest cours
   );
 });
 
-test("only Semester II of GECA ESE April-May 2026 is restricted", () => {
-  assert.equal(isRestrictedGecaResultFetch({ id: "3018" }, 2), true);
+test("all published GECA sessions and semesters remain eligible for online retrieval", () => {
+  assert.equal(isRestrictedGecaResultFetch({ id: "3018" }, 2), false);
   assert.equal(isRestrictedGecaResultFetch({ id: "3018" }, 1), false);
   assert.equal(isRestrictedGecaResultFetch({ id: "3018" }, 3), false);
   assert.equal(isRestrictedGecaResultFetch({ id: "3017" }, 2), false);
