@@ -11,10 +11,17 @@ import {
   extractESE2024VerticalGrades,
   isRestrictedGecaResultFetch,
   isUsableCourseTitle,
+  officialGecaCourseTitle,
   extractGoogleCourseTitleCandidates,
   type GecaAcademicSection,
 } from "./tester-result-sync.service";
 
+
+test("official GECA catalogue supplies the verified CEIKS1001 title when PDF text positioning omits it", () => {
+  assert.equal(officialGecaCourseTitle("CEIKS1001"), "Ancient Water Management Practices");
+  assert.equal(officialGecaCourseTitle("ceiks1001"), "Ancient Water Management Practices");
+  assert.equal(officialGecaCourseTitle("CEIKS9999"), undefined);
+});
 
 test("ESE Nov-Dec 2024 consolidated rows map ordered grades to the nearest course headers", () => {
   const lines = [
