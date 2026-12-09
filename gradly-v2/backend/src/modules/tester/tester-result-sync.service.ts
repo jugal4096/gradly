@@ -343,12 +343,12 @@ function attachNearbyColumnTitles(lines: TextLine[], columns: CourseColumn[], he
     const right = next ? (column.x + next.x) / 2 : column.x + (previous ? (column.x - previous.x) / 2 : 140);
     const fragments = lines.filter(line => Math.abs((line.items[0]?.y ?? headerY) - headerY) <= 48)
       .flatMap(line => line.items.filter(item => item.x >= left && item.x < right && Math.abs(item.y - headerY) <= 48
-        && !/[A-Z]{2,6}\\d{4}/i.test(item.text) && !ENROLLMENT_PATTERN.test(item.text)
+        && !/[A-Z]{2,6}\d{4}/i.test(item.text) && !ENROLLMENT_PATTERN.test(item.text)
         && !GRADE_TOKEN_PATTERN.test(item.text.trim())
-        && !/\\b(?:GRADE|MARKS|CREDITS?|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|SUBJECT TITLE|REGNO|ENROLLMENT|RESULT|EXAM|SEMESTER|BRANCH|PROGRAMME|SGPA|CGPA|TOTAL|PAGE)\\b/i.test(item.text))
-        .map(item => ({ text: item.text.replace(/[|•·]/g, " ").replace(/\\s+/g, " ").trim(), y: item.y })))
+        && !/\b(?:GRADE|MARKS|CREDITS?|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|SUBJECT TITLE|REGNO|ENROLLMENT|RESULT|EXAM|SEMESTER|BRANCH|PROGRAMME|SGPA|CGPA|TOTAL|PAGE)\b/i.test(item.text))
+        .map(item => ({ text: item.text.replace(/[|•·]/g, " ").replace(/\s+/g, " ").trim(), y: item.y })))
       .filter(item => item.text).sort((a, b) => b.y - a.y).map(item => item.text);
-    const candidate = fragments.join(" ").replace(/\\s+/g, " ").trim();
+    const candidate = fragments.join(" ").replace(/\s+/g, " ").trim();
     return isUsableCourseTitle(candidate) ? { ...column, courseName: candidate } : column;
   });
 }
@@ -862,8 +862,8 @@ function romanSemester(text: string): number | null {
   };
   const token = "(VIII|VII|VI|V|IV|III|II|I|[1-8]|FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)";
   const patterns = [
-    new RegExp("\\b" + token + "(?:ST|ND|RD|TH)?\\s*(?:SEM(?:ESTER)?\\b|REG(?:ULAR)?\\b|BACK(?:LOG)?\\b|ATKT\\b|RE-?EXAM\\b)", "i"),
-    new RegExp("\\bSEM(?:ESTER)?\\s*" + token + "(?:ST|ND|RD|TH)?\\b", "i"),
+    new RegExp("\b" + token + "(?:ST|ND|RD|TH)?\s*(?:SEM(?:ESTER)?\b|REG(?:ULAR)?\b|BACK(?:LOG)?\b|ATKT\b|RE-?EXAM\b)", "i"),
+    new RegExp("\bSEM(?:ESTER)?\s*" + token + "(?:ST|ND|RD|TH)?\b", "i"),
   ];
   const matches = patterns.map(pattern => pattern.exec(text)).filter(Boolean) as RegExpExecArray[];
   if (!matches.length) return null;
@@ -1284,7 +1284,7 @@ export async function discoverGecaEnrollmentCandidates(input: {
     ? semesterDocs.filter(item=>item.academicSection===null || expectedSections.has(item.academicSection!))
     : semesterDocs;
   if (!selectedDocs.length) throw new Error("No official result PDFs match the selected branch and semester.");
-  const pattern = new RegExp(programme+String(admissionYear).slice(-2)+admissionMode+branchCode+"F\\d{3}","g");
+  const pattern = new RegExp(programme+String(admissionYear).slice(-2)+admissionMode+branchCode+"F\d{3}","g");
   const found = new Set<string>();
   const failedDocuments: string[] = [];
   let cursor = 0;
