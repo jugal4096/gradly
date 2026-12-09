@@ -1325,6 +1325,158 @@ export async function discoverGecaEnrollmentCandidates(input: {
   return {session,enrollments:[...found].sort().slice(0,limit),documentsScanned:cursor,scanIncomplete:failedDocuments.length>0,failedDocuments};
 }
 
+type GoogleCourseTitleCandidate = { title: string; url: string; official: boolean };
+
+function googleResultUrl(href: string): string {
+  try {
+    const parsed = new URL(decodeHtml(href), "https://www.google.com");
+    if (parsed.hostname.endsWith("google.com")) {
+      const target = parsed.searchParams.get("q") || parsed.searchParams.get("url");
+      if (target) return target;
+    }
+    return parsed.toString();
+  } catch {
+    return "";
+  }
+}
+
+function courseTitleFromSearchText(text: string, courseCode: string): string | undefined {
+  const match = new RegExp("\\b" + courseCode + "\\b", "i").exec(text);
+  if (!match) return undefined;
+  const after = text.slice(match.index + courseCode.length)
+    .replace(/^\s*(?:[-–—:|•·]\s*)+/, "")
+    .replace(/^(?:is\s+a\s+course\s+in|course\s+title\s+is|subject\s+name\s+is|course\s+is)\s+/i, "");
+  const afterCandidate = after.split(/\s+(?:[|•·]|[-–—])\s+|[.;]\s+/)[0].replace(/[()[\]]/g, " ").trim();
+  if (isUsableCourseTitle(afterCandidate) && !/\b(?:COURSE|SUBJECT|SYLLABUS|RESULT|COLLEGE|UNIVERSITY|DEPARTMENT|INSTITUTE)\b/i.test(afterCandidate)) {
+    return afterCandidate;
+  }
+  const before = text.slice(0, match.index).split(/[|•·–—:]/).pop()?.replace(/[()[\]]/g, " ").trim() || "";
+  if (isUsableCourseTitle(before) && !/\b(?:COURSE|SUBJECT|SYLLABUS|RESULT|COLLEGE|UNIVERSITY|DEPARTMENT|INSTITUTE)\b/i.test(before)) {
+    return before;
+  }
+  return undefined;
+}
+
+/** Parse Google result cards only when the exact course code appears in that card. */
+export function extractGoogleCourseTitleCandidates(html: string, courseCode: string): GoogleCourseTitleCandidate[] {
+  if (!/^[A-Z]{2,6}\d{4}$/i.test(courseCode)) return [];
+  const headings = [...html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/gi)];
+  const candidates: GoogleCourseTitleCandidate[] = [];
+  for (const heading of headings) {
+    const index = heading.index ?? 0;
+    const marker = html.lastIndexOf("MjjYud", index);
+    const start = marker >= 0 ? Math.max(0, html.lastIndexOf("<div", marker)) : Math.max(0, index - 1800);
+    const nextMarker = html.indexOf("MjjYud", index + heading[0].length);
+    const end = nextMarker >= 0 ? Math.max(index + heading[0].length, html.lastIndexOf("<div", nextMarker)) : Math.min(html.length, index + 2600);
+    const block = html.slice(start, end);
+    const headingText = plainText(heading[1]);
+    const visibleText = plainText(block);
+    if (!new RegExp("\\b" + courseCode + "\\b", "i").test(visibleText)) continue;
+    const title = courseTitleFromSearchText(headingText, courseCode) ||
+      courseTitleFromSearchText(visibleText, courseCode);
+    if (!title) continue;
+    const href = block.match(/<a\b[^>]*href=["']([^"']+)["']/i)?.[1] || "";
+    const url = googleResultUrl(href);
+    if (!url || !/^https?:\/\//i.test(url)) continue;
+    let official = false;
+    try {
+      const host = new URL(url).hostname;
+      official = host === "geca.ac.in" || host.endsWith(".geca.ac.in");
+    } catch { /* ignore malformed result URL */ }
+    candidates.push({ title, url, official });
+  }
+  return candidates;
+}
+
+const GOOGLE_COURSE_LOOKUP_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const GOOGLE_COURSE_LOOKUP_TIMEOUT_MS = 4_000;
+const MAX_GOOGLE_COURSE_LOOKUPS_PER_SCAN = 12;
+const googleCourseLookupCache = new Map<string, { expiresAt: number; title: string | null }>();
+const googleCourseLookupInflight = new Map<string, Promise<string | undefined>>();
+
+async function searchGoogleForCourseTitle(courseCode: string, branchTerms: string[]): Promise<string | undefined> {
+  const key = courseCode.toUpperCase();
+  const cached = googleCourseLookupCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.title || undefined;
+  const existing = googleCourseLookupInflight.get(key);
+  if (existing) return existing;
+
+  const lookup = (async () => {
+    try {
+      const query = '"' + key + '" GECA course title ' + branchTerms.slice(0, 2).join(" ");
+      const url = "https://www.google.com/search?" + new URLSearchParams({ q: query, num: "8" }).toString();
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(GOOGLE_COURSE_LOOKUP_TIMEOUT_MS),
+        redirect: "follow",
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml",
+          "Accept-Language": "en-IN,en;q=0.9",
+        },
+      });
+      if (!response.ok) throw new Error("Google search returned HTTP " + response.status);
+      const candidates = extractGoogleCourseTitleCandidates(await response.text(), key);
+      const official = new Map<string, string>();
+      for (const candidate of candidates.filter(item => item.official)) {
+        official.set(candidate.title.toUpperCase().replace(/[^A-Z]/g, ""), candidate.title);
+      }
+      let resolved: string | undefined;
+      if (official.size === 1) {
+        resolved = [...official.values()][0];
+      } else if (official.size === 0) {
+        // A third-party title is accepted only when two independent domains agree.
+        const byTitle = new Map<string, { title: string; hosts: Set<string> }>();
+        for (const candidate of candidates.filter(item => !item.official)) {
+          try {
+            const host = new URL(candidate.url).hostname.toLowerCase();
+            const normalized = candidate.title.toUpperCase().replace(/[^A-Z]/g, "");
+            const entry = byTitle.get(normalized) || { title: candidate.title, hosts: new Set<string>() };
+            entry.hosts.add(host);
+            byTitle.set(normalized, entry);
+          } catch { /* ignore malformed result */ }
+        }
+        const agreed = [...byTitle.values()].filter(item => item.hosts.size >= 2);
+        if (agreed.length === 1) resolved = agreed[0].title;
+      }
+      googleCourseLookupCache.set(key, { expiresAt: Date.now() + GOOGLE_COURSE_LOOKUP_TTL_MS, title: resolved || null });
+      return resolved;
+    } catch (error) {
+      console.warn("Google course-title lookup unavailable for", key, error instanceof Error ? error.message : String(error));
+      googleCourseLookupCache.set(key, { expiresAt: Date.now() + 15 * 60 * 1000, title: null });
+      return undefined;
+    } finally {
+      googleCourseLookupInflight.delete(key);
+    }
+  })();
+  googleCourseLookupInflight.set(key, lookup);
+  return lookup;
+}
+
+async function enrichMissingCourseTitlesWithGoogle(matches: GecaMatchedDocument[], enrollment: string): Promise<void> {
+  const missing = [...new Set(matches.flatMap(document => document.grades
+    .filter(row => !row.courseName && /^[A-Z]{2,6}\d{4}$/i.test(row.courseCode))
+    .map(row => row.courseCode.toUpperCase())))].slice(0, MAX_GOOGLE_COURSE_LOOKUPS_PER_SCAN);
+  if (!missing.length) return;
+  const branchTerms = branchTermsForEnrollment(enrollment.slice(0, 2), enrollment.slice(5, 7));
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(3, missing.length) }, async () => {
+    while (cursor < missing.length) {
+      const courseCode = missing[cursor++];
+      const courseName = await searchGoogleForCourseTitle(courseCode, branchTerms);
+      if (!courseName) continue;
+      for (const document of matches) {
+        for (const row of document.grades) {
+          if (row.courseCode.toUpperCase() === courseCode && !row.courseName) {
+            row.courseName = courseName;
+            row.courseNameSource = "WEB_SEARCH";
+          }
+        }
+      }
+    }
+  });
+  await Promise.all(workers);
+}
+
 export async function findGecaEnrollmentResults(resultId: string, enrollmentNumber: string, selectedSemester?: number, reExamTargetCourseCode?: string): Promise<{
   session: GecaResultSession;
   documentsScanned: number;
@@ -1472,6 +1624,12 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
       await scanDocuments(remaining);
     }
   }
+
+  // GECA PDFs remain the primary source. Search Google only for exact course
+  // codes whose titles were not recovered from the matched official result row.
+  // Third-party results require agreement from two independent domains and are
+  // marked WEB_SEARCH so users can verify them before saving.
+  await enrichMissingCourseTitlesWithGoogle(matches, enrollment);
 
   // Never present a partial scan as a definitive "no result" or allow a
   // partial official grade set to be applied. Both Student and Tester use this
