@@ -59,8 +59,8 @@ function safeGecaUrl(href: string): string | null {
 
 // Keep GECA outages from hanging a student's result-import request forever.
 // Four short attempts ride out transient resets without tying up an API request for minutes.
-const GECA_RETRY_MAX_ATTEMPTS = 4;
-const GECA_RETRY_DELAYS_MS = [750, 1_500, 3_000];
+const GECA_RETRY_BASE_DELAY_MS = 750;
+const GECA_RETRY_MAX_DELAY_MS = 8_000;
 
 function fetchErrorDetails(error: unknown): string {
   const parts: string[] = [];
@@ -95,7 +95,11 @@ async function fetchGecaResponse<T>(url: string, accept: string, timeoutMs: numb
   if (!safeUrl) throw new Error("The GECA result link is not a trusted college URL.");
 
   let lastError: unknown;
-  for (let attempt = 1; attempt <= GECA_RETRY_MAX_ATTEMPTS; attempt++) {
+  let attempt = 0;
+  // Retry transient GECA failures until the host responds. Backoff is capped
+  // to avoid hammering the legacy server; there is deliberately no attempt cap.
+  for (;;) {
+    attempt++;
     let response: Response | null = null;
     try {
       response = await fetch(safeUrl, {
@@ -138,19 +142,12 @@ async function fetchGecaResponse<T>(url: string, accept: string, timeoutMs: numb
       if (!httpStatus && !isRetryableFetchError(error)) throw error;
     }
 
-    if (attempt < GECA_RETRY_MAX_ATTEMPTS) {
-      const delay = GECA_RETRY_DELAYS_MS[attempt - 1] ?? 3_000;
-      console.warn("GECA request failed; retrying:", safeUrl, "attempt", attempt, "of", GECA_RETRY_MAX_ATTEMPTS, fetchErrorDetails(lastError));
-      await new Promise(resolve => setTimeout(resolve, delay));
+    const delay = Math.min(GECA_RETRY_BASE_DELAY_MS * (2 ** Math.min(attempt - 1, 4)), GECA_RETRY_MAX_DELAY_MS);
+    if (attempt === 1 || attempt % 5 === 0) {
+      console.warn("GECA request failed; retrying with capped backoff:", safeUrl, "attempt", attempt, fetchErrorDetails(lastError));
     }
+    await new Promise(resolve => setTimeout(resolve, delay));
   }
-
-  const detail = fetchErrorDetails(lastError);
-  console.error("GECA request exhausted retries:", safeUrl, detail);
-  throw new Error(
-    "GECA's result server is temporarily unreachable after " + GECA_RETRY_MAX_ATTEMPTS +
-    " attempts. " + detail + ". Please retry in a few minutes; manual SGPA entry remains available.",
-  );
 }
 
 async function fetchGecaText(url: string): Promise<string> {
@@ -1234,9 +1231,9 @@ export function selectGecaBranchDocuments<T extends { title: string; url: string
   });
 }
 
-/** Only GECA resultID 3018 (ESE April–May 2026), Semester II, is manual-entry only. */
-export function isRestrictedGecaResultFetch(session: Pick<GecaResultSession, "id">, selectedSemester?: number): boolean {
-  return session.id === "3018" && selectedSemester === 2;
+/** All published GECA sessions and semesters are eligible for online result retrieval. */
+export function isRestrictedGecaResultFetch(_session: Pick<GecaResultSession, "id">, _selectedSemester?: number): boolean {
+  return false;
 }
 
 
@@ -1256,9 +1253,6 @@ export async function discoverGecaEnrollmentCandidates(input: {
   const sessions = await listGecaResultSessions();
   const session = sessions.find(item => item.id === resultId);
   if (!session) throw new Error("The selected examination session is no longer available on the GECA portal.");
-  if (isRestrictedGecaResultFetch(session, semester)) {
-    throw new Error("Enrollment discovery is unavailable for Semester II of ESE April–May 2026. Choose another semester.");
-  }
   const html = await fetchGecaText(session.url);
   const docs: Array<{title:string;url:string;academicSection:GecaAcademicSection|null;sectionSemester:number|null}> = [];
   for (const anchor of html.matchAll(/<a\b[^>]*href=["']([^"']+\.pdf(?:\?[^"']*)?)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
@@ -1495,9 +1489,6 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   const sessions = await listGecaResultSessions();
   const session = sessions.find(item => item.id === resultId);
   if (!session) throw new Error("The selected examination session is no longer available on the GECA portal.");
-  if (isRestrictedGecaResultFetch(session, selectedSemester)) {
-    throw new Error("Online result fetching is unavailable only for Semester II of the ESE April–May 2026 examination session. Semester I and all other examination sessions remain available. Please enter Semester II grades manually.");
-  }
 
   const html = await fetchGecaText(session.url);
   const documents: Array<{ title: string; url: string; academicSection: GecaAcademicSection | null; sectionSemester: number | null }> = [];
@@ -1555,7 +1546,7 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
 
   const scanDocuments = async (batch: Array<{ title: string; url: string; academicSection: GecaAcademicSection | null; sectionSemester: number | null }>) => {
     let cursor = 0;
-    const workers = Array.from({ length: Math.min(1, batch.length) }, async () => {
+    const workers = Array.from({ length: Math.min(3, batch.length) }, async () => {
       while (cursor < batch.length) {
         const document = batch[cursor++];
         if (scannedUrls.has(document.url)) continue;
@@ -1629,7 +1620,11 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   // codes whose titles were not recovered from the matched official result row.
   // Third-party results require agreement from two independent domains and are
   // marked WEB_SEARCH so users can verify them before saving.
-  await enrichMissingCourseTitlesWithGoogle(matches, enrollment);
+  // Do not make grade delivery wait on third-party title lookups. Give Google
+  // a short foreground window; unfinished lookups continue best-effort and
+  // populate the process cache for the next scan.
+  const titleEnrichment = enrichMissingCourseTitlesWithGoogle(matches, enrollment);
+  await Promise.race([titleEnrichment, new Promise<void>(resolve => setTimeout(resolve, 1_500))]);
 
   // Never present a partial scan as a definitive "no result" or allow a
   // partial official grade set to be applied. Both Student and Tester use this
