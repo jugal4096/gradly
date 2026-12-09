@@ -487,3 +487,39 @@ test("GECA semester detection recognizes semester labels in both word orders", (
   assert.deepEqual(selectGecaSemesterDocuments(documents, 4), [documents[1]]);
   assert.deepEqual(selectGecaSemesterDocuments(documents, 5), [documents[2]]);
 });
+
+
+test("consolidated GECA parser extracts a course title placed before its code in the official PDF cell", () => {
+  const enrollment = "BT25F01F004";
+  const lines = [
+    { text: "Indian Knowledge Systems\nCEIKS1001", items: [
+      { text: "Indian Knowledge Systems\nCEIKS1001", x: 200, y: 700 },
+    ] },
+    { text: "1 " + enrollment + " B+", items: [
+      { text: "1", x: 20, y: 680 },
+      { text: enrollment, x: 70, y: 680 },
+      { text: "B+", x: 200, y: 680 },
+    ] },
+  ];
+  assert.deepEqual(extractMatchingGrades(lines, enrollment), {
+    enrollmentFound: true,
+    grades: [{ courseCode: "CEIKS1001", grade: "B+", courseName: "Indian Knowledge Systems" }],
+  });
+});
+
+test("consolidated GECA parser can attach a verified title beyond the legacy 48-point header window", () => {
+  const enrollment = "BT25F01F004";
+  const lines = [
+    { text: "CEIKS1001", items: [{ text: "CEIKS1001", x: 200, y: 700 }] },
+    { text: "Indian Knowledge Systems", items: [{ text: "Indian Knowledge Systems", x: 200, y: 620 }] },
+    { text: "1 " + enrollment + " B+", items: [
+      { text: "1", x: 20, y: 600 },
+      { text: enrollment, x: 70, y: 600 },
+      { text: "B+", x: 200, y: 600 },
+    ] },
+  ];
+  const parsed = extractMatchingGrades(lines, enrollment);
+  assert.deepEqual(parsed.grades, [
+    { courseCode: "CEIKS1001", grade: "B+", courseName: "Indian Knowledge Systems" },
+  ]);
+});
