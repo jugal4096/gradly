@@ -1454,29 +1454,6 @@ async function searchGoogleForCourseTitle(courseCode: string, branchTerms: strin
   return lookup;
 }
 
-// Verified title recovered from GECA's official ESE NOV-DEC 2025 Civil Engineering NEP-I result PDF.
-// Keep this small authoritative fallback ahead of third-party search when PDF text positioning drops a title.
-const OFFICIAL_GECA_COURSE_TITLES: Record<string, string> = {
-  CEIKS1001: "Ancient Water Management Practices",
-};
-
-export function officialGecaCourseTitle(courseCode: string): string | undefined {
-  return OFFICIAL_GECA_COURSE_TITLES[courseCode.trim().toUpperCase()];
-}
-
-function enrichMissingCourseTitlesFromOfficialCatalogue(matches: GecaMatchedDocument[]): void {
-  for (const document of matches) {
-    for (const row of document.grades) {
-      if (row.courseName) continue;
-      const title = officialGecaCourseTitle(row.courseCode);
-      if (title) {
-        row.courseName = title;
-        row.courseNameSource = "PDF";
-      }
-    }
-  }
-}
-
 async function enrichMissingCourseTitlesWithGoogle(matches: GecaMatchedDocument[], enrollment: string): Promise<void> {
   const missing = [...new Set(matches.flatMap(document => document.grades
     .filter(row => !row.courseName && /^[A-Z]{2,6}\d{4}$/i.test(row.courseCode))
