@@ -347,7 +347,7 @@ function attachNearbyColumnTitles(lines: TextLine[], columns: CourseColumn[], he
     // baseline than the older 48-point window. Keep the same horizontal
     // course-column bounds and strict title validation while allowing 120pt.
     const fragments = lines.filter(line => Math.abs((line.items[0]?.y ?? headerY) - headerY) <= 120)
-      .flatMap(line => line.items.filter(item => item.x >= left && item.x < right && Math.abs(item.y - headerY) <= 48
+      .flatMap(line => line.items.filter(item => item.x >= left && item.x < right && Math.abs(item.y - headerY) <= 120
         && !/[A-Z]{2,6}\d{4}/i.test(item.text) && !ENROLLMENT_PATTERN.test(item.text)
         && !GRADE_TOKEN_PATTERN.test(item.text.trim())
         && !/\b(?:GRADE|MARKS|CREDITS?|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|SUBJECT TITLE|REGNO|ENROLLMENT|RESULT|EXAM|SEMESTER|BRANCH|PROGRAMME|SGPA|CGPA|TOTAL|PAGE)\b/i.test(item.text))
