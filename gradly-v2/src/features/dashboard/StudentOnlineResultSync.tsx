@@ -168,8 +168,6 @@ export default function StudentOnlineResultSync({
   }, [reExamTargetCourseCode]);
 
   async function inspectSession(session: ResultSession) {
-      setSelectedSessionId(session.id);
-    }
     // Enforce one examination-session scan at a time, even if rapid clicks bypass
     // React's disabled-button render before state updates.
     if (activeRequest.current || loadingSessionId) return;
