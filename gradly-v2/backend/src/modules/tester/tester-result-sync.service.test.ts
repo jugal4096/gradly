@@ -11,6 +11,7 @@ import {
   extractESE2024VerticalGrades,
   isRestrictedGecaResultFetch,
   isUsableCourseTitle,
+  extractGoogleCourseTitleCandidates,
   type GecaAcademicSection,
 } from "./tester-result-sync.service";
 
@@ -420,4 +421,48 @@ test("consolidated result parser extracts a title only when it shares the course
     enrollmentFound: true,
     grades: [{ courseCode: "ITPCC3010", grade: "A", courseName: "Cryptography and Network Security" }],
   });
+});
+
+
+test("consolidated GECA parser joins separate and wrapped course-title header rows by column", () => {
+  const enrollment = "BT24F01F001";
+  const lines = [
+    { text: "CEESC1001 CEESC1002", items: [
+      { text: "CEESC1001", x: 200, y: 700 },
+      { text: "CEESC1002", x: 320, y: 700 },
+    ] },
+    { text: "Introduction to Data", items: [
+      { text: "Introduction to", x: 200, y: 690 },
+      { text: "Data", x: 320, y: 690 },
+    ] },
+    { text: "Engineering Structures", items: [
+      { text: "Engineering", x: 200, y: 680 },
+      { text: "Structures", x: 320, y: 680 },
+    ] },
+    { text: "1 BT24F01F001 A B+", items: [
+      { text: "1", x: 20, y: 650 },
+      { text: enrollment, x: 80, y: 650 },
+      { text: "A", x: 200, y: 650 },
+      { text: "B+", x: 320, y: 650 },
+    ] },
+  ];
+  const parsed = extractMatchingGrades(lines, enrollment);
+  assert.deepEqual(parsed.grades, [
+    { courseCode: "CEESC1001", grade: "A", courseName: "Introduction to Engineering" },
+    { courseCode: "CEESC1002", grade: "B+", courseName: "Data Structures" },
+  ]);
+});
+
+test("Google course-title fallback parser accepts an exact-code official GECA result", () => {
+  const html = '<div class="MjjYud"><a href="https://geca.ac.in/pdf/syllabus.pdf"><h3>CEIKS1001 - Indian Knowledge Systems</h3></a><div class="VwiC3b">CEIKS1001 Indian Knowledge Systems course details</div></div>';
+  assert.deepEqual(extractGoogleCourseTitleCandidates(html, "CEIKS1001"), [
+    { title: "Indian Knowledge Systems", url: "https://geca.ac.in/pdf/syllabus.pdf", official: true },
+  ]);
+});
+
+test("Google course-title fallback rejects unrelated or noisy search results", () => {
+  const unrelated = '<div class="MjjYud"><a href="https://example.com/course"><h3>College information and contact details</h3></a><div>General information only</div></div>';
+  const noisy = '<div class="MjjYud"><a href="https://geca.ac.in/result.pdf"><h3>CEIKS1001 - Course Details</h3></a><div>CEIKS1001</div></div>';
+  assert.deepEqual(extractGoogleCourseTitleCandidates(unrelated, "CEIKS1001"), []);
+  assert.deepEqual(extractGoogleCourseTitleCandidates(noisy, "CEIKS1001"), []);
 });
