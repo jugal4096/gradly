@@ -299,11 +299,16 @@ export function isUsableCourseTitle(value: unknown): boolean {
 function courseTitleFromCodeCell(text: string, courseCode: string): string | undefined {
   const codeAt = text.toUpperCase().indexOf(courseCode.toUpperCase());
   if (codeAt < 0) return undefined;
-  const tail = text.slice(codeAt + courseCode.length).split(/\b[A-Z]{2,6}\d{4}\b/i)[0];
-  const candidate = tail.split(/\r?\n/).map(part => part.trim()).filter(Boolean).join(" ");
-  return isUsableCourseTitle(candidate) ? candidate : undefined;
+  // GECA's PDF text layer is inconsistent about whether the title appears
+  // before or after its course code in a single cell. Inspect both sides of
+  // the exact code, stopping at neighbouring course codes in either direction.
+  const before = text.slice(0, codeAt).split(/\b[A-Z]{2,6}\d{4}\b/i).pop() || "";
+  const after = text.slice(codeAt + courseCode.length).split(/\b[A-Z]{2,6}\d{4}\b/i)[0] || "";
+  const candidates = [after, before].map(value =>
+    value.split(/\r?\n/).map(part => part.trim()).filter(Boolean).join(" "),
+  );
+  return candidates.find(isUsableCourseTitle);
 }
-
 function enrollmentEndInLine(line: TextLine, enrollment: string): number {
   const joined = line.items.map(item => item.text).join(" ");
   // Match the complete enrollment token only. A substring match can mistake
@@ -338,7 +343,10 @@ function attachNearbyColumnTitles(lines: TextLine[], columns: CourseColumn[], he
     const next = sorted[index + 1];
     const left = previous ? (previous.x + column.x) / 2 : column.x - (next ? (next.x - column.x) / 2 : 140);
     const right = next ? (column.x + next.x) / 2 : column.x + (previous ? (column.x - previous.x) / 2 : 140);
-    const fragments = lines.filter(line => Math.abs((line.items[0]?.y ?? headerY) - headerY) <= 48)
+    // GECA sometimes places wrapped subject titles farther from the code
+    // baseline than the older 48-point window. Keep the same horizontal
+    // course-column bounds and strict title validation while allowing 120pt.
+    const fragments = lines.filter(line => Math.abs((line.items[0]?.y ?? headerY) - headerY) <= 120)
       .flatMap(line => line.items.filter(item => item.x >= left && item.x < right && Math.abs(item.y - headerY) <= 48
         && !/[A-Z]{2,6}\d{4}/i.test(item.text) && !ENROLLMENT_PATTERN.test(item.text)
         && !GRADE_TOKEN_PATTERN.test(item.text.trim())
