@@ -466,3 +466,24 @@ test("Google course-title fallback rejects unrelated or noisy search results", (
   assert.deepEqual(extractGoogleCourseTitleCandidates(unrelated, "CEIKS1001"), []);
   assert.deepEqual(extractGoogleCourseTitleCandidates(noisy, "CEIKS1001"), []);
 });
+
+
+test("GECA semester detection recognizes roman labels in consolidated Civil NEP filenames", () => {
+  const documents = [
+    { title: "CIVIL ENGINEERING-2023-24 ( NEP ) III REGULAR", url: "https://geca.ac.in/civil-iii.pdf", sectionSemester: null },
+    { title: "CIVIL ENGINEERING-2023-24 ( NEP ) I SEM", url: "https://geca.ac.in/civil-i.pdf", sectionSemester: null },
+  ];
+  assert.deepEqual(selectGecaSemesterDocuments(documents, 1), [documents[1]]);
+  assert.deepEqual(selectGecaSemesterDocuments(documents, 3), [documents[0]]);
+});
+
+test("GECA semester detection recognizes semester labels in both word orders", () => {
+  const documents = [
+    { title: "CIVIL ENGINEERING 2ND SEMESTER", url: "https://geca.ac.in/2nd.pdf", sectionSemester: null },
+    { title: "CIVIL ENGINEERING SEMESTER IV", url: "https://geca.ac.in/iv.pdf", sectionSemester: null },
+    { title: "CIVIL ENGINEERING V REGULAR", url: "https://geca.ac.in/v.pdf", sectionSemester: null },
+  ];
+  assert.deepEqual(selectGecaSemesterDocuments(documents, 2), [documents[0]]);
+  assert.deepEqual(selectGecaSemesterDocuments(documents, 4), [documents[1]]);
+  assert.deepEqual(selectGecaSemesterDocuments(documents, 5), [documents[2]]);
+});
