@@ -178,3 +178,10 @@
   .tester-ultra-setup .tester-ultra-section-heading{align-items:flex-start}
   .tester-ultra-hero-mark{display:none}
 }
+
+.tester-ultra-add-subject summary{display:inline-flex;padding:7px 9px;border:1px solid #b8cce4;border-radius:8px;background:#f1f6fc;color:#28588e;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}
+.tester-ultra-add-subject form{display:grid;gap:7px;min-width:130px;margin-top:8px;padding:10px;border:1px solid #dce6f1;border-radius:9px;background:#f8fbff}
+.tester-ultra-add-subject label{display:grid;gap:3px;color:#66768b;font-size:9px;font-weight:800}
+.tester-ultra-add-subject input{width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #cbd8e7;border-radius:6px;background:white;color:#203653}
+.tester-ultra-add-subject button{padding:8px;border:0;border-radius:7px;background:#245c9e;color:#fff;font-size:10px;font-weight:800;cursor:pointer}
+.tester-ultra-added{color:#14734f;font-size:10px;font-weight:900;white-space:nowrap}
