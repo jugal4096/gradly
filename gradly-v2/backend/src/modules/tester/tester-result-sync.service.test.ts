@@ -10,6 +10,8 @@ import {
   extractMatchingGrades,
   extractESE2024VerticalGrades,
   isRestrictedGecaResultFetch,
+  isUsableCourseTitle,
+  extractGoogleCourseTitleCandidates,
   type GecaAcademicSection,
 } from "./tester-result-sync.service";
 
@@ -42,8 +44,8 @@ test("ESE Nov-Dec 2024 consolidated rows map ordered grades to the nearest cours
   );
 });
 
-test("only Semester II of GECA ESE April-May 2026 is restricted", () => {
-  assert.equal(isRestrictedGecaResultFetch({ id: "3018" }, 2), true);
+test("all published GECA sessions and semesters remain eligible for online retrieval", () => {
+  assert.equal(isRestrictedGecaResultFetch({ id: "3018" }, 2), false);
   assert.equal(isRestrictedGecaResultFetch({ id: "3018" }, 1), false);
   assert.equal(isRestrictedGecaResultFetch({ id: "3018" }, 3), false);
   assert.equal(isRestrictedGecaResultFetch({ id: "3017" }, 2), false);
@@ -302,7 +304,7 @@ test("individual subject parser imports only the target enrollment row with the 
   ];
   const parsed = extractSubjectResultGrades(lines, "BT25F02F001", ["mechanical"]);
   assert.equal(parsed.enrollmentFound, true);
-  assert.deepEqual(parsed.grades, [{ courseCode: "AMESC1001", grade: "A+" }]);
+  assert.deepEqual(parsed.grades, [{ courseCode: "AMESC1001", grade: "A+", courseName: "Engineering Mechanics" }]);
 });
 
 test("individual subject parser handles GECA tables with optional SEM and shifted row columns", () => {
@@ -323,7 +325,7 @@ test("individual subject parser handles GECA tables with optional SEM and shifte
         { text: "CEPCC1001", x: 564, y: 652 }, { text: "Civil Engineering", x: 632, y: 652 },
         { text: "A", x: 754, y: 652 },
       ],
-      expected: [{ courseCode: "CEPCC1001", grade: "A" }],
+      expected: [{ courseCode: "CEPCC1001", grade: "A", courseName: "Engineering Geology" }],
     },
     {
       // CHBSC-style: no SEM column; title begins at the COURSENAME header.
@@ -338,7 +340,7 @@ test("individual subject parser handles GECA tables with optional SEM and shifte
         { text: "CHBSC1002", x: 695, y: 771 }, { text: "Civil Engineering", x: 735, y: 771 },
         { text: "A+", x: 873, y: 771 },
       ],
-      expected: [{ courseCode: "CHBSC1002", grade: "A+" }],
+      expected: [{ courseCode: "CHBSC1002", grade: "A+", courseName: "Battery Science, Lubricant and Green Chemistry" }],
     },
   ];
 
@@ -372,7 +374,7 @@ test("individual subject parser supports split headers and a separate grade base
   ];
   const parsed = extractSubjectResultGrades(lines, enrollment, ["civil"]);
   assert.equal(parsed.enrollmentFound, true);
-  assert.deepEqual(parsed.grades, [{ courseCode: "INMDM1002", grade: "A+" }]);
+  assert.deepEqual(parsed.grades, [{ courseCode: "INMDM1002", grade: "A+", courseName: "Engineering Mathematics" }]);
 });
 
 test("individual subject parser refuses a target enrollment when its branch column conflicts", () => {
@@ -389,4 +391,135 @@ test("individual subject parser refuses a target enrollment when its branch colu
   const parsed = extractSubjectResultGrades(lines, "BT25F02F001", ["mechanical"]);
   assert.equal(parsed.enrollmentFound, true);
   assert.deepEqual(parsed.grades, []);
+});
+
+
+test("course-title validation rejects college identity, addresses and result metadata noise", () => {
+  assert.equal(isUsableCourseTitle("Engineering Mathematics"), true);
+  assert.equal(isUsableCourseTitle("Battery Science, Lubricant and Green Chemistry"), true);
+  assert.equal(isUsableCourseTitle("Government College of Engineering"), false);
+  assert.equal(isUsableCourseTitle("Chhatrapati Sambhajinagar Maharashtra"), false);
+  assert.equal(isUsableCourseTitle("Information Technology Department"), false);
+  assert.equal(isUsableCourseTitle("ESE APRIL-MAY 2026"), false);
+  assert.equal(isUsableCourseTitle("Enrollment BT24F01F001"), false);
+  assert.equal(isUsableCourseTitle("Subject title 1"), false);
+});
+
+test("consolidated result parser extracts a title embedded in the course-code header cell", () => {
+  const enrollment = "BT24F01F001";
+  const lines = [
+    { text: "ITPCC3010\\nCryptography and Network Security", items: [
+      { text: "ITPCC3010\\nCryptography and Network Security", x: 200, y: 700 },
+    ] },
+    { text: "4 " + enrollment + " A", items: [
+      { text: "4", x: 20, y: 680 },
+      { text: enrollment, x: 70, y: 680 },
+      { text: "A", x: 200, y: 680 },
+    ] },
+  ];
+  assert.deepEqual(extractMatchingGrades(lines, enrollment), {
+    enrollmentFound: true,
+    grades: [{ courseCode: "ITPCC3010", grade: "A", courseName: "Cryptography and Network Security" }],
+  });
+});
+
+
+test("consolidated GECA parser joins separate and wrapped course-title header rows by column", () => {
+  const enrollment = "BT24F01F001";
+  const lines = [
+    { text: "CEESC1001 CEESC1002", items: [
+      { text: "CEESC1001", x: 200, y: 700 },
+      { text: "CEESC1002", x: 320, y: 700 },
+    ] },
+    { text: "Introduction to Data", items: [
+      { text: "Introduction to", x: 200, y: 690 },
+      { text: "Data", x: 320, y: 690 },
+    ] },
+    { text: "Engineering Structures", items: [
+      { text: "Engineering", x: 200, y: 680 },
+      { text: "Structures", x: 320, y: 680 },
+    ] },
+    { text: "1 BT24F01F001 A B+", items: [
+      { text: "1", x: 20, y: 650 },
+      { text: enrollment, x: 80, y: 650 },
+      { text: "A", x: 200, y: 650 },
+      { text: "B+", x: 320, y: 650 },
+    ] },
+  ];
+  const parsed = extractMatchingGrades(lines, enrollment);
+  assert.deepEqual(parsed.grades, [
+    { courseCode: "CEESC1001", grade: "A", courseName: "Introduction to Engineering" },
+    { courseCode: "CEESC1002", grade: "B+", courseName: "Data Structures" },
+  ]);
+});
+
+test("Google course-title fallback parser accepts an exact-code official GECA result", () => {
+  const html = '<div class="MjjYud"><a href="https://geca.ac.in/pdf/syllabus.pdf"><h3>CEIKS1001 - Indian Knowledge Systems</h3></a><div class="VwiC3b">CEIKS1001 Indian Knowledge Systems course details</div></div>';
+  assert.deepEqual(extractGoogleCourseTitleCandidates(html, "CEIKS1001"), [
+    { title: "Indian Knowledge Systems", url: "https://geca.ac.in/pdf/syllabus.pdf", official: true },
+  ]);
+});
+
+test("Google course-title fallback rejects unrelated or noisy search results", () => {
+  const unrelated = '<div class="MjjYud"><a href="https://example.com/course"><h3>College information and contact details</h3></a><div>General information only</div></div>';
+  const noisy = '<div class="MjjYud"><a href="https://geca.ac.in/result.pdf"><h3>CEIKS1001 - Course Details</h3></a><div>CEIKS1001</div></div>';
+  assert.deepEqual(extractGoogleCourseTitleCandidates(unrelated, "CEIKS1001"), []);
+  assert.deepEqual(extractGoogleCourseTitleCandidates(noisy, "CEIKS1001"), []);
+});
+
+
+test("GECA semester detection recognizes roman labels in consolidated Civil NEP filenames", () => {
+  const documents = [
+    { title: "CIVIL ENGINEERING-2023-24 ( NEP ) III REGULAR", url: "https://geca.ac.in/civil-iii.pdf", sectionSemester: null },
+    { title: "CIVIL ENGINEERING-2023-24 ( NEP ) I SEM", url: "https://geca.ac.in/civil-i.pdf", sectionSemester: null },
+  ];
+  assert.deepEqual(selectGecaSemesterDocuments(documents, 1), [documents[1]]);
+  assert.deepEqual(selectGecaSemesterDocuments(documents, 3), [documents[0]]);
+});
+
+test("GECA semester detection recognizes semester labels in both word orders", () => {
+  const documents = [
+    { title: "CIVIL ENGINEERING 2ND SEMESTER", url: "https://geca.ac.in/2nd.pdf", sectionSemester: null },
+    { title: "CIVIL ENGINEERING SEMESTER IV", url: "https://geca.ac.in/iv.pdf", sectionSemester: null },
+    { title: "CIVIL ENGINEERING V REGULAR", url: "https://geca.ac.in/v.pdf", sectionSemester: null },
+  ];
+  assert.deepEqual(selectGecaSemesterDocuments(documents, 2), [documents[0]]);
+  assert.deepEqual(selectGecaSemesterDocuments(documents, 4), [documents[1]]);
+  assert.deepEqual(selectGecaSemesterDocuments(documents, 5), [documents[2]]);
+});
+
+
+test("consolidated GECA parser extracts a course title placed before its code in the official PDF cell", () => {
+  const enrollment = "BT25F01F004";
+  const lines = [
+    { text: "Indian Knowledge Systems\nCEIKS1001", items: [
+      { text: "Indian Knowledge Systems\nCEIKS1001", x: 200, y: 700 },
+    ] },
+    { text: "1 " + enrollment + " B+", items: [
+      { text: "1", x: 20, y: 680 },
+      { text: enrollment, x: 70, y: 680 },
+      { text: "B+", x: 200, y: 680 },
+    ] },
+  ];
+  assert.deepEqual(extractMatchingGrades(lines, enrollment), {
+    enrollmentFound: true,
+    grades: [{ courseCode: "CEIKS1001", grade: "B+", courseName: "Indian Knowledge Systems" }],
+  });
+});
+
+test("consolidated GECA parser can attach a verified title beyond the legacy 48-point header window", () => {
+  const enrollment = "BT25F01F004";
+  const lines = [
+    { text: "CEIKS1001", items: [{ text: "CEIKS1001", x: 200, y: 700 }] },
+    { text: "Indian Knowledge Systems", items: [{ text: "Indian Knowledge Systems", x: 200, y: 620 }] },
+    { text: "1 " + enrollment + " B+", items: [
+      { text: "1", x: 20, y: 600 },
+      { text: enrollment, x: 70, y: 600 },
+      { text: "B+", x: 200, y: 600 },
+    ] },
+  ];
+  const parsed = extractMatchingGrades(lines, enrollment);
+  assert.deepEqual(parsed.grades, [
+    { courseCode: "CEIKS1001", grade: "B+", courseName: "Indian Knowledge Systems" },
+  ]);
 });

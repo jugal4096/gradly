@@ -3,6 +3,15 @@ import type { AuthenticatedRequest } from "../../middleware/auth.middleware";
 import { pool } from "../../config/database";
 import { getGradlyUserByFirebaseUid } from "../auth/auth.service";
 
+function isValidDiscoveredCourseTitle(value: string): boolean {
+  const name = value.replace(/[|•·]/g, " ").replace(/\s+/g, " ").trim();
+  if (name.length < 4 || name.length > 100 || !/[A-Za-z]{3}/.test(name) || /\d/.test(name)) return false;
+  if (/\b(?:GECA|GOVERNMENT COLLEGE|GOVERNMENT POLYTECHNIC|POLYTECHNIC|COLLEGE OF ENGINEERING|CHHATRAPATI SAMBHAJINAGAR|AURANGABAD|MAHARASHTRA|INDIA|PIN ?CODE|ADDRESS|ROAD|STREET|PLOT|LANDMARK|TEHSIL|TALUKA|VILLAGE|DISTRICT|JALNA|UNIVERSITY|INSTITUTE|DEPARTMENT|CAMPUS|CONTACT|WEBSITE|PHONE|EMAIL|AFFILIATED|PRINCIPAL|ACADEMIC YEAR)\b/i.test(name)) return false;
+  if (/\b(?:RESULT|EXAM(?:INATION)?|ESE|REGULAR|BACKLOG|ATKT|RE-?EXAM|SEMESTER|SESSION|BRANCH|PROGRAMME|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|SUBJECT TITLE|ENROLLMENT|REGISTER NUMBER|REGNO|STUDENT NAME|GRADE|MARKS|CREDITS?|DATE|PAGE|TOTAL|SGPA|CGPA|PASS|FAIL|ABSENT)\b/i.test(name)) return false;
+  if (/\b(?:BT|BE|MC|MT)\d{2}[A-Z0-9]{7,9}\b/i.test(name) || /\b[A-Z]{2,6}\d{4}\b/i.test(name)) return false;
+  return true;
+}
+
 async function resolveProfile(req: AuthenticatedRequest, res: Response) {
   if (!req.firebaseUser?.uid) { res.status(401).json({ success: false, message: "User is not authenticated." }); return null; }
   const user = await getGradlyUserByFirebaseUid(req.firebaseUser.uid);
@@ -79,12 +88,16 @@ export async function confirmDiscoveredResultSubject(req: AuthenticatedRequest, 
     const courseCode = String(req.body?.courseCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     const courseName = String(req.body?.courseName || "").trim().slice(0, 180);
     const requestedCategory = String(req.body?.courseCategory || "UNCLASSIFIED").toUpperCase().slice(0, 24);
-    const inferredCategory = courseCode.startsWith("ETHS") ? "HSSM"
-      : courseCode.startsWith("CEOE") ? "OE"
+    const categoryMatch = courseCode.match(/^[A-Z]{2}(BSC|ESC|PCC|PEC|MDM|OEC|VSE|AEC|EEM|IKS|VEC|RMC|CEP|PRJ|INT|CCC|HNC|RPR)/);
+    const inferredCategory = categoryMatch
+      ? categoryMatch[1] === "VSE" ? "VSEC" : categoryMatch[1] === "OEC" ? "OE" : categoryMatch[1]
+      : courseCode.startsWith("ETHS") ? "HSSM"
+      : courseCode.startsWith("CEOE") || courseCode.startsWith("MEOE") ? "OE"
       : courseCode.startsWith("ITPC") ? "PCC"
       : courseCode.startsWith("ITPE") ? "PEC"
       : courseCode.startsWith("ITES") ? "ESC"
       : courseCode.startsWith("MABS") ? "BSC"
+      : courseCode === "ITHS1030" ? "HSSM"
       : courseCode.startsWith("ITHS") ? "AEC"
       : courseCode.startsWith("INHS") ? "VEC"
       : courseCode.startsWith("ITMD") ? "MDM"
@@ -93,8 +106,8 @@ export async function confirmDiscoveredResultSubject(req: AuthenticatedRequest, 
     const credits = Number(req.body?.credits);
     const semesterNumber = Number(req.body?.semesterNumber);
     if (curriculumId !== profile.curriculumId) return res.status(403).json({ success: false, message: "The requested curriculum does not match your confirmed academic profile." });
-    if (!/^[A-Z0-9]{4,16}$/.test(courseCode) || courseName.length < 2 || !Number.isFinite(credits) || credits < 0 || credits > 30 || !Number.isInteger(semesterNumber) || semesterNumber < 1 || semesterNumber > 12) {
-      return res.status(400).json({ success: false, message: "Enter a valid course code, subject name, semester and credit value." });
+    if (!/^[A-Z]{2,6}\d{4}$/.test(courseCode) || !isValidDiscoveredCourseTitle(courseName) || !Number.isFinite(credits) || credits <= 0 || credits > 30 || !["BSC","ESC","PCC","PEC","OE","MDM","AEC","VEC","VSEC","INT","PRJ","HSSM","EEM","IKS","RMC","CEP","CCC","HNC","RPR"].includes(courseCategory) || !Number.isInteger(semesterNumber) || semesterNumber < 1 || semesterNumber > 12) {
+      return res.status(400).json({ success: false, message: "Subject details failed validation. Gradly rejected the entry because the title, course category, credits or code may be PDF noise." });
     }
     const inserted = await pool.query(
       `INSERT INTO public.discovered_result_subjects

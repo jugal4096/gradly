@@ -11,7 +11,7 @@ const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const ENROLLMENT_PATTERN = /\b(?:BT|BE|MC|MT)\d{2}[A-Z0-9]{7,9}\b/i;
 
 export type GecaResultSession = { id: string; title: string; url: string };
-export type GecaMatchedGrade = { courseCode: string; grade: string; courseName?: string };
+export type GecaMatchedGrade = { courseCode: string; grade: string; courseName?: string; courseNameSource?: "PDF" | "WEB_SEARCH" };
 export type GecaAcademicSection = "FIRST_YEAR" | "SECOND_YEAR" | "THIRD_YEAR" | "FINAL_YEAR";
 export type GecaMatchedDocument = {
   title: string;
@@ -57,10 +57,10 @@ function safeGecaUrl(href: string): string | null {
   }
 }
 
-// Keep GECA outages from hanging a student's result-import request forever.
-// Four short attempts ride out transient resets without tying up an API request for minutes.
-const GECA_RETRY_MAX_ATTEMPTS = 4;
-const GECA_RETRY_DELAYS_MS = [750, 1_500, 3_000];
+// Retry transient GECA outages until the host responds, using capped backoff
+// so repeated failures do not hammer the legacy result server.
+const GECA_RETRY_BASE_DELAY_MS = 750;
+const GECA_RETRY_MAX_DELAY_MS = 8_000;
 
 function fetchErrorDetails(error: unknown): string {
   const parts: string[] = [];
@@ -95,7 +95,11 @@ async function fetchGecaResponse<T>(url: string, accept: string, timeoutMs: numb
   if (!safeUrl) throw new Error("The GECA result link is not a trusted college URL.");
 
   let lastError: unknown;
-  for (let attempt = 1; attempt <= GECA_RETRY_MAX_ATTEMPTS; attempt++) {
+  let attempt = 0;
+  // Retry transient GECA failures until the host responds. Backoff is capped
+  // to avoid hammering the legacy server; there is deliberately no attempt cap.
+  for (;;) {
+    attempt++;
     let response: Response | null = null;
     try {
       response = await fetch(safeUrl, {
@@ -138,19 +142,12 @@ async function fetchGecaResponse<T>(url: string, accept: string, timeoutMs: numb
       if (!httpStatus && !isRetryableFetchError(error)) throw error;
     }
 
-    if (attempt < GECA_RETRY_MAX_ATTEMPTS) {
-      const delay = GECA_RETRY_DELAYS_MS[attempt - 1] ?? 3_000;
-      console.warn("GECA request failed; retrying:", safeUrl, "attempt", attempt, "of", GECA_RETRY_MAX_ATTEMPTS, fetchErrorDetails(lastError));
-      await new Promise(resolve => setTimeout(resolve, delay));
+    const delay = Math.min(GECA_RETRY_BASE_DELAY_MS * (2 ** Math.min(attempt - 1, 4)), GECA_RETRY_MAX_DELAY_MS);
+    if (attempt === 1 || attempt % 5 === 0) {
+      console.warn("GECA request failed; retrying with capped backoff:", safeUrl, "attempt", attempt, fetchErrorDetails(lastError));
     }
+    await new Promise(resolve => setTimeout(resolve, delay));
   }
-
-  const detail = fetchErrorDetails(lastError);
-  console.error("GECA request exhausted retries:", safeUrl, detail);
-  throw new Error(
-    "GECA's result server is temporarily unreachable after " + GECA_RETRY_MAX_ATTEMPTS +
-    " attempts. " + detail + ". Please retry in a few minutes; manual SGPA entry remains available.",
-  );
 }
 
 async function fetchGecaText(url: string): Promise<string> {
@@ -287,6 +284,31 @@ function compactPdfText(value: string): string {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+// Reject institutional, personal, exam and table metadata before treating PDF
+// text as a subject title. Ambiguous text is intentionally left unresolved.
+export function isUsableCourseTitle(value: unknown): boolean {
+  const title = String(value ?? "").replace(/[|•·]/g, " ").replace(/\s+/g, " ").trim();
+  if (title.length < 4 || title.length > 100 || !/[A-Za-z]{3}/.test(title)) return false;
+  if (/\d/.test(title) || /\b(?:GECA|GOVERNMENT COLLEGE|GOVERNMENT POLYTECHNIC|POLYTECHNIC|COLLEGE OF ENGINEERING|CHHATRAPATI SAMBHAJINAGAR|AURANGABAD|MAHARASHTRA|INDIA|PIN ?CODE|ADDRESS|ROAD|STREET|PLOT|LANDMARK|TEHSIL|TALUKA|VILLAGE|DISTRICT|JALNA|UNIVERSITY|INSTITUTE|DEPARTMENT|CAMPUS|CONTACT|WEBSITE|PHONE|EMAIL|AFFILIATED|PRINCIPAL|ACADEMIC YEAR)\b/i.test(title)) return false;
+  if (/\b(?:RESULT|EXAM(?:INATION)?|ESE|REGULAR|BACKLOG|ATKT|RE-?EXAM|SEMESTER|SESSION|BRANCH|PROGRAMME|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|SUBJECT TITLE|ENROLLMENT|REGISTER NUMBER|REGNO|STUDENT NAME|GRADE|MARKS|CREDITS?|DATE|PAGE|TOTAL|SGPA|CGPA|PASS|FAIL|ABSENT)\b/i.test(title)) return false;
+  if (/\b(?:BT|BE|MC|MT)\d{2}[A-Z0-9]{7,9}\b/i.test(title) || /\b[A-Z]{2,6}\d{4}\b/i.test(title)) return false;
+  if (/^(?:A\+\+|A\+|B\+|C\+|AB|[ABCDFP]|D[123]?|-)$/i.test(title)) return false;
+  return true;
+}
+
+function courseTitleFromCodeCell(text: string, courseCode: string): string | undefined {
+  const codeAt = text.toUpperCase().indexOf(courseCode.toUpperCase());
+  if (codeAt < 0) return undefined;
+  // GECA's PDF text layer is inconsistent about whether the title appears
+  // before or after its course code in a single cell. Inspect both sides of
+  // the exact code, stopping at neighbouring course codes in either direction.
+  const before = text.slice(0, codeAt).split(/\b[A-Z]{2,6}\d{4}\b/i).pop() || "";
+  const after = text.slice(codeAt + courseCode.length).split(/\b[A-Z]{2,6}\d{4}\b/i)[0] || "";
+  const candidates = [after, before].map(value =>
+    value.split(/\r?\n/).map(part => part.trim()).filter(Boolean).join(" "),
+  );
+  return candidates.find(isUsableCourseTitle);
+}
 function enrollmentEndInLine(line: TextLine, enrollment: string): number {
   const joined = line.items.map(item => item.text).join(" ");
   // Match the complete enrollment token only. A substring match can mistake
@@ -311,8 +333,30 @@ function gradeTokensFromItem(item: PositionedItem): string[] {
   });
 }
 
-type CourseColumn = { courseCode: string; x: number };
+type CourseColumn = { courseCode: string; x: number; courseName?: string };
 
+function attachNearbyColumnTitles(lines: TextLine[], columns: CourseColumn[], headerY: number): CourseColumn[] {
+  const sorted = [...columns].sort((a, b) => a.x - b.x);
+  return sorted.map((column, index) => {
+    if (column.courseName) return column;
+    const previous = sorted[index - 1];
+    const next = sorted[index + 1];
+    const left = previous ? (previous.x + column.x) / 2 : column.x - (next ? (next.x - column.x) / 2 : 140);
+    const right = next ? (column.x + next.x) / 2 : column.x + (previous ? (column.x - previous.x) / 2 : 140);
+    // GECA sometimes places wrapped subject titles farther from the code
+    // baseline than the older 48-point window. Keep the same horizontal
+    // course-column bounds and strict title validation while allowing 120pt.
+    const fragments = lines.filter(line => Math.abs((line.items[0]?.y ?? headerY) - headerY) <= 120)
+      .flatMap(line => line.items.filter(item => item.x >= left && item.x < right && Math.abs(item.y - headerY) <= 120
+        && !/[A-Z]{2,6}\d{4}/i.test(item.text) && !ENROLLMENT_PATTERN.test(item.text)
+        && !GRADE_TOKEN_PATTERN.test(item.text.trim())
+        && !/\b(?:GRADE|MARKS|CREDITS?|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|SUBJECT TITLE|REGNO|ENROLLMENT|RESULT|EXAM|SEMESTER|BRANCH|PROGRAMME|SGPA|CGPA|TOTAL|PAGE)\b/i.test(item.text))
+        .map(item => ({ text: item.text.replace(/[|•·]/g, " ").replace(/\s+/g, " ").trim(), y: item.y })))
+      .filter(item => item.text).sort((a, b) => b.y - a.y).map(item => item.text);
+    const candidate = fragments.join(" ").replace(/\s+/g, " ").trim();
+    return isUsableCourseTitle(candidate) ? { ...column, courseName: candidate } : column;
+  });
+}
 function findCourseColumns(lines: TextLine[], referenceY?: number): CourseColumn[] {
   // Parse headers from the bounded table window supplied by the enrollment-row
   // caller. Never accumulate course codes across unrelated header windows.
@@ -332,7 +376,7 @@ function findCourseColumns(lines: TextLine[], referenceY?: number): CourseColumn
       const embeddedCodes = item.text.toUpperCase().match(/[A-Z]{2,6}\d{4}/g) || [];
       if (embeddedCodes.length) {
         for (const code of embeddedCodes) {
-          if (!ENROLLMENT_PATTERN.test(code)) columns.push({ courseCode: code, x: item.x });
+          if (!ENROLLMENT_PATTERN.test(code)) columns.push({ courseCode: code, x: item.x, courseName: courseTitleFromCodeCell(item.text, code) });
         }
         continue;
       }
@@ -384,7 +428,8 @@ function findCourseColumns(lines: TextLine[], referenceY?: number): CourseColumn
   // Single-course result tables are valid in GECA re-examination PDFs.
   // Still fail closed if no valid course-code header was identified.
   if (!best || best.columns.length < 1) return [];
-  return best.columns.sort((a, b) => a.x - b.x);
+  const ordered = best.columns.sort((a, b) => a.x - b.x);
+  return attachNearbyColumnTitles(lines, ordered, best.y);
 }
 
 function gradesInEnrollmentRow(line: TextLine, enrollment: string, columns: CourseColumn[], nearbyGradeLines: TextLine[] = [line]): GecaMatchedGrade[] {
@@ -485,7 +530,10 @@ function gradesInEnrollmentRow(line: TextLine, enrollment: string, columns: Cour
   for (const column of sortedColumns) {
     if (!mapped.has(column.courseCode)) mapped.set(column.courseCode, "UNREAD");
   }
-  return Array.from(mapped, ([courseCode, grade]) => ({ courseCode, grade }));
+  return Array.from(mapped, ([courseCode, grade]) => {
+    const courseName = sortedColumns.find(column => column.courseCode === courseCode)?.courseName;
+    return { courseCode, grade, ...(courseName ? { courseName } : {}) };
+  });
 }
 
 /** Parse the selected course from GECA's single-subject re-examination tables. */
@@ -624,6 +672,7 @@ export function extractESE2024VerticalGrades(
     const grades = columns.map((column, cellIndex) => ({
       courseCode: column.courseCode,
       grade: gradeCells[cellIndex].grade === "-" ? "" : gradeCells[cellIndex].grade,
+      ...(column.courseName ? { courseName: column.courseName } : {}),
     }));
     return { grades, enrollmentFound: true };
   }
@@ -632,7 +681,7 @@ export function extractESE2024VerticalGrades(
 }
 
 export function extractMatchingGrades(lines: TextLine[], enrollment: string): { grades: GecaMatchedGrade[]; enrollmentFound: boolean } {
-  const matches = new Map<string, string>();
+  const matches = new Map<string, GecaMatchedGrade>();
   let enrollmentFound = false;
 
   for (let rowIndex = 0; rowIndex < lines.length; rowIndex++) {
@@ -653,17 +702,17 @@ export function extractMatchingGrades(lines: TextLine[], enrollment: string): { 
 
     const nearbyGradeLines = lines.filter(candidate => Math.abs((candidate.items[0]?.y ?? 0) - enrollmentY) <= 14);
     for (const grade of gradesInEnrollmentRow(line, enrollment, columns, nearbyGradeLines)) {
-      matches.set(grade.courseCode, grade.grade);
+      const previous = matches.get(grade.courseCode);
+      matches.set(grade.courseCode, {
+        courseCode: grade.courseCode,
+        grade: grade.grade,
+        ...(grade.courseName || previous?.courseName ? { courseName: grade.courseName || previous?.courseName } : {}),
+      });
     }
   }
 
   return {
-    // Do not infer titles by collecting nearby PDF text. GECA result PDFs place
-    // course codes, titles and grade cells in separate columns; a broad nearby
-    // text search can concatenate several unrelated subjects into one title.
-    // The client resolves names from the selected curriculum / confirmed
-    // catalogue, and asks the user to enter a title when neither is available.
-    grades: Array.from(matches, ([courseCode, grade]) => ({ courseCode, grade })),
+    grades: Array.from(matches.values()),
     enrollmentFound,
   };
 }
@@ -717,7 +766,7 @@ export function extractSubjectResultGrades(
   if (!enrollmentLines.length) return { grades: [], enrollmentFound: false };
   if (!headerRows.length) return { grades: [], enrollmentFound: true };
 
-  const matches = new Map<string, string>();
+  const matches = new Map<string, GecaMatchedGrade>();
   for (const { line } of enrollmentLines) {
     const rowY = line.items[0]?.y ?? 0;
     const header = [...headerRows].sort((a, b) =>
@@ -766,11 +815,25 @@ export function extractSubjectResultGrades(
     // A grade is accepted only from the grade column; do not infer it from
     // names, branch labels, or unrelated tokens in the row.
     const grade = gradeCandidates[0];
-    if (grade) matches.set(courseCode, grade === "-" ? "" : grade);
+    if (grade) {
+      // The COURSENAME column is read only from the exact target student's row
+      // and only from the horizontal cell between the name and code columns.
+      const titleItems = localItems.filter(item =>
+        item.x >= Math.min(courseNameX, codeX) - 28 &&
+        item.x < Math.max(courseNameX, codeX) - 8 &&
+        Math.abs(item.x - courseNameX) <= 220,
+      );
+      const candidateName = titleItems.map(item => item.text).join(" ").replace(/\s+/g, " ").trim();
+      matches.set(courseCode, {
+        courseCode,
+        grade: grade === "-" ? "" : grade,
+        ...(isUsableCourseTitle(candidateName) ? { courseName: candidateName } : {}),
+      });
+    }
   }
 
   return {
-    grades: Array.from(matches, ([courseCode, grade]) => ({ courseCode, grade })),
+    grades: Array.from(matches.values()),
     enrollmentFound: true,
   };
 }
@@ -798,11 +861,13 @@ export function inferGecaSemesterFromCourseCodes(branchCode: string, grades: Gec
 
 function romanSemester(text: string): number | null {
   const values: Record<string, number> = {
-    I:1, FIRST:1, II:2, SECOND:2, III:3, THIRD:3, IV:4, FOURTH:4,
-    V:5, FIFTH:5, VI:6, SIXTH:6, VII:7, SEVENTH:7, VIII:8, EIGHTH:8,
-    IX:9, X:10, XI:11, XII:12,
+    I: 1, FIRST: 1, II: 2, SECOND: 2, III: 3, THIRD: 3, IV: 4, FOURTH: 4,
+    V: 5, FIFTH: 5, VI: 6, SIXTH: 6, VII: 7, SEVENTH: 7, VIII: 8, EIGHTH: 8,
+    IX: 9, X: 10, XI: 11, XII: 12,
   };
   const token = "(VIII|VII|VI|V|IV|III|II|I|[1-8]|FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)";
+  // RegExp constructor strings must preserve regex escapes; otherwise \b
+  // becomes a backspace and \s loses its whitespace meaning.
   const patterns = [
     new RegExp("\\b" + token + "(?:ST|ND|RD|TH)?\\s*(?:SEM(?:ESTER)?\\b|REG(?:ULAR)?\\b|BACK(?:LOG)?\\b|ATKT\\b|RE-?EXAM\\b)", "i"),
     new RegExp("\\bSEM(?:ESTER)?\\s*" + token + "(?:ST|ND|RD|TH)?\\b", "i"),
@@ -812,9 +877,7 @@ function romanSemester(text: string): number | null {
   matches.sort((a, b) => a.index - b.index);
   const match = matches[matches.length - 1];
   return values[match[1].toUpperCase()] ?? (Number(match[1]) || null);
-}
-
-// PDF.js documents retain worker/font caches until destroyed. Serialize parsing across
+}// PDF.js documents retain worker/font caches until destroyed. Serialize parsing across
 // requests (not just within one request) because the Render free instance has 512 MiB.
 let pdfParserActive = false;
 const pdfParserQueue: Array<() => void> = [];
@@ -1176,9 +1239,9 @@ export function selectGecaBranchDocuments<T extends { title: string; url: string
   });
 }
 
-/** Only GECA resultID 3018 (ESE April–May 2026), Semester II, is manual-entry only. */
-export function isRestrictedGecaResultFetch(session: Pick<GecaResultSession, "id">, selectedSemester?: number): boolean {
-  return session.id === "3018" && selectedSemester === 2;
+/** All published GECA sessions and semesters are eligible for online result retrieval. */
+export function isRestrictedGecaResultFetch(_session: Pick<GecaResultSession, "id">, _selectedSemester?: number): boolean {
+  return false;
 }
 
 
@@ -1198,9 +1261,6 @@ export async function discoverGecaEnrollmentCandidates(input: {
   const sessions = await listGecaResultSessions();
   const session = sessions.find(item => item.id === resultId);
   if (!session) throw new Error("The selected examination session is no longer available on the GECA portal.");
-  if (isRestrictedGecaResultFetch(session, semester)) {
-    throw new Error("Enrollment discovery is unavailable for Semester II of ESE April–May 2026. Choose another semester.");
-  }
   const html = await fetchGecaText(session.url);
   const docs: Array<{title:string;url:string;academicSection:GecaAcademicSection|null;sectionSemester:number|null}> = [];
   for (const anchor of html.matchAll(/<a\b[^>]*href=["']([^"']+\.pdf(?:\?[^"']*)?)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
@@ -1226,7 +1286,7 @@ export async function discoverGecaEnrollmentCandidates(input: {
     ? semesterDocs.filter(item=>item.academicSection===null || expectedSections.has(item.academicSection!))
     : semesterDocs;
   if (!selectedDocs.length) throw new Error("No official result PDFs match the selected branch and semester.");
-  const pattern = new RegExp(programme+String(admissionYear).slice(-2)+admissionMode+branchCode+"F\\d{3}","g");
+  const pattern = new RegExp(programme+String(admissionYear).slice(-2)+admissionMode+branchCode+"F\d{3}","g");
   const found = new Set<string>();
   const failedDocuments: string[] = [];
   let cursor = 0;
@@ -1267,6 +1327,158 @@ export async function discoverGecaEnrollmentCandidates(input: {
   return {session,enrollments:[...found].sort().slice(0,limit),documentsScanned:cursor,scanIncomplete:failedDocuments.length>0,failedDocuments};
 }
 
+type GoogleCourseTitleCandidate = { title: string; url: string; official: boolean };
+
+function googleResultUrl(href: string): string {
+  try {
+    const parsed = new URL(decodeHtml(href), "https://www.google.com");
+    if (parsed.hostname.endsWith("google.com")) {
+      const target = parsed.searchParams.get("q") || parsed.searchParams.get("url");
+      if (target) return target;
+    }
+    return parsed.toString();
+  } catch {
+    return "";
+  }
+}
+
+function courseTitleFromSearchText(text: string, courseCode: string): string | undefined {
+  const match = new RegExp("\\b" + courseCode + "\\b", "i").exec(text);
+  if (!match) return undefined;
+  const after = text.slice(match.index + courseCode.length)
+    .replace(/^\s*(?:[-–—:|•·]\s*)+/, "")
+    .replace(/^(?:is\s+a\s+course\s+in|course\s+title\s+is|subject\s+name\s+is|course\s+is)\s+/i, "");
+  const afterCandidate = after.split(/\s+(?:[|•·]|[-–—])\s+|[.;]\s+/)[0].replace(/[()[\]]/g, " ").trim();
+  if (isUsableCourseTitle(afterCandidate) && !/\b(?:COURSE|SUBJECT|SYLLABUS|RESULT|COLLEGE|UNIVERSITY|DEPARTMENT|INSTITUTE)\b/i.test(afterCandidate)) {
+    return afterCandidate;
+  }
+  const before = text.slice(0, match.index).split(/[|•·–—:]/).pop()?.replace(/[()[\]]/g, " ").trim() || "";
+  if (isUsableCourseTitle(before) && !/\b(?:COURSE|SUBJECT|SYLLABUS|RESULT|COLLEGE|UNIVERSITY|DEPARTMENT|INSTITUTE)\b/i.test(before)) {
+    return before;
+  }
+  return undefined;
+}
+
+/** Parse Google result cards only when the exact course code appears in that card. */
+export function extractGoogleCourseTitleCandidates(html: string, courseCode: string): GoogleCourseTitleCandidate[] {
+  if (!/^[A-Z]{2,6}\d{4}$/i.test(courseCode)) return [];
+  const headings = [...html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/gi)];
+  const candidates: GoogleCourseTitleCandidate[] = [];
+  for (const heading of headings) {
+    const index = heading.index ?? 0;
+    const marker = html.lastIndexOf("MjjYud", index);
+    const start = marker >= 0 ? Math.max(0, html.lastIndexOf("<div", marker)) : Math.max(0, index - 1800);
+    const nextMarker = html.indexOf("MjjYud", index + heading[0].length);
+    const end = nextMarker >= 0 ? Math.max(index + heading[0].length, html.lastIndexOf("<div", nextMarker)) : Math.min(html.length, index + 2600);
+    const block = html.slice(start, end);
+    const headingText = plainText(heading[1]);
+    const visibleText = plainText(block);
+    if (!new RegExp("\\b" + courseCode + "\\b", "i").test(visibleText)) continue;
+    const title = courseTitleFromSearchText(headingText, courseCode) ||
+      courseTitleFromSearchText(visibleText, courseCode);
+    if (!title) continue;
+    const href = block.match(/<a\b[^>]*href=["']([^"']+)["']/i)?.[1] || "";
+    const url = googleResultUrl(href);
+    if (!url || !/^https?:\/\//i.test(url)) continue;
+    let official = false;
+    try {
+      const host = new URL(url).hostname;
+      official = host === "geca.ac.in" || host.endsWith(".geca.ac.in");
+    } catch { /* ignore malformed result URL */ }
+    candidates.push({ title, url, official });
+  }
+  return candidates;
+}
+
+const GOOGLE_COURSE_LOOKUP_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const GOOGLE_COURSE_LOOKUP_TIMEOUT_MS = 4_000;
+const MAX_GOOGLE_COURSE_LOOKUPS_PER_SCAN = 12;
+const googleCourseLookupCache = new Map<string, { expiresAt: number; title: string | null }>();
+const googleCourseLookupInflight = new Map<string, Promise<string | undefined>>();
+
+async function searchGoogleForCourseTitle(courseCode: string, branchTerms: string[]): Promise<string | undefined> {
+  const key = courseCode.toUpperCase();
+  const cached = googleCourseLookupCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.title || undefined;
+  const existing = googleCourseLookupInflight.get(key);
+  if (existing) return existing;
+
+  const lookup = (async () => {
+    try {
+      const query = '"' + key + '" GECA course title ' + branchTerms.slice(0, 2).join(" ");
+      const url = "https://www.google.com/search?" + new URLSearchParams({ q: query, num: "8" }).toString();
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(GOOGLE_COURSE_LOOKUP_TIMEOUT_MS),
+        redirect: "follow",
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml",
+          "Accept-Language": "en-IN,en;q=0.9",
+        },
+      });
+      if (!response.ok) throw new Error("Google search returned HTTP " + response.status);
+      const candidates = extractGoogleCourseTitleCandidates(await response.text(), key);
+      const official = new Map<string, string>();
+      for (const candidate of candidates.filter(item => item.official)) {
+        official.set(candidate.title.toUpperCase().replace(/[^A-Z]/g, ""), candidate.title);
+      }
+      let resolved: string | undefined;
+      if (official.size === 1) {
+        resolved = [...official.values()][0];
+      } else if (official.size === 0) {
+        // A third-party title is accepted only when two independent domains agree.
+        const byTitle = new Map<string, { title: string; hosts: Set<string> }>();
+        for (const candidate of candidates.filter(item => !item.official)) {
+          try {
+            const host = new URL(candidate.url).hostname.toLowerCase();
+            const normalized = candidate.title.toUpperCase().replace(/[^A-Z]/g, "");
+            const entry = byTitle.get(normalized) || { title: candidate.title, hosts: new Set<string>() };
+            entry.hosts.add(host);
+            byTitle.set(normalized, entry);
+          } catch { /* ignore malformed result */ }
+        }
+        const agreed = [...byTitle.values()].filter(item => item.hosts.size >= 2);
+        if (agreed.length === 1) resolved = agreed[0].title;
+      }
+      googleCourseLookupCache.set(key, { expiresAt: Date.now() + GOOGLE_COURSE_LOOKUP_TTL_MS, title: resolved || null });
+      return resolved;
+    } catch (error) {
+      console.warn("Google course-title lookup unavailable for", key, error instanceof Error ? error.message : String(error));
+      googleCourseLookupCache.set(key, { expiresAt: Date.now() + 15 * 60 * 1000, title: null });
+      return undefined;
+    } finally {
+      googleCourseLookupInflight.delete(key);
+    }
+  })();
+  googleCourseLookupInflight.set(key, lookup);
+  return lookup;
+}
+
+async function enrichMissingCourseTitlesWithGoogle(matches: GecaMatchedDocument[], enrollment: string): Promise<void> {
+  const missing = [...new Set(matches.flatMap(document => document.grades
+    .filter(row => !row.courseName && /^[A-Z]{2,6}\d{4}$/i.test(row.courseCode))
+    .map(row => row.courseCode.toUpperCase())))].slice(0, MAX_GOOGLE_COURSE_LOOKUPS_PER_SCAN);
+  if (!missing.length) return;
+  const branchTerms = branchTermsForEnrollment(enrollment.slice(0, 2), enrollment.slice(5, 7));
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(3, missing.length) }, async () => {
+    while (cursor < missing.length) {
+      const courseCode = missing[cursor++];
+      const courseName = await searchGoogleForCourseTitle(courseCode, branchTerms);
+      if (!courseName) continue;
+      for (const document of matches) {
+        for (const row of document.grades) {
+          if (row.courseCode.toUpperCase() === courseCode && !row.courseName) {
+            row.courseName = courseName;
+            row.courseNameSource = "WEB_SEARCH";
+          }
+        }
+      }
+    }
+  });
+  await Promise.all(workers);
+}
+
 export async function findGecaEnrollmentResults(resultId: string, enrollmentNumber: string, selectedSemester?: number, reExamTargetCourseCode?: string): Promise<{
   session: GecaResultSession;
   documentsScanned: number;
@@ -1285,9 +1497,6 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   const sessions = await listGecaResultSessions();
   const session = sessions.find(item => item.id === resultId);
   if (!session) throw new Error("The selected examination session is no longer available on the GECA portal.");
-  if (isRestrictedGecaResultFetch(session, selectedSemester)) {
-    throw new Error("Online result fetching is unavailable only for Semester II of the ESE April–May 2026 examination session. Semester I and all other examination sessions remain available. Please enter Semester II grades manually.");
-  }
 
   const html = await fetchGecaText(session.url);
   const documents: Array<{ title: string; url: string; academicSection: GecaAcademicSection | null; sectionSemester: number | null }> = [];
@@ -1345,7 +1554,7 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
 
   const scanDocuments = async (batch: Array<{ title: string; url: string; academicSection: GecaAcademicSection | null; sectionSemester: number | null }>) => {
     let cursor = 0;
-    const workers = Array.from({ length: Math.min(1, batch.length) }, async () => {
+    const workers = Array.from({ length: Math.min(3, batch.length) }, async () => {
       while (cursor < batch.length) {
         const document = batch[cursor++];
         if (scannedUrls.has(document.url)) continue;
@@ -1414,6 +1623,16 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
       await scanDocuments(remaining);
     }
   }
+
+  // GECA PDFs remain the primary source. Search Google only for exact course
+  // codes whose titles were not recovered from the matched official result row.
+  // Third-party results require agreement from two independent domains and are
+  // marked WEB_SEARCH so users can verify them before saving.
+  // Do not make grade delivery wait on third-party title lookups. Give Google
+  // a short foreground window; unfinished lookups continue best-effort and
+  // populate the process cache for the next scan.
+  const titleEnrichment = enrichMissingCourseTitlesWithGoogle(matches, enrollment);
+  await Promise.race([titleEnrichment, new Promise<void>(resolve => setTimeout(resolve, 1_500))]);
 
   // Never present a partial scan as a definitive "no result" or allow a
   // partial official grade set to be applied. Both Student and Tester use this

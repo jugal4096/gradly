@@ -241,3 +241,14 @@
 @keyframes spRestrictionRise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:520px){.sp-result-restriction-backdrop{padding:14px}.sp-result-restriction-dialog{padding:21px;border-radius:19px}.sp-result-restriction-dialog h3{font-size:19px}}
 @media(prefers-reduced-motion:reduce){.sp-result-restriction-backdrop,.sp-result-restriction-dialog{animation:none}.sp-result-restriction-action{transition:none}}
+
+
+.sp-online-exam-type-picker{display:grid;gap:10px;margin:16px 0;padding:15px;border:1px solid var(--sp-border,#e2e7ef);border-radius:15px;background:var(--sp-surface,#f7f8fc)}
+.sp-online-exam-type-picker>span{font-size:9px;font-weight:900;letter-spacing:1.3px;color:var(--sp-muted,#778397)}
+.sp-online-exam-type-picker>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.sp-online-exam-type-picker button{display:grid;gap:5px;min-height:58px;padding:11px 14px;border:1px solid var(--sp-border,#dce3ed);border-radius:11px;background:var(--sp-card,#fff);color:var(--sp-text,#253247);font:inherit;font-size:11px;font-weight:900;text-align:center;cursor:pointer;transition:all .16s ease}
+.sp-online-exam-type-picker button small{font-size:9px;font-weight:650;color:var(--sp-muted,#7b8798)}
+.sp-online-exam-type-picker button.active{border-color:#7257e8;background:linear-gradient(135deg,#f0edff,#f7f9ff);color:#5540b3;box-shadow:0 5px 16px rgba(94,76,184,.12)}
+.sp-online-exam-type-picker button.active small{color:#6553b7}
+@media(max-width:560px){.sp-online-exam-type-picker>div{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.sp-online-exam-type-picker button{transition:none}}
