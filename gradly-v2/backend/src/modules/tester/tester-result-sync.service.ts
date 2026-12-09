@@ -11,7 +11,7 @@ const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const ENROLLMENT_PATTERN = /\b(?:BT|BE|MC|MT)\d{2}[A-Z0-9]{7,9}\b/i;
 
 export type GecaResultSession = { id: string; title: string; url: string };
-export type GecaMatchedGrade = { courseCode: string; grade: string; courseName?: string };
+export type GecaMatchedGrade = { courseCode: string; grade: string; courseName?: string; courseNameSource?: "PDF" | "WEB_SEARCH" };
 export type GecaAcademicSection = "FIRST_YEAR" | "SECOND_YEAR" | "THIRD_YEAR" | "FINAL_YEAR";
 export type GecaMatchedDocument = {
   title: string;
@@ -333,6 +333,25 @@ function gradeTokensFromItem(item: PositionedItem): string[] {
 
 type CourseColumn = { courseCode: string; x: number; courseName?: string };
 
+function attachNearbyColumnTitles(lines: TextLine[], columns: CourseColumn[], headerY: number): CourseColumn[] {
+  const sorted = [...columns].sort((a, b) => a.x - b.x);
+  return sorted.map((column, index) => {
+    if (column.courseName) return column;
+    const previous = sorted[index - 1];
+    const next = sorted[index + 1];
+    const left = previous ? (previous.x + column.x) / 2 : column.x - (next ? (next.x - column.x) / 2 : 140);
+    const right = next ? (column.x + next.x) / 2 : column.x + (previous ? (column.x - previous.x) / 2 : 140);
+    const fragments = lines.filter(line => Math.abs((line.items[0]?.y ?? headerY) - headerY) <= 48)
+      .flatMap(line => line.items.filter(item => item.x >= left && item.x < right && Math.abs(item.y - headerY) <= 48
+        && !/[A-Z]{2,6}\\d{4}/i.test(item.text) && !ENROLLMENT_PATTERN.test(item.text)
+        && !GRADE_TOKEN_PATTERN.test(item.text.trim())
+        && !/\\b(?:GRADE|MARKS|CREDITS?|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|SUBJECT TITLE|REGNO|ENROLLMENT|RESULT|EXAM|SEMESTER|BRANCH|PROGRAMME|SGPA|CGPA|TOTAL|PAGE)\\b/i.test(item.text))
+        .map(item => ({ text: item.text.replace(/[|•·]/g, " ").replace(/\\s+/g, " ").trim(), y: item.y })))
+      .filter(item => item.text).sort((a, b) => b.y - a.y).map(item => item.text);
+    const candidate = fragments.join(" ").replace(/\\s+/g, " ").trim();
+    return isUsableCourseTitle(candidate) ? { ...column, courseName: candidate } : column;
+  });
+}
 function findCourseColumns(lines: TextLine[], referenceY?: number): CourseColumn[] {
   // Parse headers from the bounded table window supplied by the enrollment-row
   // caller. Never accumulate course codes across unrelated header windows.
@@ -404,7 +423,8 @@ function findCourseColumns(lines: TextLine[], referenceY?: number): CourseColumn
   // Single-course result tables are valid in GECA re-examination PDFs.
   // Still fail closed if no valid course-code header was identified.
   if (!best || best.columns.length < 1) return [];
-  return best.columns.sort((a, b) => a.x - b.x);
+  const ordered = best.columns.sort((a, b) => a.x - b.x);
+  return attachNearbyColumnTitles(lines, ordered, best.y);
 }
 
 function gradesInEnrollmentRow(line: TextLine, enrollment: string, columns: CourseColumn[], nearbyGradeLines: TextLine[] = [line]): GecaMatchedGrade[] {
@@ -656,7 +676,7 @@ export function extractESE2024VerticalGrades(
 }
 
 export function extractMatchingGrades(lines: TextLine[], enrollment: string): { grades: GecaMatchedGrade[]; enrollmentFound: boolean } {
-  const matches = new Map<string, string>();
+  const matches = new Map<string, GecaMatchedGrade>();
   let enrollmentFound = false;
 
   for (let rowIndex = 0; rowIndex < lines.length; rowIndex++) {
@@ -677,15 +697,17 @@ export function extractMatchingGrades(lines: TextLine[], enrollment: string): { 
 
     const nearbyGradeLines = lines.filter(candidate => Math.abs((candidate.items[0]?.y ?? 0) - enrollmentY) <= 14);
     for (const grade of gradesInEnrollmentRow(line, enrollment, columns, nearbyGradeLines)) {
-      matches.set(grade.courseCode, grade.grade);
+      const previous = matches.get(grade.courseCode);
+      matches.set(grade.courseCode, {
+        courseCode: grade.courseCode,
+        grade: grade.grade,
+        ...(grade.courseName || previous?.courseName ? { courseName: grade.courseName || previous?.courseName } : {}),
+      });
     }
   }
 
   return {
-    // Titles are attached only when they share the exact course-code header cell.
-    // We intentionally do not scrape arbitrary nearby page text: that can turn
-    // college identity, addresses or examination headings into fake subjects.
-    grades: Array.from(matches, ([courseCode, grade]) => ({ courseCode, grade })),
+    grades: Array.from(matches.values()),
     enrollmentFound,
   };
 }
