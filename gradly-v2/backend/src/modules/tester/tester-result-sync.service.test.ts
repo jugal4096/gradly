@@ -405,7 +405,7 @@ test("course-title validation rejects college identity, addresses and result met
   assert.equal(isUsableCourseTitle("Subject title 1"), false);
 });
 
-test("consolidated result parser extracts a title only when it shares the course-code header cell", () => {
+test("consolidated result parser extracts a title embedded in the course-code header cell", () => {
   const enrollment = "BT24F01F001";
   const lines = [
     { text: "ITPCC3010\\nCryptography and Network Security", items: [
