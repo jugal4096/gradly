@@ -1631,7 +1631,6 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   // Do not make grade delivery wait on third-party title lookups. Give Google
   // a short foreground window; unfinished lookups continue best-effort and
   // populate the process cache for the next scan.
-  enrichMissingCourseTitlesFromOfficialCatalogue(matches);
   const titleEnrichment = enrichMissingCourseTitlesWithGoogle(matches, enrollment);
   await Promise.race([titleEnrichment, new Promise<void>(resolve => setTimeout(resolve, 1_500))]);
 
