@@ -858,20 +858,18 @@ function romanSemester(text: string): number | null {
     IX: 9, X: 10, XI: 11, XII: 12,
   };
   const token = "(VIII|VII|VI|V|IV|III|II|I|[1-8]|FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)";
-  // RegExp constructor strings need doubled backslashes. A single "\\b"
-  // becomes a backspace character and silently prevents labels like "I SEM"
-  // from matching; "\\s" must likewise survive as a regex whitespace token.
+  // RegExp constructor strings must preserve regex escapes; otherwise \b
+  // becomes a backspace and \s loses its whitespace meaning.
   const patterns = [
-    new RegExp("\\\\b" + token + "(?:ST|ND|RD|TH)?\\\\s*(?:SEM(?:ESTER)?\\\\b|REG(?:ULAR)?\\\\b|BACK(?:LOG)?\\\\b|ATKT\\\\b|RE-?EXAM\\\\b)", "i"),
-    new RegExp("\\\\bSEM(?:ESTER)?\\\\s*" + token + "(?:ST|ND|RD|TH)?\\\\b", "i"),
+    new RegExp("\\b" + token + "(?:ST|ND|RD|TH)?\\s*(?:SEM(?:ESTER)?\\b|REG(?:ULAR)?\\b|BACK(?:LOG)?\\b|ATKT\\b|RE-?EXAM\\b)", "i"),
+    new RegExp("\\bSEM(?:ESTER)?\\s*" + token + "(?:ST|ND|RD|TH)?\\b", "i"),
   ];
   const matches = patterns.map(pattern => pattern.exec(text)).filter(Boolean) as RegExpExecArray[];
   if (!matches.length) return null;
   matches.sort((a, b) => a.index - b.index);
   const match = matches[matches.length - 1];
   return values[match[1].toUpperCase()] ?? (Number(match[1]) || null);
-}
-// PDF.js documents retain worker/font caches until destroyed. Serialize parsing across
+}// PDF.js documents retain worker/font caches until destroyed. Serialize parsing across
 // requests (not just within one request) because the Render free instance has 512 MiB.
 let pdfParserActive = false;
 const pdfParserQueue: Array<() => void> = [];
