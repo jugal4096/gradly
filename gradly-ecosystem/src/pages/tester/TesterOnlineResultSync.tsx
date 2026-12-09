@@ -351,7 +351,7 @@ export default function TesterOnlineResultSync({
       seenCourseCodes.add(codeKey);
       return true;
     });
-    if (!applicable.length || applicable.some(row => !Number.isFinite(row.credits) || row.credits < 0 || (row.credits === 0 && normalizeCourseCode(row.courseCode) !== "INMC2001") || (!row.isNewSubject && !row.courseName.trim()))) {
+    if (!applicable.length || applicable.some(row => !Number.isFinite(row.credits) || row.credits < 0 || (row.credits === 0 && !row.isNewSubject && normalizeCourseCode(row.courseCode) !== "INMC2001") || (!row.isNewSubject && !row.courseName.trim()))) {
       setError(reExamMode && reExamTargetCourseCode ? "This re-examination PDF does not contain the selected backlog subject. No grades were changed." : "No valid, matching subjects were found in this result. No grades were changed.");
       return;
     }
