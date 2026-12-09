@@ -57,8 +57,8 @@ function safeGecaUrl(href: string): string | null {
   }
 }
 
-// Keep GECA outages from hanging a student's result-import request forever.
-// Four short attempts ride out transient resets without tying up an API request for minutes.
+// Retry transient GECA outages until the host responds, using capped backoff
+// so repeated failures do not hammer the legacy result server.
 const GECA_RETRY_BASE_DELAY_MS = 750;
 const GECA_RETRY_MAX_DELAY_MS = 8_000;
 
