@@ -109,3 +109,72 @@
 .tester-ultra-row-details p:has(b){
   line-height:1.65;
 }
+
+
+/* Compact, immersive Ultra Testing workspace */
+.tester-ultra-page{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(83,128,213,.22),transparent 34rem),
+    radial-gradient(ellipse at 92% 12%,rgba(38,173,166,.16),transparent 30rem),
+    linear-gradient(145deg,#edf3fb 0%,#f7f9fd 48%,#eaf1f8 100%);
+  padding-bottom:88px;
+}
+.tester-ultra-main{max-width:1440px;margin:0 auto;padding:clamp(16px,2.5vw,34px)}
+.tester-ultra-hero{
+  position:relative;overflow:hidden;isolation:isolate;
+  border:1px solid rgba(255,255,255,.28);border-radius:24px;
+  background:linear-gradient(112deg,#142b4c 0%,#1c4772 58%,#187b83 100%);
+  box-shadow:0 20px 48px rgba(22,48,82,.2);
+  color:#fff;padding:clamp(22px,3.2vw,40px);
+}
+.tester-ultra-hero:after{
+  content:"";position:absolute;z-index:-1;width:360px;height:360px;right:5%;top:-65%;
+  border:1px solid rgba(255,255,255,.15);border-radius:50%;
+  box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 72px rgba(255,255,255,.025);
+}
+.tester-ultra-hero h1{max-width:760px;margin:12px 0 9px;font-size:clamp(27px,3.6vw,42px);letter-spacing:-.04em;line-height:1.08}
+.tester-ultra-hero p{max-width:680px;color:#d6e5f2;font-size:13px;line-height:1.7}
+.tester-ultra-hero-mark{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);backdrop-filter:blur(12px)}
+.tester-ultra-setup,.tester-ultra-results{
+  margin-top:18px;border:1px solid #d9e3f0;border-radius:19px;
+  background:rgba(255,255,255,.94);box-shadow:0 12px 32px rgba(29,53,84,.075);
+  padding:clamp(16px,2.2vw,26px);
+}
+.tester-ultra-setup .tester-ultra-section-heading{align-items:center;margin-bottom:16px}
+.tester-ultra-setup .tester-ultra-section-heading h2{font-size:clamp(20px,2.2vw,26px);margin:5px 0}
+.tester-ultra-setup .tester-ultra-section-heading small{display:block;color:#71829a;font-size:11px}
+.tester-ultra-setup-heading-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tester-ultra-collapse{
+  border:1px solid #cbd9e9;border-radius:9px;background:#f5f8fc;color:#31577f;
+  padding:9px 13px;font-size:11px;font-weight:800;cursor:pointer
+}
+.tester-ultra-collapse:hover{background:#eaf2fb;border-color:#9fb7d4}
+.tester-ultra-setup.is-collapsed{padding-bottom:15px}
+.tester-ultra-setup-grid{grid-template-columns:minmax(230px,.72fr) minmax(0,1.6fr);gap:15px}
+.tester-ultra-setup .tester-ultra-field{align-self:start;min-width:0}
+.tester-ultra-selected-institution{
+  margin:8px 0 0;padding:9px 11px;border:1px solid #dbe7f2;border-radius:10px;
+  background:#f4f8fc;min-height:0;gap:8px
+}
+.tester-ultra-selected-institution span{font-size:11px;line-height:1.4}
+.tester-ultra-selected-institution+small{display:block;margin-top:5px!important;line-height:1.4}
+.tester-ultra-setup .tester-ultra-generator{margin-top:13px;padding:14px;border-radius:13px;background:linear-gradient(135deg,#f4f8fd,#f8fbfc);border-color:#dfe8f2}
+.tester-ultra-config-grid{gap:15px;margin-top:15px}
+.tester-ultra-config-grid>.tester-ultra-field{padding:15px;border:1px solid #e1e9f2;border-radius:13px;background:#fbfcfe}
+.tester-ultra-session-list{max-height:225px;overflow:auto}
+.tester-ultra-actions{margin-top:16px;padding-top:14px;border-top:1px solid #e8eef5}
+.tester-ultra-run{box-shadow:0 8px 18px rgba(37,91,160,.18)}
+.tester-ultra-subject-filter{display:flex;gap:5px;padding:4px!important;border:1px solid #dbe5f0;border-radius:10px;background:#f4f7fb!important}
+.tester-ultra-subject-filter button{border:0;border-radius:7px;padding:7px 10px;background:transparent;color:#63748b;font-size:10px;font-weight:800;cursor:pointer}
+.tester-ultra-subject-filter button.active{background:#fff;color:#24569b;box-shadow:0 2px 7px rgba(28,54,86,.1)}
+.tester-ultra-subject-hint{margin:0;padding:0 16px 12px;color:#728198;font-size:11px;line-height:1.55}
+.tester-ultra-clear-bar{bottom:0!important;border-top:1px solid #dbe5f0!important;background:rgba(255,255,255,.96)!important;backdrop-filter:blur(16px);box-shadow:0 -8px 24px rgba(29,53,84,.08)!important}
+.tester-ultra-footer{margin-top:16px}
+@media(max-width:760px){
+  .tester-ultra-main{padding:13px}
+  .tester-ultra-setup-grid,.tester-ultra-config-grid{grid-template-columns:1fr}
+  .tester-ultra-setup-heading-actions{width:100%;justify-content:space-between}
+  .tester-ultra-setup .tester-ultra-section-heading{align-items:flex-start}
+  .tester-ultra-hero-mark{display:none}
+}
