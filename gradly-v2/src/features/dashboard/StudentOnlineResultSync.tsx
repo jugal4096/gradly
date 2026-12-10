@@ -453,24 +453,32 @@ export default function StudentOnlineResultSync({
         <button type="button" onClick={() => { if (reExamMode) onCancelReExam?.(); setReExamMode(false); setOpen(false); }} aria-label="Close online result archive">×</button>
       </div>
       {Boolean(loadingSessionId) && createPortal(<div className="sp-online-loading-backdrop" role="presentation">
-        <div className="sp-online-loading-dialog" role="status" aria-live="polite" aria-label={loadingSessions ? "Loading GECA examination archive" : "Scanning GECA result PDFs"}>
-          <div className="sp-online-loader-art" aria-hidden="true">
+        <section className="sp-online-loading-dialog sp-student-fetch-dialog" role="status" aria-live="polite" aria-label={loadingSessions ? "Loading GECA examination archive" : "Fetching and analysing GECA result PDFs"}>
+          <div className="sp-student-loader-topline"><span className="sp-student-loader-brandmark">G</span><span>GRADLY <b>·</b> STUDENT WORKSPACE</span><em>OFFICIAL RESULT</em></div>
+          <div className="sp-online-loader-art sp-student-loader-art" aria-hidden="true">
             <span className="sp-online-loader-orbit sp-online-loader-orbit-one" />
             <span className="sp-online-loader-orbit sp-online-loader-orbit-two" />
-            <span className="sp-online-loader-core"><i /></span>
+            <span className="sp-student-loader-orbit-three" />
+            <span className="sp-online-loader-core sp-student-loader-core"><i /></span>
+            <span className="sp-student-loader-spark sp-student-loader-spark-one" />
+            <span className="sp-student-loader-spark sp-student-loader-spark-two" />
           </div>
-          <span className="sp-online-loader-eyebrow">GRADLY · STUDENT WORKSPACE</span>
-          <h3>{loadingSessions ? "Loading GECA examinations" : "Fetching your grades"}</h3>
-          {!loadingSessions && loadingSession && <div className="sp-online-loader-session">
-            <span>SELECTED EXAMINATION</span>
+          <span className="sp-online-loader-eyebrow sp-student-loader-eyebrow">{loadingSessions ? "CONNECTING TO OFFICIAL ARCHIVE" : "OFFICIAL RESULT · SECURE READ"}</span>
+          <h3>{loadingSessions ? "Preparing your examination archive" : "Fetching your grades"}</h3>
+          {!loadingSessions && loadingSession && <div className="sp-online-loader-session sp-student-loader-session">
+            <span><i /> SELECTED EXAMINATION</span>
             <strong>{loadingSession.title}</strong>
-            <small>Semester {selectedSemester} · Enrollment {enrollmentNumber}</small>
+            <small>Semester {selectedSemester}<b>·</b> Enrollment {enrollmentNumber}</small>
           </div>}
-          <p>{loadingSessions ? "Retrieving the latest examination sessions from the official GECA archive." : "Gradly is checking the relevant department result PDFs and reading the matching result row. Your grades will remain unchanged until you review and apply them."}</p>
-          <div className="sp-online-loader-progress" aria-hidden="true"><span /></div>
-          <div className="sp-online-loader-foot"><span className="sp-online-loader-dot" />{loadingSessions ? "Loading examination list" : "Fetching and analysing your result PDFs"}<span className="sp-online-loader-pulse">Please wait</span></div>
-          {!showCancelConfirm ? <button type="button" className="sp-online-cancel-fetch" onClick={() => setShowCancelConfirm(true)}>Cancel fetching</button> : <div className="sp-online-cancel-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sp-online-cancel-title"><strong id="sp-online-cancel-title">Stop fetching?</strong><p>The current request will be cancelled. Any results already loaded will remain unchanged.</p><div><button type="button" onClick={() => setShowCancelConfirm(false)}>Continue fetching</button><button type="button" onClick={() => { activeRequest.current?.abort(); activeRequest.current = null; setShowCancelConfirm(false); setLoadingSessions(false); setLoadingSessionId(""); setNotice("Fetching was cancelled. No grades were applied."); }}>Stop fetching</button></div></div>}
-        </div>
+          <p>{loadingSessions ? "Gradly is retrieving the latest examination sessions from GECA." : "Gradly is checking the relevant department result PDFs and reading your matching result row. Your grades will stay unchanged until you review and apply them."}</p>
+          <div className="sp-student-loader-steps" aria-hidden="true">
+            <span className="is-complete"><i>✓</i><b>Archive ready</b></span><span className="is-active"><i /><b>{loadingSessions ? "Connecting" : "Scanning PDFs"}</b></span><span><i /><b>Reading result</b></span>
+          </div>
+          <div className="sp-online-loader-progress sp-student-loader-progress" aria-hidden="true"><span /></div>
+          <div className="sp-online-loader-foot sp-student-loader-foot"><span className="sp-online-loader-dot" />{loadingSessions ? "Loading examination sessions" : "Fetching and analysing your result PDFs"}<span className="sp-online-loader-pulse">Please wait</span></div>
+          {!showCancelConfirm ? <button type="button" className="sp-online-cancel-fetch sp-student-cancel-fetch" onClick={() => setShowCancelConfirm(true)}>Cancel fetching <span>×</span></button> : <div className="sp-online-cancel-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sp-online-cancel-title"><strong id="sp-online-cancel-title">Stop fetching?</strong><p>The current request will be cancelled. Any results already loaded will remain unchanged.</p><div><button type="button" onClick={() => setShowCancelConfirm(false)}>Continue fetching</button><button type="button" onClick={() => { activeRequest.current?.abort(); activeRequest.current = null; setShowCancelConfirm(false); setLoadingSessions(false); setLoadingSessionId(""); setNotice("Fetching was cancelled. No grades were applied."); }}>Stop fetching</button></div></div>}
+          <small className="sp-student-loader-safety">YOUR RECORD <b>·</b> NO GRADES ARE SAVED UNTIL YOU REVIEW AND APPLY</small>
+        </section>
       </div>, document.body)}
 <div className="sp-online-exam-type-picker" role="group" aria-label="Select an examination type"><span>SELECT AN EXAMINATION TYPE</span><div><button type="button" className={examTypeSelected&&!reExamMode?"active":""} aria-pressed={examTypeSelected&&!reExamMode} onClick={()=>{setReExamMode(false);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");}}>REGULAR EXAM <small>ESE sessions</small></button><button type="button" className={examTypeSelected&&reExamMode?"active":""} aria-pressed={examTypeSelected&&reExamMode} onClick={()=>{setReExamMode(true);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");}}>RE-ESE <small>Backlog / re-examination</small></button></div></div>
       {loadingSessions && <p className="sp-online-result-muted">Loading the current examination list from GECA…</p>}
