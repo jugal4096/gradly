@@ -1032,15 +1032,6 @@ export default function StudentPlatform() {
     setSubjects(current=>[...current,{id:nextId,name:option.name,credits:option.credits,grade:"A++",courseCode:option.code,courseType,electiveKind:addCourseType==="OE"||addCourseType==="HS"?addCourseType:undefined,isCustom:true}]);
     setSgpa(null); setNotice(""); setAddCourseDialogOpen(false); setAddCourseType(null); setAddCourseCode(""); playGradlySound("add");
   }
-  function removeSubject(subjectId:number) {
-    setSubjects(current=>{
-      const selected=current.find(subject=>subject.id===subjectId);
-      const paired=selected?PE6_PAIR_OPTIONS.find(option=>option.code===selected.courseCode||option.labCode===selected.courseCode):undefined;
-      if(!paired) return current.filter(subject=>subject.id!==subjectId);
-      return current.filter(subject=>subject.id!==subjectId&&subject.courseCode!==paired.code&&subject.courseCode!==paired.labCode);
-    });
-    setSgpa(null); setNotice("");
-  }
   function removeElective(subjectId:number) {
     const subject=subjects.find(item=>item.id===subjectId);
     if(!subject||!(subject.electiveKind==="OE"||subject.electiveKind==="HS")) return;
@@ -1055,18 +1046,6 @@ export default function StudentPlatform() {
     setNotice("");
   }
 
-  function removeOptionalEtes1004(subjectId:number) {
-    const subject=subjects.find(item=>item.id===subjectId);
-    if(!subject || normalizeResultCourseCode(subject.courseCode)!=="ETES1004" || !isNewCbcsScheme(profile.scheme) || !/^IT$/i.test(profile.branchName.trim())) return;
-    const key="gradly_removed_optional_courses_"+profile.curriculumId+"_"+selectedSemester;
-    let removed:string[]=[];
-    try { const cached=JSON.parse(localStorage.getItem(key)||"[]"); if(Array.isArray(cached)) removed=cached.map(String); } catch { /* start with an empty removal list */ }
-    if(!removed.includes("ETES1004")) removed.push("ETES1004");
-    localStorage.setItem(key,JSON.stringify(removed));
-    setSubjects(current=>current.filter(item=>item.id!==subjectId));
-    setSgpa(null);
-    setNotice("ETES1004 – Lab: Electronics Workshop has been removed from this semester's subject list.");
-  }
   async function applyOnlineResultToStudent(
     semesterNumber: number,
     fetchedGrades: { courseCode: string; grade: string; courseName?: string; credits?: number; useDefault?: boolean; courseCategory?: string; creditStatus?: string }[],
