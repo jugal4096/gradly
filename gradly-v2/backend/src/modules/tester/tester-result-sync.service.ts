@@ -1090,12 +1090,16 @@ const BRANCH_NAMES: Record<string, string[]> = {
   "06": ["information technology", "information tech"],
 };
 const BRANCH_SUBJECT_PREFIXES: Record<string, string[]> = {
-  "01": ["CEESC", "CEPCC", "CEOE"],
-  "02": ["MEESC", "MEPCC", "MEIKS"],
-  "03": ["EEESC", "EEPCC", "EEIKS"],
-  "04": ["ETESC", "ETPCC"],
-  "05": ["CSESC", "CSPCC"],
-  "06": ["ITPCC", "ITESC", "ITPE"],
+  // Include the branch family root, not only today's known curriculum
+  // categories. GECA adds fresh elective/IKS/lab code families over time;
+  // exact enrollment matching plus the PDF's branch column remain the safety
+  // checks, while the broader prefix prevents new codes being silently dropped.
+  "01": ["CE", "IN"],
+  "02": ["ME", "IN"],
+  "03": ["EE", "IN"],
+  "04": ["ET", "IN"],
+  "05": ["CS", "IN"],
+  "06": ["IT", "IN"],
 };
 
 // GECA postgraduate result archive labels and subject-code families.
