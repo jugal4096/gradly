@@ -275,7 +275,7 @@ function groupPdfLines(items: PositionedItem[]): TextLine[] {
   }
   for (const line of lines) {
     line.items.sort((a, b) => a.x - b.x);
-    line.text = line.items.map(item => item.text).join(" ").replace(/\\s+/g, " ").trim();
+    line.text = line.items.map(item => item.text).join(" ").replace(/\s+/g, " ").trim();
   }
   return lines;
 }
