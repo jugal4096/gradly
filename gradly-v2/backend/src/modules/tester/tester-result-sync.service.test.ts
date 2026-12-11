@@ -6,6 +6,7 @@ import {
   selectGecaBranchDocuments,
   selectGecaSemesterDocuments,
   inferGecaSemesterFromCourseCodes,
+  subjectPrefixesForEnrollment,
   extractSubjectResultGrades,
   extractMatchingGrades,
   extractESE2024VerticalGrades,
@@ -200,6 +201,11 @@ test("branch filtering never falls back to unrelated PDFs when no branch label m
     selectGecaBranchDocuments(documents.slice(1), ["civil"], ["CEESC", "CEOE"]),
     [],
   );
+});
+
+test("Ultra branch subject-code families include newly introduced GECA electives", () => {
+  assert.deepEqual(subjectPrefixesForEnrollment("BT", "01"), ["CE", "IN"]);
+  assert.deepEqual(subjectPrefixesForEnrollment("BT", "06"), ["IT", "IN"]);
 });
 
 test("branch filtering admits newer GECA subject code families for the selected branch", () => {
