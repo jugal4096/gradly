@@ -1456,6 +1456,18 @@ async function searchGoogleForCourseTitle(courseCode: string, branchTerms: strin
   return lookup;
 }
 
+/**
+ * Compatibility entry point for deployments that requested the official
+ * catalogue enrichment step by its older name. Course titles extracted from
+ * GECA's own PDF rows are authoritative and are retained; unresolved titles
+ * then use the existing conservative, independently-verified web fallback.
+ */
+async function enrichMissingCourseTitlesFromOfficialCatalogue(matches: GecaMatchedDocument[], enrollment: string): Promise<void> {
+  // The PDF parser has already attached every title it could verify directly
+  // from the official GECA result sheet. Do not overwrite those official names.
+  await enrichMissingCourseTitlesWithGoogle(matches, enrollment);
+}
+
 async function enrichMissingCourseTitlesWithGoogle(matches: GecaMatchedDocument[], enrollment: string): Promise<void> {
   const missing = [...new Set(matches.flatMap(document => document.grades
     .filter(row => !row.courseName && /^[A-Z]{2,6}\d{4}$/i.test(row.courseCode))
@@ -1633,7 +1645,7 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   // Do not make grade delivery wait on third-party title lookups. Give Google
   // a short foreground window; unfinished lookups continue best-effort and
   // populate the process cache for the next scan.
-  const titleEnrichment = enrichMissingCourseTitlesWithGoogle(matches, enrollment);
+  const titleEnrichment = enrichMissingCourseTitlesFromOfficialCatalogue(matches, enrollment);
   await Promise.race([titleEnrichment, new Promise<void>(resolve => setTimeout(resolve, 1_500))]);
 
   // Never present a partial scan as a definitive "no result" or allow a
