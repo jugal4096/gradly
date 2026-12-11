@@ -1241,6 +1241,8 @@ export function selectGecaBranchDocuments<T extends { title: string; url: string
 
 /** All published GECA sessions and semesters are eligible for online result retrieval. */
 export function isRestrictedGecaResultFetch(_session: Pick<GecaResultSession, "id">, _selectedSemester?: number): boolean {
+  void _session;
+  void _selectedSemester;
   return false;
 }
 
@@ -1286,7 +1288,7 @@ export async function discoverGecaEnrollmentCandidates(input: {
     ? semesterDocs.filter(item=>item.academicSection===null || expectedSections.has(item.academicSection!))
     : semesterDocs;
   if (!selectedDocs.length) throw new Error("No official result PDFs match the selected branch and semester.");
-  const pattern = new RegExp(programme+String(admissionYear).slice(-2)+admissionMode+branchCode+"F\d{3}","g");
+  const pattern = new RegExp(programme+String(admissionYear).slice(-2)+admissionMode+branchCode+"F\\d{3}","g");
   const found = new Set<string>();
   const failedDocuments: string[] = [];
   let cursor = 0;
