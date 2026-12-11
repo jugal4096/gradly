@@ -42,7 +42,7 @@ export async function listDiscoveredResultSubjects(req: AuthenticatedRequest, re
                     d.credits, d.credit_status AS "creditStatus", d.semester_number AS "semesterNumber", 1 AS priority
              FROM public.discovered_result_subjects d
              JOIN public.curricula c ON c.id=d.curriculum_id
-             WHERE c.institution_id=(SELECT institution_id FROM selected)
+             WHERE d.curriculum_id = $1 AND d.semester_number = $3
                AND EXISTS (
                  SELECT 1 FROM regexp_split_to_table(upper(d.course_code), '[^A-Z0-9]+') AS parts(code_part)
                  WHERE regexp_replace(parts.code_part,'[^A-Z0-9]','','g')=ANY($2::text[])
@@ -67,7 +67,7 @@ export async function listDiscoveredResultSubjects(req: AuthenticatedRequest, re
                   "courseCode","courseName","courseCategory",credits,"creditStatus","semesterNumber"
            FROM candidates
            ORDER BY regexp_replace(upper("courseCode"),'[^A-Z0-9]','','g'), priority`,
-          [curriculumId, codes],
+          [curriculumId, codes, hasSemester ? semesterNumber : null],
         )
       : await pool.query(
           `SELECT course_code AS "courseCode", course_name AS "courseName", course_category AS "courseCategory", credits, credit_status AS "creditStatus", semester_number AS "semesterNumber"
@@ -113,15 +113,12 @@ export async function confirmDiscoveredResultSubject(req: AuthenticatedRequest, 
       `INSERT INTO public.discovered_result_subjects
         (curriculum_id, course_code, course_name, course_category, credits, credit_status, confirmed_by, source, semester_number)
        VALUES ($1,$2,$3,$4,$5,'FIRST_USER_CONFIRMED',$6,$7,$8)
-       ON CONFLICT (curriculum_id, course_code) DO NOTHING
-       RETURNING course_code AS "courseCode", course_name AS "courseName", course_category AS "courseCategory", credits, credit_status AS "creditStatus"`,
+       ON CONFLICT (curriculum_id, course_code) DO UPDATE
+       SET semester_number = EXCLUDED.semester_number
+       RETURNING course_code AS "courseCode", course_name AS "courseName", course_category AS "courseCategory", credits, credit_status AS "creditStatus", semester_number AS "semesterNumber"`,
       [curriculumId, courseCode, courseName, courseCategory, credits, profile.userId, String(req.body?.source || "RESULT_PDF").slice(0, 80), semesterNumber],
     );
-    const row = inserted.rows[0] || (await pool.query(
-      `SELECT course_code AS "courseCode", course_name AS "courseName", course_category AS "courseCategory", credits, credit_status AS "creditStatus"
-       FROM public.discovered_result_subjects WHERE curriculum_id=$1 AND course_code=$2 LIMIT 1`,
-      [curriculumId, courseCode],
-    )).rows[0];
+    const row = inserted.rows[0];
     return res.status(inserted.rowCount ? 201 : 200).json({ success: true, created: Boolean(inserted.rowCount), data: row });
   } catch (error) {
     console.error("Discovered result subject registration failed:", error);
