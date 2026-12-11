@@ -211,6 +211,13 @@ export default function TesterUltraTesting() {
           let cumulativeCredits = 0;
           let cumulativeComplete = true;
           const applicableSemesters = [...selectedSemesters].filter(value=>value>=entrySemester && value<=Number(preview.totalSemesters||8)).sort((a,b)=>a-b);
+          const publishProgress = () => setRows(current => current.map((row,i)=>i===index?{
+            ...row, status:"processing", branch:preview.branch||"Unknown",
+            scheme:preview.scheme||preview.curriculumName||"Unknown",
+            admissionMode:preview.admissionMode||"Unknown", curriculumId:preview.curriculumId||"",
+            semesters:[...semesterAudits], errors:[...allErrors], findings:[...allFindings],
+            cgpa:cumulativeComplete&&cumulativeCredits>0?cumulativeWeighted/cumulativeCredits:null,
+          }:row));
           let expectedSemester = entrySemester;
           for (const semester of applicableSemesters) {
             if (semester !== expectedSemester) cumulativeComplete = false;
@@ -244,6 +251,7 @@ export default function TesterUltraTesting() {
               allErrors.push("Semester " + semester + ": " + issue);
               cumulativeComplete = false;
               semesterAudits.push({ semester, sgpa:null, cgpa:null, credits:0, subjects:0, status:unavailable?"MANUAL ONLY":"NOT FOUND", findings:[], error:issue });
+              publishProgress();
               continue;
             }
             const resultCodes = [...new Set(found.grades.map(row=>normalizeCode(row.courseCode)).filter(Boolean))];
@@ -300,6 +308,7 @@ export default function TesterUltraTesting() {
             const cgpa = cumulativeComplete && cumulativeCredits>0 ? cumulativeWeighted/cumulativeCredits : null;
             allFindings.push(...findings);
             semesterAudits.push({ semester, sgpa, cgpa, credits, subjects:found.grades.length, status:sgpa===null?"INCOMPLETE":"VERIFIED", failedRemark, findings, error:sgpa===null?"Could not map "+incompleteRows.join(", ")+". SGPA is withheld rather than estimated.":undefined });
+            publishProgress();
           }
           const status: StudentAudit["status"] = semesterAudits.length>0 && semesterAudits.every(item=>item.status==="VERIFIED") && allErrors.length===0 ? "completed" : semesterAudits.some(item=>item.status==="VERIFIED") ? "partial" : "failed";
           setRows(current => current.map((row,i)=>i===index?{...row,status,branch:preview.branch||"Unknown",scheme:preview.scheme||preview.curriculumName||"Unknown",admissionMode:preview.admissionMode||"Unknown",curriculumId:preview.curriculumId||"",semesters:semesterAudits,errors:allErrors,findings:allFindings,cgpa:cumulativeComplete&&cumulativeCredits>0?cumulativeWeighted/cumulativeCredits:null}:row));
