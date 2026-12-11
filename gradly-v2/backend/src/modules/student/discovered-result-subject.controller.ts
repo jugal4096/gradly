@@ -53,6 +53,7 @@ export async function listDiscoveredResultSubjects(req: AuthenticatedRequest, re
              JOIN public.curricula c ON c.id=cs.curriculum_id
              LEFT JOIN public.semesters sem ON sem.id=cs.semester_id
              WHERE c.institution_id=(SELECT institution_id FROM selected)
+               AND ($3::integer IS NULL OR sem.semester_number=$3)
                AND EXISTS (
                  SELECT 1 FROM regexp_split_to_table(upper(cs.course_code), '[^A-Z0-9]+') AS parts(code_part)
                  WHERE regexp_replace(parts.code_part,'[^A-Z0-9]','','g')=ANY($2::text[])
