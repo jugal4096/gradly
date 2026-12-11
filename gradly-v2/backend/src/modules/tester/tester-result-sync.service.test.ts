@@ -28,6 +28,30 @@ test("fragmented aggregation is restricted to GECA First Year Semester II ESE Ap
   assert.equal(isFirstYearAprilMay2026Target(session, "BT25F06F001", 2, "ITPCC1001"), false);
 });
 
+
+test("first-year common-subject PDFs accept explicit ALL BRANCHES rows", () => {
+  const lines = [
+    { text: "REGNO CCODE COURSENAME BRANCH GRADE", items: [
+      { text: "REGNO", x: 10, y: 700 },
+      { text: "CCODE", x: 100, y: 700 },
+      { text: "COURSENAME", x: 200, y: 700 },
+      { text: "BRANCH", x: 400, y: 700 },
+      { text: "GRADE", x: 500, y: 700 },
+    ] },
+    { text: "BT25F06F007 MABSC1003 Engineering Mathematics ALL BRANCHES A", items: [
+      { text: "BT25F06F007", x: 10, y: 680 },
+      { text: "MABSC1003", x: 100, y: 680 },
+      { text: "Engineering Mathematics", x: 200, y: 680 },
+      { text: "ALL BRANCHES", x: 400, y: 680 },
+      { text: "A", x: 500, y: 680 },
+    ] },
+  ];
+  assert.deepEqual(
+    extractSubjectResultGrades(lines, "BT25F06F007", ["information technology", "information tech"]),
+    { enrollmentFound: true, grades: [{ courseCode: "MABSC1003", grade: "A", courseName: "Engineering Mathematics" }] },
+  );
+});
+
 test("fragmented first-year PDFs merge unique subjects and flag conflicting grades", () => {
   const merged = aggregateFirstYearSemesterTwoResultDocuments([
     { title: "ITPCC1001_RESULT.pdf", url: "https://geca.ac.in/ITPCC1001_RESULT.pdf", programme: null, scheme: "NEP", semester: 2, grades: [
