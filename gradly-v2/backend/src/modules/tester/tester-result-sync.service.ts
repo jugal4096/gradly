@@ -1117,7 +1117,7 @@ function branchTermsForEnrollment(programme: string, branchCode: string): string
   if (programme === "MT") return MTECH_BRANCH_NAMES[branchCode] || [];
   return BRANCH_NAMES[branchCode] || [];
 }
-function subjectPrefixesForEnrollment(programme: string, branchCode: string): string[] {
+export function subjectPrefixesForEnrollment(programme: string, branchCode: string): string[] {
   if (programme === "MC") return ["MC"];
   if (programme === "MT") return ["MT"];
   return BRANCH_SUBJECT_PREFIXES[branchCode] || [];
