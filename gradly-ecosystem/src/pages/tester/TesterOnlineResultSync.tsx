@@ -136,9 +136,14 @@ export default function TesterOnlineResultSync({
     return () => { cancelled = true; };
   }, [apiBase, curriculumId, selectedSemester]);
 
-  async function openArchive() {
+  function openArchive() {
     setOpen(true);
-    if (loadingSessions || sessions.length) return;
+    setShowCancelConfirm(false);
+    setError("");
+  }
+
+  async function loadSessions() {
+    if (loadingSessions || sessions.length || activeRequest.current) return;
     const controller = new AbortController();
     activeRequest.current = controller;
     setShowCancelConfirm(false);
@@ -151,9 +156,10 @@ export default function TesterOnlineResultSync({
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Unable to load GECA examination sessions.");
-      setSessions(Array.isArray(body.sessions) ? body.sessions : []);
-      if (Array.isArray(body.sessions) && body.sessions.length) { try { sessionStorage.setItem("gradly_tester_geca_exam_sessions_cache_v1",JSON.stringify({expiresAt:Date.now()+30*60*1000,sessions:body.sessions})); } catch { /* session cache is optional */ } }
-      if (!Array.isArray(body.sessions) || !body.sessions.length) setError("No examination sessions were listed by the GECA portal.");
+      const nextSessions = Array.isArray(body.sessions) ? body.sessions : [];
+      setSessions(nextSessions);
+      if (nextSessions.length) { try { sessionStorage.setItem("gradly_tester_geca_exam_sessions_cache_v1",JSON.stringify({expiresAt:Date.now()+30*60*1000,sessions:nextSessions})); } catch { /* optional session cache */ } }
+      if (!nextSessions.length) setError("No examination sessions were listed by the GECA portal.");
     } catch (reason) {
       if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(reason instanceof Error ? reason.message : "Unable to load GECA examination sessions.");
     } finally {
@@ -171,8 +177,7 @@ export default function TesterOnlineResultSync({
     setSelectedSessionId("");
     setNotice("");
     setError("");
-    // Clicking the tester backlog action should load the archive immediately.
-    void openArchive();
+    // Show the chooser first. Load session data only after an exam type is selected.
   }, [reExamTargetCourseCode]);
 
   async function inspectSession(session: ResultSession) {
@@ -469,7 +474,7 @@ export default function TesterOnlineResultSync({
           <small className="sp-tester-loader-safety">TESTER PREVIEW <b>·</b> NO GRADES ARE APPLIED AUTOMATICALLY</small>
         </section>
       </div>, document.body)}
-<div className="sp-online-exam-type-picker" role="group" aria-label="Select an examination type"><span>SELECT AN EXAMINATION TYPE</span><div><button type="button" className={examTypeSelected&&!reExamMode?"active":""} aria-pressed={examTypeSelected&&!reExamMode} onClick={()=>{setReExamMode(false);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");}}>REGULAR EXAM <small>ESE sessions</small></button><button type="button" className={examTypeSelected&&reExamMode?"active":""} aria-pressed={examTypeSelected&&reExamMode} onClick={()=>{setReExamMode(true);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");}}>RE-ESE <small>Backlog / re-examination</small></button></div></div>
+<div className="sp-online-exam-type-picker" role="group" aria-label="Select an examination type"><span>SELECT AN EXAMINATION TYPE</span><div><button type="button" className={examTypeSelected&&!reExamMode?"active":""} aria-pressed={examTypeSelected&&!reExamMode} onClick={()=>{setReExamMode(false);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");void loadSessions();}}>REGULAR EXAM <small>ESE sessions</small></button><button type="button" className={examTypeSelected&&reExamMode?"active":""} aria-pressed={examTypeSelected&&reExamMode} onClick={()=>{setReExamMode(true);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");void loadSessions();}}>RE-ESE <small>Backlog / re-examination</small></button></div></div>
       {loadingSessions && <p className="sp-online-result-muted">Loading the current examination list from GECA…</p>}
       {!loadingSessions && examTypeSelected && sessions.length>0 && visibleSessions.length===0 && <p className="sp-online-result-muted">{reExamMode ? "No re-examination sessions are currently listed in the GECA archive." : "No regular ESE examination sessions are currently listed in the GECA archive."}</p>}
       {error && <p className="sp-online-result-error" role="alert">{error}</p>}{catalogueLoading && <p className="sp-online-result-muted" role="status">Loading your full curriculum catalogue before enabling result review…</p>}{catalogueError && <p className="sp-online-result-error" role="alert">Curriculum catalogue unavailable. Result scanning is paused to prevent existing subjects being incorrectly registered as new: {catalogueError}</p>}
