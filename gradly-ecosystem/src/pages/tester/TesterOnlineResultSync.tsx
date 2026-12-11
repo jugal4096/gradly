@@ -270,14 +270,7 @@ export default function TesterOnlineResultSync({
       setNotice("");
       return;
     }
-    // Keep the official GECA MEOE1040 row and its parsed subject name/grade.
-    // The shared database catalogue is authoritative and keyed by curriculum + course code,
-    // never by the tester's temporary enrollment. Local storage is only a cache.
-    let persistedTesterRegistry: Record<string,{courseName:string;credits:number;courseCategory:string}> = {};
-    try {
-      const stored = JSON.parse(testerStorageGet(testerRegistryKey) || "{}");
-      if (stored && typeof stored === "object" && !Array.isArray(stored)) persistedTesterRegistry = stored;
-    } catch { /* Ignore malformed local cache; the shared database remains canonical. */ }
+    // The shared database catalogue is authoritative and keyed by curriculum + course code.
     const codes = [...new Set(sourceRows.map(row => canonicalResultCourseCode(row.courseCode)))].join(",");
     const registryResponse = await fetch(apiBase + "/api/tester/results/discovered-subjects?curriculumId=" + encodeURIComponent(curriculumId) + "&semesterNumber=" + encodeURIComponent(targetSemester) + "&codes=" + encodeURIComponent(codes), { headers: { Authorization: "Bearer " + testerToken } });
     const registryBody = await registryResponse.json();
