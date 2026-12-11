@@ -3453,3 +3453,26 @@
 .sp-sgpa-zoom-stage>.sp-calculator-hero p{margin:0 auto;max-width:560px}
 .sp-sgpa-zoom-stage>.sp-calculator-hero .sp-calc-eyebrow{padding:7px 12px;border:1px solid rgba(178,247,230,.28);border-radius:999px;background:rgba(255,255,255,.10);letter-spacing:1.7px}
 @media(max-width:760px){.sp-sgpa-zoom-stage>.sp-calculator-hero{min-height:185px;padding:25px 18px}.sp-sgpa-zoom-stage>.sp-calculator-hero .sp-calculator-hero-copy{text-align:center}.sp-sgpa-zoom-stage>.sp-calculator-hero h1{font-size:34px}}
+
+
+/* Student workspace interaction polish and global sound control. */
+.sp-sound-control{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:34px;padding:0 11px;border:1px solid #34304d;border-radius:10px;
+  background:linear-gradient(145deg,#1b1730,#151226);color:#c9c0ed;
+  font:700 10px 'DM Sans',sans-serif;letter-spacing:.02em;cursor:pointer;
+  transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.sp-sound-control>span:first-child{font-size:15px;color:#b6a4ff;line-height:1}
+.sp-sound-control:hover{transform:translateY(-1px);border-color:#7763bd;background:linear-gradient(145deg,#282044,#1c1834);box-shadow:0 6px 16px #08061266}
+.sp-sound-control[aria-pressed="true"]{border-color:#6d5bb1;background:linear-gradient(120deg,#302454,#1b3340);color:#f0eaff}
+.sp-shell button:not(:disabled):active{filter:brightness(.92)}
+.sp-shell button:focus-visible,.sp-shell a:focus-visible,[role="button"]:focus-visible{outline:2px solid #a995ff;outline-offset:3px}
+@media(max-width:720px){
+  .sp-sound-control{min-height:32px;padding:0 8px;font-size:9px;gap:5px}
+  .sp-top-right{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sp-sound-control{transition:none}
+  .sp-sound-control:hover{transform:none;box-shadow:none}
+}
