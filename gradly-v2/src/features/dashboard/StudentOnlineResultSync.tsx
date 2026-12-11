@@ -12,6 +12,8 @@ type ResultDocument = {
   scheme: string | null;
   semester: number | null;
   grades: ResultGrade[];
+  sourceDocuments?: string[];
+  conflicts?: Array<{ courseCode: string; grades: string[]; documents: string[] }>;
 };
 type MatchResponse = {
   session: ResultSession;
@@ -126,10 +128,14 @@ export default function StudentOnlineResultSync({
     return () => { cancelled = true; };
   }, [apiBase, curriculumId, selectedSemester]);
 
-  async function openArchive(forceRefresh = false) {
+  function openArchive() {
     setOpen(true);
-    if (loadingSessions || (!forceRefresh && sessions.length)) return;
-    if (forceRefresh) { setSessions([]); setScan(null); setSelectedSessionId(""); sessionStorage.removeItem("gradly_geca_exam_sessions_cache_v1"); }
+    setShowCancelConfirm(false);
+    setError("");
+  }
+
+  async function loadSessions() {
+    if (loadingSessions || sessions.length || activeRequest.current) return;
     const controller = new AbortController();
     activeRequest.current = controller;
     setShowCancelConfirm(false);
@@ -143,9 +149,10 @@ export default function StudentOnlineResultSync({
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Unable to load GECA examination sessions.");
-      setSessions(Array.isArray(body.sessions) ? body.sessions : []);
-      if (Array.isArray(body.sessions) && body.sessions.length) { try { sessionStorage.setItem("gradly_geca_exam_sessions_cache_v1",JSON.stringify({expiresAt:Date.now()+30*60*1000,sessions:body.sessions})); } catch { /* session cache is optional */ } }
-      if (!Array.isArray(body.sessions) || !body.sessions.length) setError("No examination sessions were listed by the GECA portal.");
+      const nextSessions = Array.isArray(body.sessions) ? body.sessions : [];
+      setSessions(nextSessions);
+      if (nextSessions.length) { try { sessionStorage.setItem("gradly_geca_exam_sessions_cache_v1",JSON.stringify({expiresAt:Date.now()+30*60*1000,sessions:nextSessions})); } catch { /* optional session cache */ } }
+      if (!nextSessions.length) setError("No examination sessions were listed by the GECA portal.");
     } catch (reason) {
       if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(reason instanceof Error ? reason.message : "Unable to load GECA examination sessions.");
     } finally {
@@ -156,15 +163,14 @@ export default function StudentOnlineResultSync({
 
   useEffect(() => {
     if (!reExamTargetCourseCode) { setReExamMode(false); setExamTypeSelected(false); return; }
-    setReExamMode(true);
+    setReExamMode(false);
     setExamTypeSelected(false);
     setOpen(true);
     setScan(null);
     setSelectedSessionId("");
     setNotice("");
     setError("");
-    // Open the archive with the examination-type selector; sessions remain hidden until a type is selected.
-    void openArchive();
+    // Show the chooser first. The archive request starts only after the user chooses an exam type.
   }, [reExamTargetCourseCode]);
 
   async function inspectSession(session: ResultSession) {
@@ -185,7 +191,7 @@ export default function StudentOnlineResultSync({
       const response = await fetch(apiBase + "/api/student/results/sessions/" + encodeURIComponent(session.id) + "/match", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ selectedSemester, reExamTargetCourseCode: reExamMode ? reExamTargetCourseCode : undefined }),
+        body: JSON.stringify({ selectedSemester, reExamTargetCourseCode: reExamTargetCourseCode || undefined }),
         signal: controller.signal,
       });
       const body = await response.json();
@@ -193,7 +199,12 @@ export default function StudentOnlineResultSync({
       setScan(body as MatchResponse);
       const matchedDocuments = (body.matches || []) as ResultDocument[];
       const matchingDocument = matchedDocuments.find(document => resultDocumentSemester(document) === selectedSemester && document.grades.some(row => row.courseCode.trim()));
-      if (matchingDocument) await applyDocument(matchingDocument, session.title);
+      const conflictingDocument = matchedDocuments.find(document => document.conflicts?.length);
+      if (conflictingDocument) {
+        const conflicts = conflictingDocument.conflicts || [];
+        setError("GECA has conflicting official grades for " + conflicts.map(item => item.courseCode + " (" + item.grades.join(" / ") + ")").join(", ") + ". No grades were applied. Please report this result for verification.");
+        setNotice("");
+      } else if (matchingDocument) await applyDocument(matchingDocument, session.title);
       else if (!body.matches?.length && Number(body.enrollmentHits) > 0) setNotice("Your enrollment was found, but the result could not be read. No grades were applied.");
       else if (!body.matches?.length) setNotice("Your enrollment was not found in this examination session.");
       else setNotice("No usable result for Semester " + selectedSemester + " was found in this examination session. Other-semester PDFs were ignored.");
@@ -216,7 +227,7 @@ export default function StudentOnlineResultSync({
     const targetCode = canonicalResultCourseCode(reExamTargetCourseCode);
     const sourceRows = document.grades
       .filter(row => row.courseCode.trim())
-      .filter(row => !reExamMode || !targetCode || canonicalResultCourseCode(row.courseCode) === targetCode);
+      .filter(row => !targetCode || canonicalResultCourseCode(row.courseCode) === targetCode);
     const manualGradeCodes = new Set(["MEOE1040","INMC2010","INMC2001","CEHS1030","INHS1020"]);
     const invalidGradeRows = sourceRows.filter(row => row.grade.trim() !== "" && !manualGradeCodes.has(normalizeCourseCode(row.courseCode)) && !normalizeResultGrade(row.grade));
     if (invalidGradeRows.length) {
@@ -260,12 +271,12 @@ export default function StudentOnlineResultSync({
     try {
       const token = await getIdToken();
       const codes = [...new Set(sourceRows.map(row => canonicalResultCourseCode(row.courseCode)))].join(",");
-      const response = await fetch(apiBase + "/api/student/results/discovered-subjects?curriculumId=" + encodeURIComponent(curriculumId) + "&codes=" + encodeURIComponent(codes), { headers: { Authorization: "Bearer " + token } });
+      const response = await fetch(apiBase + "/api/student/results/discovered-subjects?curriculumId=" + encodeURIComponent(curriculumId) + "&semesterNumber=" + encodeURIComponent(targetSemester) + "&codes=" + encodeURIComponent(codes), { headers: { Authorization: "Bearer " + token } });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "The saved subject catalogue could not be checked.");
       if (!Array.isArray(body.data)) throw new Error("The saved subject catalogue returned an invalid response.");
       const registryEntries = body.data.flatMap((item: { courseCode?: unknown; courseName?: unknown; credits?: unknown; courseCategory?: unknown }) => courseCodeAliases(item.courseCode).map(code => [code, { courseName:String(item.courseName||""), credits:Number(item.credits), courseCategory:String(item.courseCategory||"") }]));
-      discoveredRegistry = { ...discoveredRegistry, ...Object.fromEntries(registryEntries) };
+      discoveredRegistry = Object.fromEntries(registryEntries);
       try { localStorage.setItem(localRegistryKey, JSON.stringify(discoveredRegistry)); } catch { /* The backend registry remains the durable source. */ }
     } catch (error) {
       setError(error instanceof Error ? "Gradly could not verify previously identified subjects: " + error.message : "Gradly could not verify previously identified subjects. No result was applied.");
@@ -341,7 +352,7 @@ export default function StudentOnlineResultSync({
       return true;
     });
     if (!applicable.length || applicable.some(row => !Number.isFinite(row.credits) || row.credits < 0 || (row.credits === 0 && !row.isNewSubject && normalizeCourseCode(row.courseCode) !== "INMC2001") || (!row.isNewSubject && !row.courseName.trim()))) {
-      setError(reExamMode && reExamTargetCourseCode ? "This re-examination PDF does not contain the selected backlog subject. No grades were changed." : "No valid, matching subjects were found in this result. No grades were changed.");
+      setError(reExamTargetCourseCode ? "This examination PDF does not contain the selected backlog subject. No grades were changed." : "No valid, matching subjects were found in this result. No grades were changed.");
       return;
     }
 
@@ -360,7 +371,7 @@ export default function StudentOnlineResultSync({
     setReviewGrades(Object.fromEntries(applicable.map(row => [normalizeCourseCode(row.courseCode), row.grade || ""])));
     setCreditEdits(Object.fromEntries(applicable.filter(row => row.isNewSubject).map(row => [normalizeCourseCode(row.courseCode), String(row.credits ?? 3)])));
       setCourseNameEdits(Object.fromEntries(applicable.filter(row => row.isNewSubject).map(row => [normalizeCourseCode(row.courseCode), row.courseName || ""])));
-    setPendingReview({rows: applicable, session: sessionTitle, document: document.title, url: document.url, semester: targetSemester, attemptNumber: reExamMode ? 2 : 1});
+    setPendingReview({rows: applicable, session: sessionTitle, document: document.title, url: document.url, semester: targetSemester, attemptNumber: reExamTargetCourseCode ? 2 : reExamMode ? 2 : 1});
     setNotice("Review fetched grades. Any subject without an online grade needs a manual grade from your grade card before saving." + (unmatchedOfficialCodes.length ? " Official PDF courses outside the selected curriculum are included as separate result subjects: " + unmatchedOfficialCodes.join(", ") + "." : ""));
   }
 
@@ -447,10 +458,10 @@ export default function StudentOnlineResultSync({
       <strong>Fetch official results</strong>
       <small>{loadingSessions ? "Loading GECA archive…" : sessions.length ? sessions.length + " examination sessions available" : "Fetch results for Semester {selectedSemester}"}</small>
     </button>
-    {open && <section className="sp-online-result-panel sp-online-result-inline" role="dialog" aria-modal="true" aria-label={reExamMode?"Choose re-examination session":"Choose examination session"} aria-busy={loadingSessions || Boolean(loadingSessionId)}>
+    {open && createPortal(<div className="sp-online-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget){if(reExamTargetCourseCode) onCancelReExam?.();setOpen(false);setExamTypeSelected(false);}}}><section className="sp-online-result-panel sp-online-result-modal" role="dialog" aria-modal="true" aria-label={reExamMode?"Choose re-examination session":"Choose examination session"} aria-busy={loadingSessions || Boolean(loadingSessionId)}>
       <div className="sp-online-result-head">
-        <div className="sp-online-result-heading"><span>GECA · RESULT IMPORT</span><h3>{reExamMode ? "Fetch your re-examination marks" : "Select an examination session"}</h3>{reExamMode&&reExamTargetCourseCode&&<div className="sp-reexam-subject-callout"><b>! Backlog subject selected</b><strong>{subjects.find(subject=>normalizeCourseCode(subject.courseCode)===normalizeCourseCode(reExamTargetCourseCode))?.name||reExamTargetCourseCode}</strong><span>Choose the examination session in which you appeared for this subject. Gradly will update this subject’s grade only.</span></div>}<p>Choose the examination in which you appeared for Semester {selectedSemester}. We’ll scan its linked department result PDFs for enrollment <b>{enrollmentNumber}</b>. Review the official GECA result before applying grades to your student workspace.</p></div>
-        <button type="button" onClick={() => { if (reExamMode) onCancelReExam?.(); setReExamMode(false); setOpen(false); }} aria-label="Close online result archive">×</button>
+        <div className="sp-online-result-heading"><span>GECA · RESULT IMPORT</span><h3>{reExamTargetCourseCode ? "Update your failed subject" : reExamMode ? "Fetch your re-examination marks" : "Select an examination session"}</h3>{reExamTargetCourseCode&&<div className="sp-reexam-subject-callout"><b>! Backlog subject selected</b><strong>{subjects.find(subject=>normalizeCourseCode(subject.courseCode)===normalizeCourseCode(reExamTargetCourseCode))?.name||reExamTargetCourseCode}</strong><span>Choose Regular ESE or RE-ESE below. Gradly will update only this failed subject and leave your other grades untouched.</span></div>}<p>Choose the examination in which you appeared for Semester {selectedSemester}. We’ll scan its linked department result PDFs for enrollment <b>{enrollmentNumber}</b>. Review the official GECA result before applying grades to your student workspace.</p></div>
+        <button type="button" onClick={() => { if (reExamTargetCourseCode) onCancelReExam?.(); setReExamMode(false); setExamTypeSelected(false); setOpen(false); }} aria-label="Close online result archive">×</button>
       </div>
       {Boolean(loadingSessionId) && createPortal(<div className="sp-online-loading-backdrop" role="presentation">
         <div className="sp-online-loading-dialog" role="status" aria-live="polite" aria-label={loadingSessions ? "Loading GECA examination archive" : "Scanning GECA result PDFs"}>
@@ -472,7 +483,7 @@ export default function StudentOnlineResultSync({
           {!showCancelConfirm ? <button type="button" className="sp-online-cancel-fetch" onClick={() => setShowCancelConfirm(true)}>Cancel fetching</button> : <div className="sp-online-cancel-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sp-online-cancel-title"><strong id="sp-online-cancel-title">Stop fetching?</strong><p>The current request will be cancelled. Any results already loaded will remain unchanged.</p><div><button type="button" onClick={() => setShowCancelConfirm(false)}>Continue fetching</button><button type="button" onClick={() => { activeRequest.current?.abort(); activeRequest.current = null; setShowCancelConfirm(false); setLoadingSessions(false); setLoadingSessionId(""); setNotice("Fetching was cancelled. No grades were applied."); }}>Stop fetching</button></div></div>}
         </div>
       </div>, document.body)}
-<div className="sp-online-exam-type-picker" role="group" aria-label="Select an examination type"><span>SELECT AN EXAMINATION TYPE</span><div><button type="button" className={examTypeSelected&&!reExamMode?"active":""} aria-pressed={examTypeSelected&&!reExamMode} onClick={()=>{setReExamMode(false);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");}}>REGULAR EXAM <small>ESE sessions</small></button><button type="button" className={examTypeSelected&&reExamMode?"active":""} aria-pressed={examTypeSelected&&reExamMode} onClick={()=>{setReExamMode(true);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");}}>RE-ESE <small>Backlog / re-examination</small></button></div></div>
+<div className="sp-online-exam-type-picker" role="group" aria-label="Select an examination type"><span>SELECT AN EXAMINATION TYPE</span><div><button type="button" className={examTypeSelected&&!reExamMode?"active":""} aria-pressed={examTypeSelected&&!reExamMode} onClick={()=>{setReExamMode(false);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");void loadSessions();}}>REGULAR EXAM <small>ESE sessions</small></button><button type="button" className={examTypeSelected&&reExamMode?"active":""} aria-pressed={examTypeSelected&&reExamMode} onClick={()=>{setReExamMode(true);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");void loadSessions();}}>RE-ESE <small>Backlog / re-examination</small></button></div></div>
       {loadingSessions && <p className="sp-online-result-muted">Loading the current examination list from GECA…</p>}
       {!loadingSessions && examTypeSelected && sessions.length>0 && visibleSessions.length===0 && <p className="sp-online-result-muted">{reExamMode ? "No re-examination sessions are currently listed in the GECA archive." : "No regular ESE examination sessions are currently listed in the GECA archive."}</p>}
       {error && <p className="sp-online-result-error" role="alert">{error}</p>}{catalogueLoading && <p className="sp-online-result-muted" role="status">Loading your full curriculum catalogue before enabling result review…</p>}{catalogueError && <p className="sp-online-result-error" role="alert">Curriculum catalogue unavailable. Result scanning is paused to prevent existing subjects being incorrectly registered as new: {catalogueError}</p>}
@@ -488,16 +499,16 @@ export default function StudentOnlineResultSync({
         {scan.matches.filter(document => resultDocumentSemester(document) === selectedSemester && document.grades.some(row => row.courseCode.trim())).map(document => {
           const validRows = document.grades.filter(row => row.courseCode.trim() && Boolean(normalizeResultGrade(row.grade)));
           const backlogRows = validRows.filter(row => row.grade.toUpperCase() === "D");
-          const canApply = resultDocumentSemester(document) === selectedSemester && validRows.length > 0;
+          const canApply = resultDocumentSemester(document) === selectedSemester && validRows.length > 0 && !document.conflicts?.length;
           return <article className="sp-online-match" key={document.url}>
-            <div className="sp-online-match-top"><div><b>{document.title}</b><small>{document.scheme || "Scheme not detected"} · Semester {resultDocumentSemester(document)}</small></div><span>{validRows.length} subjects</span></div>
+            <div className="sp-online-match-top"><div><b>{document.title}</b><small>{document.scheme || "Scheme not detected"} · Semester {resultDocumentSemester(document)}</small>{document.sourceDocuments?.length ? <small>Combined from {document.sourceDocuments.length} official PDFs</small> : null}</div><span>{validRows.length} subjects</span></div>
             <div className="sp-online-result-summary">
               <div><strong>{validRows.length}</strong><span>Official subjects</span></div>
               <div><strong>{validRows.length - backlogRows.length}</strong><span>Cleared</span></div>
               <div className={backlogRows.length ? "has-backlog" : ""}><strong>{backlogRows.length}</strong><span>Active backlogs</span></div>
             </div>
             {backlogRows.length > 0 && !reExamMode && <div className="sp-online-backlog-alert"><b>！ {backlogRows.length} active backlog{backlogRows.length===1?"":"s"}</b><span>{backlogRows.map(row=>row.courseName || row.courseCode).slice(0,3).join(" · ")}{backlogRows.length>3?" · +"+(backlogRows.length-3)+" more":""}</span></div>}
-            <div className="sp-online-auto-apply-note">{canApply ? "Result found. Review and confirm grades before saving." : "Semester does not match your selected workspace."}</div>
+            <div className="sp-online-auto-apply-note">{document.conflicts?.length ? "Conflicting official grades were detected. No grades will be saved until verified." : canApply ? "Result found. Review and confirm grades before saving." : "Semester does not match your selected workspace."}</div>
 
             {reExamMode && <p className="sp-online-reexam-mode">Re-examination mode · fetched grades will update the existing backlog attempt without replacing unrelated subjects.</p>}
           </article>;
@@ -517,7 +528,7 @@ export default function StudentOnlineResultSync({
       </div></div>}
 
       <div className="sp-online-result-foot"><span>Source: <a href="https://geca.ac.in/result-master.aspx" target="_blank" rel="noreferrer">GECA Examination Result</a></span><span>Official result · one-step profile update</span></div>
-    </section>}
+    </section></div>,document.body)}
     {appliedResult && createPortal(<div style={{position:"fixed",inset:0,zIndex:100030,background:"rgba(8,15,24,.76)",display:"grid",placeItems:"center",padding:16}} role="dialog" aria-modal="true" aria-label="Official grades saved successfully"><section style={{background:"#fff",color:"#14251c",borderRadius:18,padding:26,width:"min(420px,100%)",textAlign:"center",boxShadow:"0 25px 80px rgba(0,0,0,.35)"}}><div style={{fontSize:36,color:"#14804b"}}>✓</div><h2 style={{margin:"8px 0"}}>Grades applied successfully</h2><p>Your Semester {appliedResult.semester} grades ({appliedResult.count} subjects) have been saved from {appliedResult.session}.</p><button type="button" onClick={()=>setAppliedResult(null)} style={{display:"block",width:"100%",marginTop:14,padding:12,border:0,borderRadius:10,background:"#15271d",color:"#fff",fontWeight:800}}>Done</button></section></div>,document.body)}
 
     

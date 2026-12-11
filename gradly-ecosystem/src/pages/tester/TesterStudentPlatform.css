@@ -1996,3 +1996,283 @@
 .sp-status-tester>b{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.14);font-size:13px}
 .sp-status-tester>span{font-size:9px!important;font-weight:950!important;letter-spacing:.1em!important;color:#fff!important}
 .sp-status-tester>small{padding:3px 6px;border:1px solid rgba(168,255,223,.38);border-radius:5px;background:rgba(96,227,186,.13);color:#9cf5d7;font-size:7px;font-weight:950;letter-spacing:.12em}
+
+
+/* Gradly responsiveness pass: preserve the visual system while avoiding expensive
+   full-card 3D transforms, repeated blur layers and broad transition:all paints. */
+.sp-topbar,.sp-guest-mode .sp-topbar,.sp-backdrop,.sp-guest-mode .sp-backdrop{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.sp-card,.sp-metrics article,.sp-feature,.sp-guest-mode .sp-guest-tool{
+  transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease,background-color .14s ease!important;
+}
+.sp-card:hover,.sp-metrics article:hover{
+  transform:none!important;
+  box-shadow:0 12px 30px rgba(37,57,91,.08),inset 0 1px 0 #fff!important;
+}
+.sp-feature:hover,.sp-guest-mode .sp-guest-tool:hover{
+  transform:translateY(-2px)!important;
+}
+.sp-primary,.sp-secondary,.sp-add,.sp-grade-options button,.sp-nav-group button,
+.sp-entry-mode,.sp-online-session,.sp-backlog-fetch,.sp-remove,.sp-clear-subject-grade{
+  transition:background-color .12s ease,border-color .12s ease,color .12s ease,
+    box-shadow .12s ease,transform .12s ease!important;
+}
+.sp-primary:hover{transform:translateY(-1px)!important}
+.sp-nav-group button:hover{transform:none!important}
+.sp-orbit-core{animation:none!important}
+.sp-backlog-reupdate{
+  min-width:86px;
+  padding:7px 10px!important;
+  border-radius:9px!important;
+  font-size:11px!important;
+  font-weight:800!important;
+  letter-spacing:0!important;
+  white-space:nowrap;
+  background:linear-gradient(110deg,#fff0e9,#ffe2d6)!important;
+  border:1px solid #f0b49e!important;
+  color:#a33f25!important;
+}
+.sp-clear-subject-grade{
+  min-width:42px!important;
+  width:auto!important;
+  padding:0 7px!important;
+  font-size:10px!important;
+  font-weight:700!important;
+}
+@media(hover:hover){
+  .sp-grade-options button:hover{transform:translateY(-1px)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+
+/* Keep subject controls in a dedicated action cell so OE/HS removal and
+   backlog re-update never overflow the subject grid. */
+.sp-curriculum-head,.sp-curriculum-row{
+  grid-template-columns:minmax(190px,1.5fr) minmax(105px,.72fr) minmax(110px,.78fr) 68px minmax(190px,1.35fr) minmax(100px,auto)!important;
+}
+.sp-subject-row-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px;
+  min-width:0;
+  white-space:nowrap;
+}
+.sp-backlog-reupdate{
+  width:auto!important;
+  min-width:88px!important;
+  height:32px!important;
+  padding:5px 8px!important;
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+}
+.sp-clear-subject-grade{
+  width:auto!important;
+  min-width:42px;
+  height:30px;
+  padding:0 7px!important;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.sp-subject-row-actions .sp-remove{
+  width:28px;
+  height:30px;
+  flex:0 0 28px;
+  border-radius:8px;
+  display:grid;
+  place-items:center;
+  background:#fff4f1;
+  color:#a94b3e;
+  border:1px solid #f0d4ce;
+}
+@media(max-width:760px){
+  .sp-subject-row-actions{gap:4px}
+  .sp-backlog-reupdate{min-width:82px!important;font-size:10px!important}
+}
+
+
+/* Final subject-grid correction: mandatory courses have no clear/remove action.
+   Reserve a real action column so the D-grade RE-ESE control never overlaps grades. */
+.sp-curriculum-head,.sp-curriculum-row{
+  min-width:1080px!important;
+  grid-template-columns:minmax(190px,1.3fr) minmax(110px,.72fr) minmax(110px,.72fr) 68px minmax(250px,1.55fr) minmax(122px,auto)!important;
+  gap:10px!important;
+}
+.sp-curriculum-row .sp-grade-options{
+  width:100%;
+  min-width:250px!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+}
+.sp-subject-row-actions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:7px!important;
+  width:100%;
+  min-width:0!important;
+  overflow:visible!important;
+}
+.sp-subject-row-actions .sp-backlog-reupdate{
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:106px!important;
+  max-width:none!important;
+  white-space:nowrap!important;
+}
+.sp-subject-row-actions .sp-remove{
+  flex:0 0 30px!important;
+  width:30px!important;
+  min-width:30px!important;
+}
+.sp-subject-row-actions:empty{min-height:1px}
+.sp-clear-subject-grade{display:none!important}
+
+/* Keep the same visual design, but remove motion and paint work that can make
+   the whole workspace feel delayed on lower-powered laptops. */
+.sp-shell,.sp-shell *,.sp-shell *::before,.sp-shell *::after{
+  animation:none!important;
+  scroll-behavior:auto!important;
+}
+.sp-shell *{
+  transition:none!important;
+  scroll-snap-type:none!important;
+}
+.sp-shell .sp-topbar{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.sp-shell .sp-card,.sp-shell .sp-metrics article,.sp-shell .sp-feature{
+  will-change:auto!important;
+}
+
+
+/* Responsive SGPA subject grid — final action-column and overflow fix.
+   Keep grade controls readable and give elective/backlog actions real space. */
+.sp-curriculum-table{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+}
+.sp-curriculum-head,.sp-curriculum-row{
+  width:100%!important;
+  min-width:790px!important;
+  box-sizing:border-box!important;
+  grid-template-columns:minmax(150px,1.25fr) minmax(88px,.72fr) minmax(90px,.76fr) 56px minmax(240px,1.55fr) minmax(38px,auto)!important;
+  gap:8px!important;
+}
+.sp-curriculum-row .sp-grade-options{
+  width:100%!important;
+  min-width:240px!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:6px!important;
+}
+.sp-curriculum-row .sp-grade-options button{
+  min-width:0!important;
+  width:100%!important;
+  min-height:48px!important;
+  padding:6px 3px!important;
+}
+.sp-subject-row-actions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:5px!important;
+  min-width:38px!important;
+  width:100%!important;
+  overflow:visible!important;
+}
+.sp-subject-row-actions .sp-remove{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  min-width:30px!important;
+  height:30px!important;
+  box-sizing:border-box!important;
+}
+.sp-subject-row-actions .sp-backlog-reupdate{
+  flex:0 0 auto!important;
+  min-width:88px!important;
+  max-width:none!important;
+  white-space:nowrap!important;
+}
+@media(max-width:1100px) and (min-width:761px){
+  .sp-curriculum-head,.sp-curriculum-row{
+    min-width:790px!important;
+    grid-template-columns:minmax(130px,1.2fr) minmax(78px,.7fr) minmax(82px,.72fr) 50px minmax(240px,1.5fr) minmax(38px,auto)!important;
+    gap:6px!important;
+  }
+}
+
+
+/* Clear, premium backlog re-check action for D-grade subjects. */
+.sp-subject-row-actions .sp-backlog-reupdate{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+ min-width:112px!important;min-height:34px!important;padding:7px 11px!important;
+ border:1px solid #b94350!important;border-radius:10px!important;
+ background:linear-gradient(135deg,#fff5f5,#ffe8ea)!important;color:#a52d3a!important;
+ font-size:10px!important;font-weight:900!important;letter-spacing:.01em!important;
+ box-shadow:0 2px 7px rgba(166,45,58,.09)!important;white-space:nowrap!important;
+}
+.sp-subject-row-actions .sp-backlog-reupdate:hover,.sp-subject-row-actions .sp-backlog-reupdate:focus-visible{
+ border-color:#a52d3a!important;background:linear-gradient(135deg,#b93443,#922637)!important;color:#fff!important;
+ box-shadow:0 4px 12px rgba(166,45,58,.2)!important;outline-offset:2px;
+}
+.sp-subject-row-actions .sp-backlog-reupdate:before{content:"↻";font-size:14px;line-height:1}
+
+/* Keep the redesigned action pill from inheriting the old circular icon dimensions. */
+.sp-subject-row-actions .sp-backlog-reupdate{width:auto!important;height:auto!important;flex:0 0 auto!important;}
+
+/* Fast, high-contrast D-grade result action. */
+.sp-subject-row-actions .sp-backlog-reupdate{
+  color:#fff!important;
+  background:linear-gradient(135deg,#c2410c 0%,#ea580c 52%,#f59e0b 100%)!important;
+  border:1px solid rgba(255,255,255,.42)!important;
+  border-radius:11px!important;
+  box-shadow:0 5px 14px rgba(194,65,12,.24)!important;
+  font-weight:900!important;
+}
+.sp-subject-row-actions .sp-backlog-reupdate:hover,
+.sp-subject-row-actions .sp-backlog-reupdate:focus-visible{
+  color:#fff!important;
+  background:linear-gradient(135deg,#9a3412 0%,#c2410c 58%,#d97706 100%)!important;
+  box-shadow:0 6px 16px rgba(194,65,12,.3)!important;
+}
+.sp-subject-row-actions .sp-backlog-reupdate:before{color:#fff!important}
+
+
+/* Keep frequent grade clicks cheap on lower-powered devices. */
+.sp-curriculum-row{
+  contain:layout style;
+  isolation:isolate;
+}
+.sp-curriculum-row .sp-grade-options,
+.sp-curriculum-row .sp-grade-options button{
+  animation:none!important;
+  transition:none!important;
+  filter:none!important;
+  backdrop-filter:none!important;
+}
+.sp-curriculum-row .sp-grade-options button{
+  transform:none!important;
+  will-change:auto!important;
+}
+.sp-curriculum-row .sp-subject-row-actions button{
+  transition:none!important;
+  animation:none!important;
+  filter:none!important;
+}
+.sp-online-result-modal,.sp-online-result-modal *{
+  scroll-behavior:auto!important;
+}

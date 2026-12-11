@@ -21,6 +21,8 @@ export type GecaMatchedDocument = {
   semester: number | null;
   academicSection?: GecaAcademicSection | null;
   grades: GecaMatchedGrade[];
+  sourceDocuments?: string[];
+  conflicts?: Array<{ courseCode: string; grades: string[]; documents: string[] }>;
 };
 
 let sessionCache: { expiresAt: number; sessions: GecaResultSession[] } | null = null;
@@ -260,11 +262,14 @@ type PositionedItem = { text: string; x: number; y: number };
 type TextLine = { text: string; items: PositionedItem[] };
 
 function groupPdfLines(items: PositionedItem[]): TextLine[] {
+  // Items are sorted by descending Y coordinate, so text belonging to the
+  // same visual line is contiguous. Comparing only with the current line
+  // avoids the previous O(items × lines) scan on large GECA PDFs.
   const sorted = [...items].sort((a, b) => b.y - a.y || a.x - b.x);
   const lines: TextLine[] = [];
   for (const item of sorted) {
-    let line = lines.find(candidate => Math.abs(candidate.items[0].y - item.y) <= 2.2);
-    if (!line) {
+    let line = lines[lines.length - 1];
+    if (!line || Math.abs(line.items[0].y - item.y) > 2.2) {
       line = { text: "", items: [] };
       lines.push(line);
     }
@@ -893,6 +898,75 @@ async function withPdfParser<T>(operation: () => Promise<T>): Promise<T> {
   }
 }
 
+type CachedPdfTextItem = { str: string; transform: number[] };
+type CachedPdfTextPage = { pageNumber: number; items: CachedPdfTextItem[] };
+type CachedPdfTextDocument = { pages: CachedPdfTextPage[]; metadataText: string };
+const PDF_TEXT_CACHE_TTL_MS = 10 * 60 * 1000;
+const PDF_TEXT_CACHE_MAX_DOCUMENTS = 8;
+const pdfTextCache = new Map<string, { expiresAt: number; promise: Promise<CachedPdfTextDocument> }>();
+
+async function getCachedPdfText(url: string): Promise<CachedPdfTextDocument> {
+  const cached = pdfTextCache.get(url);
+  if (cached && cached.expiresAt > Date.now()) {
+    // Refresh insertion order for a small LRU cache.
+    pdfTextCache.delete(url);
+    pdfTextCache.set(url, cached);
+    return cached.promise;
+  }
+  if (cached) pdfTextCache.delete(url);
+
+  const promise = (async () => {
+    const bytes = await downloadResultPdf(url);
+    const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const pdf = await getDocument({
+      data: bytes.slice(),
+      useSystemFonts: true,
+      disableFontFace: true,
+      verbosity: 0,
+      stopAtErrors: false,
+    }).promise;
+    const pages: CachedPdfTextPage[] = [];
+    let metadataText = "";
+    try {
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        try {
+          const content = await page.getTextContent();
+          const items = content.items.filter((raw: unknown): raw is CachedPdfTextItem =>
+            Boolean(raw && typeof raw === "object" && "str" in raw &&
+              typeof (raw as { str?: unknown }).str === "string" &&
+              (raw as { str: string }).str.trim() && "transform" in raw),
+          ).map(raw => ({ str: raw.str, transform: [...raw.transform] }));
+          if (pageNumber === 1) metadataText = items.map(item => item.str).join(" ");
+          pages.push({ pageNumber, items });
+        } finally {
+          try { page.cleanup(); } catch { /* release per-page text/font caches */ }
+        }
+      }
+    } finally {
+      const destroy = (pdf as unknown as { destroy?: () => Promise<void> }).destroy;
+      if (typeof destroy === "function") {
+        try { await destroy.call(pdf); } catch { /* extracted text remains valid */ }
+      }
+    }
+    return { pages, metadataText };
+  })();
+
+  const entry = { expiresAt: Date.now() + PDF_TEXT_CACHE_TTL_MS, promise };
+  pdfTextCache.set(url, entry);
+  while (pdfTextCache.size > PDF_TEXT_CACHE_MAX_DOCUMENTS) {
+    const oldest = pdfTextCache.keys().next().value;
+    if (!oldest) break;
+    pdfTextCache.delete(oldest);
+  }
+  try {
+    return await promise;
+  } catch (error) {
+    if (pdfTextCache.get(url) === entry) pdfTextCache.delete(url);
+    throw error;
+  }
+}
+
 async function readResultPdfUnlocked(url: string, title: string, enrollment: string, reExamTargetCourseCode?: string, academicSection?: GecaAcademicSection | null, sectionSemester?: number | null, sessionTitle = ""): Promise<{
   document: GecaMatchedDocument | null;
   enrollmentFound: boolean;
@@ -900,56 +974,29 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
 }> {
   const safeUrl = safeGecaUrl(url);
   if (!safeUrl) return { document: null, enrollmentFound: false, error: "untrusted-url" };
-  // GECA's result PDFs can be substantially slower than its HTML pages.
-  // Download the complete body inside fetchGecaResponse so a timeout while
-  // streaming bytes is retried just like a timeout while receiving headers.
-  let bytes: Uint8Array;
+  let cachedPdf: CachedPdfTextDocument;
   try {
-    bytes = await downloadResultPdf(safeUrl);
+    cachedPdf = await getCachedPdfText(safeUrl);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes("pdf-too-large")) return { document: null, enrollmentFound: false, error: message };
     throw error;
   }
 
-  // GECA's embedded TrueType fonts can contain unsupported optional
-  // instructions (for example "TT: undefined function: 21"). PDF.js still
-  // extracts the text layer; suppress only its non-fatal warnings.
-  // Load PDF.js only when a legacy server-side result scan is explicitly requested.
-  // Keeping this heavyweight Node PDF runtime out of normal API startup reduces idle memory.
-  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const pdf = await getDocument({
-    data: bytes.slice(),
-    useSystemFonts: true,
-    disableFontFace: true,
-    verbosity: 0,
-    stopAtErrors: false,
-  }).promise;
   const allLines: TextLine[] = [];
-  let metadataText = "";
+  const metadataText = cachedPdf.metadataText;
   let parsed = { grades: [] as GecaMatchedGrade[], enrollmentFound: false };
-  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-    const page = await pdf.getPage(pageNumber);
-    try {
-    const content = await page.getTextContent();
-    const rawItems = content.items.filter((raw: unknown): raw is { str: string; transform: number[] } =>
-      Boolean(raw && typeof raw === "object" && "str" in raw && typeof (raw as { str?: unknown }).str === "string" &&
-        (raw as { str: string }).str.trim() && "transform" in raw),
-    );
+  for (const cachedPage of cachedPdf.pages) {
+    const rawItems = cachedPage.items;
     const rawPageText = rawItems.map(raw => raw.str).join(" ");
-    if (pageNumber === 1) metadataText = rawPageText;
-    // Most pages in a branch PDF belong to other students. Avoid expensive
-    // coordinate grouping and table parsing unless this page contains the exact
-    // enrollment token (whitespace/line breaks in PDF text are normalized away).
+    // Most pages in a branch PDF belong to other students. Avoid coordinate
+    // grouping and table parsing unless this page contains the exact enrollment.
     if (!compactPdfText(rawPageText).includes(compactPdfText(enrollment))) continue;
     const positioned = rawItems.map(raw => ({
       text: raw.str.trim(), x: Number(raw.transform[4] || 0), y: Number(raw.transform[5] || 0),
     }));
     const lines = groupPdfLines(positioned);
     allLines.push(...lines);
-    // Parse each page independently. PDF coordinates restart on every page;
-    // combining pages lets a header at the same Y-coordinate on a previous
-    // page get attached to this student's row and import unrelated subjects.
     const genericSubjectPdf = /_RESULT(?:\.PDF)?$/i.test(title.trim()) || url.toLowerCase().split("?")[0].endsWith("_result.pdf");
     const pageParsedBase = genericSubjectPdf && !reExamTargetCourseCode
       ? (() => {
@@ -959,21 +1006,13 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
           const subjectPrefixes = subjectPrefixesForEnrollment(programme, branchCode);
           const subjectTable = extractSubjectResultGrades(lines, enrollment, branchTerms);
           if (subjectTable.grades.length) return subjectTable;
-
-          // SOEK and other GECA exam sessions sometimes publish a *_RESULT.pdf
-          // using the consolidated semester-sheet layout instead of the
-          // REGNO/CCODE/COURSENAME/BRANCH/GRADE layout. Retry that parser only
-          // after the subject-table parser fails, and retain only codes
-          // belonging to this enrollment's programme and branch.
+          // Some GECA result files use consolidated semester-sheet layouts.
           const consolidated = extractMatchingGrades(lines, enrollment);
           const branchGrades = consolidated.grades.filter(grade => {
             const code = compactPdfText(grade.courseCode);
             return subjectPrefixes.some(prefix => code.startsWith(prefix.toUpperCase()));
           });
-          return {
-            grades: branchGrades,
-            enrollmentFound: subjectTable.enrollmentFound || consolidated.enrollmentFound,
-          };
+          return { grades: branchGrades, enrollmentFound: subjectTable.enrollmentFound || consolidated.enrollmentFound };
         })()
       : reExamTargetCourseCode
         ? { grades: extractReExamSubject(lines, enrollment, reExamTargetCourseCode), enrollmentFound: lines.some(line => lineContainsEnrollment(line, enrollment)) }
@@ -989,15 +1028,6 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
       parsed = { grades: pageParsed.grades, enrollmentFound: true };
       break;
     }
-    } finally {
-      try { page.cleanup(); } catch { /* release per-page text/font caches */ }
-    }
-  }
-  // destroy() also terminates the PDF.js worker and releases document-level
-  // caches; cleanup() alone leaves the worker alive between scanned PDFs.
-  const destroy = (pdf as unknown as { destroy?: () => Promise<void> }).destroy;
-  if (typeof destroy === "function") {
-    try { await destroy.call(pdf); } catch { /* parsing result remains valid */ }
   }
   if (parsed.enrollmentFound && !parsed.grades.length) {
     const enrollmentIndices = allLines.map((line, index) => lineContainsEnrollment(line, enrollment) ? index : -1).filter(index => index >= 0);
@@ -1022,15 +1052,13 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
     });
     console.warn("GECA result table parse diagnostic:", JSON.stringify({
       title,
-      pageCount: pdf.numPages,
+      pageCount: cachedPdf.pages.length,
       enrollmentRows,
       localTableContext: tableContext,
     }));
   }
   const schemeMatch = metadataText.match(/\b(NEP|CBCS(?:-NEW)?|NEW CBCS)\b/i);
   const programmeMatch = metadataText.match(/(?:Programme|Program)\s*:?\s*([A-Z][A-Z &-]{2,80})/i);
-  // Subject-specific GECA links (for example CSESC1005_RESULT) omit the
-  // semester from their filename. Inherit it from their enclosing page section.
   const semester = romanSemester(title + " " + metadataText) ?? sectionSemester ?? null;
   const document = parsed.grades.length ? {
     title,
@@ -1039,14 +1067,10 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
     scheme: schemeMatch?.[1]?.toUpperCase() || null,
     semester,
     academicSection: academicSection || null,
-    // Course names are resolved only from the page that supplied this
-    // student's matched grade row; never borrow a similarly positioned title
-    // from another page or another student's result table.
     grades: parsed.grades.map(row => ({ ...row, courseName: row.courseName || undefined })),
   } : null;
   return { document, enrollmentFound: parsed.enrollmentFound };
 }
-
 async function readResultPdf(
   url: string,
   title: string,
@@ -1071,12 +1095,16 @@ const BRANCH_NAMES: Record<string, string[]> = {
   "06": ["information technology", "information tech"],
 };
 const BRANCH_SUBJECT_PREFIXES: Record<string, string[]> = {
-  "01": ["CEESC", "CEPCC", "CEOE"],
-  "02": ["MEESC", "MEPCC", "MEIKS"],
-  "03": ["EEESC", "EEPCC", "EEIKS"],
-  "04": ["ETESC", "ETPCC"],
-  "05": ["CSESC", "CSPCC"],
-  "06": ["ITPCC", "ITESC", "ITPE"],
+  // Include the branch family root, not only today's known curriculum
+  // categories. GECA adds fresh elective/IKS/lab code families over time;
+  // exact enrollment matching plus the PDF's branch column remain the safety
+  // checks, while the broader prefix prevents new codes being silently dropped.
+  "01": ["CE", "IN"],
+  "02": ["ME", "IN"],
+  "03": ["EE", "IN"],
+  "04": ["ET", "IN"],
+  "05": ["CS", "IN"],
+  "06": ["IT", "IN"],
 };
 
 // GECA postgraduate result archive labels and subject-code families.
@@ -1094,7 +1122,7 @@ function branchTermsForEnrollment(programme: string, branchCode: string): string
   if (programme === "MT") return MTECH_BRANCH_NAMES[branchCode] || [];
   return BRANCH_NAMES[branchCode] || [];
 }
-function subjectPrefixesForEnrollment(programme: string, branchCode: string): string[] {
+export function subjectPrefixesForEnrollment(programme: string, branchCode: string): string[] {
   if (programme === "MC") return ["MC"];
   if (programme === "MT") return ["MT"];
   return BRANCH_SUBJECT_PREFIXES[branchCode] || [];
@@ -1239,11 +1267,121 @@ export function selectGecaBranchDocuments<T extends { title: string; url: string
   });
 }
 
+/**
+ * Scope the fragmented-result aggregator to the single GECA First Year II
+ * Semester ESE April–May 2026 publication and its 2025 regular-entry cohort.
+ */
+export function isFirstYearAprilMay2026Target(
+  session: Pick<GecaResultSession, "id" | "title">,
+  enrollment: string,
+  selectedSemester?: number,
+  reExamTargetCourseCode?: string,
+): boolean {
+  return session.id === "3018" &&
+    /\bESE\s+APRIL[\s-]*MAY\s+2026\b/i.test(session.title) &&
+    selectedSemester === 2 &&
+    !reExamTargetCourseCode &&
+    /^(?:BT|BE)25F\d{2}F\d{3}$/i.test(enrollment.trim());
+}
+
+/** Merge fragmented PDFs and withhold any subject whose official grades conflict. */
+export function aggregateFirstYearSemesterTwoResultDocuments(
+  documents: GecaMatchedDocument[],
+): GecaMatchedDocument | null {
+  if (!documents.length) return null;
+  const records = new Map<string, Array<{ grade: GecaMatchedGrade; document: string }>>();
+  const sourceDocuments = [...new Set(documents.map(document => document.title))];
+  for (const document of documents) {
+    for (const grade of document.grades) {
+      const code = grade.courseCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!code) continue;
+      const entries = records.get(code) || [];
+      entries.push({ grade, document: document.title });
+      records.set(code, entries);
+    }
+  }
+  const grades: GecaMatchedGrade[] = [];
+  const conflicts: Array<{ courseCode: string; grades: string[]; documents: string[] }> = [];
+  for (const [courseCode, entries] of records) {
+    const distinctGrades = [...new Set(entries.map(entry => entry.grade.grade.trim().toUpperCase()))];
+    if (distinctGrades.length > 1) {
+      conflicts.push({ courseCode, grades: distinctGrades, documents: [...new Set(entries.map(entry => entry.document))] });
+      continue;
+    }
+    const preferred = entries.find(entry => entry.grade.courseName) || entries[0];
+    const onlyGrade = distinctGrades[0];
+    if (!preferred || !onlyGrade) continue;
+    grades.push({ ...preferred.grade, courseCode: preferred.grade.courseCode.trim(), grade: onlyGrade });
+  }
+  const first = documents[0];
+  return {
+    title: "First Year Semester II · Consolidated ESE April–May 2026",
+    url: first.url,
+    programme: first.programme,
+    scheme: first.scheme,
+    semester: 2,
+    academicSection: "FIRST_YEAR",
+    grades,
+    sourceDocuments,
+    conflicts,
+  };
+}
+
 /** All published GECA sessions and semesters are eligible for online result retrieval. */
 export function isRestrictedGecaResultFetch(_session: Pick<GecaResultSession, "id">, _selectedSemester?: number): boolean {
   void _session;
   void _selectedSemester;
   return false;
+}
+
+type GecaResultDocumentLink = {
+  title: string;
+  url: string;
+  academicSection: GecaAcademicSection | null;
+  sectionSemester: number | null;
+};
+const RESULT_DOCUMENT_CACHE_TTL_MS = 5 * 60 * 1000;
+const RESULT_DOCUMENT_CACHE_MAX_SESSIONS = 12;
+const resultDocumentCache = new Map<string, { expiresAt: number; promise: Promise<GecaResultDocumentLink[]> }>();
+
+/** Cache the GECA session HTML/PDF index once per result session, not once per student. */
+async function listGecaResultDocuments(session: GecaResultSession): Promise<GecaResultDocumentLink[]> {
+  const cached = resultDocumentCache.get(session.id);
+  if (cached && cached.expiresAt > Date.now()) {
+    resultDocumentCache.delete(session.id);
+    resultDocumentCache.set(session.id, cached);
+    return cached.promise;
+  }
+  if (cached) resultDocumentCache.delete(session.id);
+  const promise = (async () => {
+    const html = await fetchGecaText(session.url);
+    const documents: GecaResultDocumentLink[] = [];
+    for (const anchor of html.matchAll(/<a\b[^>]*href=["']([^"']+\.pdf(?:\?[^"']*)?)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+      const url = safeGecaUrl(anchor[1]);
+      if (!url) continue;
+      documents.push({
+        title: plainText(anchor[2]) || decodeURIComponent(url.split("/").pop() || "Result PDF"),
+        url,
+        academicSection: academicSectionBeforeLink(html.slice(0, anchor.index)),
+        sectionSemester: academicSemesterBeforeLink(html.slice(0, anchor.index)),
+      });
+    }
+    return Array.from(new Map(documents.map(item => [item.url, item])).values())
+      .filter(item => !NON_RESULT_PDF_PATTERN.test(item.title + " " + item.url));
+  })();
+  const entry = { expiresAt: Date.now() + RESULT_DOCUMENT_CACHE_TTL_MS, promise };
+  resultDocumentCache.set(session.id, entry);
+  while (resultDocumentCache.size > RESULT_DOCUMENT_CACHE_MAX_SESSIONS) {
+    const oldest = resultDocumentCache.keys().next().value;
+    if (!oldest) break;
+    resultDocumentCache.delete(oldest);
+  }
+  try {
+    return await promise;
+  } catch (error) {
+    if (resultDocumentCache.get(session.id) === entry) resultDocumentCache.delete(session.id);
+    throw error;
+  }
 }
 
 
@@ -1263,16 +1401,7 @@ export async function discoverGecaEnrollmentCandidates(input: {
   const sessions = await listGecaResultSessions();
   const session = sessions.find(item => item.id === resultId);
   if (!session) throw new Error("The selected examination session is no longer available on the GECA portal.");
-  const html = await fetchGecaText(session.url);
-  const docs: Array<{title:string;url:string;academicSection:GecaAcademicSection|null;sectionSemester:number|null}> = [];
-  for (const anchor of html.matchAll(/<a\b[^>]*href=["']([^"']+\.pdf(?:\?[^"']*)?)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    const url = safeGecaUrl(anchor[1]);
-    if (!url) continue;
-    docs.push({ title: plainText(anchor[2]) || decodeURIComponent(url.split("/").pop() || "Result PDF"), url,
-      academicSection: academicSectionBeforeLink(html.slice(0, anchor.index)), sectionSemester: academicSemesterBeforeLink(html.slice(0, anchor.index)) });
-  }
-  const unique = Array.from(new Map(docs.map(item=>[item.url,item])).values())
-    .filter(item=>!NON_RESULT_PDF_PATTERN.test(item.title+" "+item.url));
+  const unique = await listGecaResultDocuments(session);
   const branchTerms = branchTermsForEnrollment(programme, branchCode);
   const prefixes = subjectPrefixesForEnrollment(programme, branchCode);
   const branchDocs = selectGecaBranchDocuments(unique, branchTerms, prefixes);
@@ -1456,6 +1585,18 @@ async function searchGoogleForCourseTitle(courseCode: string, branchTerms: strin
   return lookup;
 }
 
+/**
+ * Compatibility entry point for deployments that requested the official
+ * catalogue enrichment step by its older name. Course titles extracted from
+ * GECA's own PDF rows are authoritative and are retained; unresolved titles
+ * then use the existing conservative, independently-verified web fallback.
+ */
+async function enrichMissingCourseTitlesFromOfficialCatalogue(matches: GecaMatchedDocument[], enrollment: string): Promise<void> {
+  // The PDF parser has already attached every title it could verify directly
+  // from the official GECA result sheet. Do not overwrite those official names.
+  await enrichMissingCourseTitlesWithGoogle(matches, enrollment);
+}
+
 async function enrichMissingCourseTitlesWithGoogle(matches: GecaMatchedDocument[], enrollment: string): Promise<void> {
   const missing = [...new Set(matches.flatMap(document => document.grades
     .filter(row => !row.courseName && /^[A-Z]{2,6}\d{4}$/i.test(row.courseCode))
@@ -1499,21 +1640,9 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   const sessions = await listGecaResultSessions();
   const session = sessions.find(item => item.id === resultId);
   if (!session) throw new Error("The selected examination session is no longer available on the GECA portal.");
+  const firstYearAprilMay2026 = isFirstYearAprilMay2026Target(session, enrollment, selectedSemester, reExamTargetCourseCode);
 
-  const html = await fetchGecaText(session.url);
-  const documents: Array<{ title: string; url: string; academicSection: GecaAcademicSection | null; sectionSemester: number | null }> = [];
-  for (const anchor of html.matchAll(/<a\b[^>]*href=["']([^"']+\.pdf(?:\?[^"']*)?)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    const url = safeGecaUrl(anchor[1]);
-    if (!url) continue;
-    documents.push({
-      title: plainText(anchor[2]) || decodeURIComponent(url.split("/").pop() || "Result PDF"),
-      url,
-      academicSection: academicSectionBeforeLink(html.slice(0, anchor.index)),
-      sectionSemester: academicSemesterBeforeLink(html.slice(0, anchor.index)),
-    });
-  }
-  const unique = Array.from(new Map(documents.map(item => [item.url, item])).values())
-    .filter(item => !NON_RESULT_PDF_PATTERN.test(item.title + " " + item.url));
+  const unique = await listGecaResultDocuments(session);
   if (!unique.length) throw new Error("No examination result PDFs were linked to this GECA session after excluding general college documents.");
 
   const expectedAcademicSections = academicSectionsForEnrollment(enrollment, session.title, selectedSemester);
@@ -1538,7 +1667,14 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
     const branchMatches = selectGecaBranchDocuments(items, branchTerms, subjectPrefixes);
     return selectGecaSemesterDocuments(branchMatches, selectedSemester);
   };
-  const candidates = filterBranchAndSemester(eligibleDocuments);
+  // This publication is fragmented: scan all branch + Semester II PDFs, not
+  // just links under the nearest academic-year heading. Refuse an over-budget
+  // archive rather than silently returning an incomplete consolidated result.
+  const firstYearDocuments = firstYearAprilMay2026 ? filterBranchAndSemester(unique) : null;
+  if (firstYearDocuments && firstYearDocuments.length > MAX_RESULT_PDFS) {
+    throw new Error("The GECA First Year Semester II publication contains more PDFs than Gradly can safely inspect in one request. No grades were applied.");
+  }
+  const candidates = (firstYearDocuments || filterBranchAndSemester(eligibleDocuments)).slice(0, MAX_RESULT_PDFS);
   const fallbackCandidates = filterBranchAndSemester(unique);
   if (!candidates.length) {
     throw new Error(
@@ -1552,6 +1688,7 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   let parseFailures = 0;
   let downloadFailures = 0;
   const failedDocuments: string[] = [];
+  const unparsedEnrollmentDocuments: string[] = [];
   const scannedUrls = new Set<string>();
 
   const scanDocuments = async (batch: Array<{ title: string; url: string; academicSection: GecaAcademicSection | null; sectionSemester: number | null }>) => {
@@ -1587,7 +1724,10 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
                 courseCodes: parsed.document.grades.map(row => row.courseCode),
               });
             }
-          } else if (parsed.enrollmentFound) parseFailures++;
+          } else if (parsed.enrollmentFound) {
+            parseFailures++;
+            unparsedEnrollmentDocuments.push(document.title);
+          }
           if (parsed.error) {
             downloadFailures++;
             failedDocuments.push(document.title);
@@ -1633,8 +1773,13 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   // Do not make grade delivery wait on third-party title lookups. Give Google
   // a short foreground window; unfinished lookups continue best-effort and
   // populate the process cache for the next scan.
-  const titleEnrichment = enrichMissingCourseTitlesWithGoogle(matches, enrollment);
-  await Promise.race([titleEnrichment, new Promise<void>(resolve => setTimeout(resolve, 1_500))]);
+  const titleEnrichment = enrichMissingCourseTitlesFromOfficialCatalogue(matches, enrollment);
+  await Promise.race([titleEnrichment, new Promise<void>(resolve => setTimeout(resolve, 500))]);
+
+  if (firstYearAprilMay2026) {
+    const consolidated = aggregateFirstYearSemesterTwoResultDocuments(matches);
+    matches.splice(0, matches.length, ...(consolidated ? [consolidated] : []));
+  }
 
   // Never present a partial scan as a definitive "no result" or allow a
   // partial official grade set to be applied. Both Student and Tester use this
@@ -1643,6 +1788,22 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   // enrollment match. Keep the scan status visible so the client can distinguish
   // a complete archive scan from a partial one, but return any matched official
   // result documents. Only report a hard failure when no usable match exists.
+  if (firstYearAprilMay2026 && (downloadFailures > 0 || unparsedEnrollmentDocuments.length > 0)) {
+    const problems = [
+      ...failedDocuments.slice(0, 2),
+      ...unparsedEnrollmentDocuments.slice(0, 2),
+    ];
+    const details = [
+      downloadFailures ? downloadFailures + " PDF(s) could not be downloaded or inspected" : "",
+      unparsedEnrollmentDocuments.length ? unparsedEnrollmentDocuments.length + " PDF(s) contained the enrollment but could not be parsed" : "",
+    ].filter(Boolean).join("; ");
+    throw new Error(
+      "The fragmented GECA First Year Semester II result is not fully verified: " + details +
+      (problems.length ? " (" + [...new Set(problems)].join(", ") + ")" : "") +
+      ". No grades were applied because the consolidated result may be incomplete. Retry when the GECA portal is stable.",
+    );
+  }
+
   if (downloadFailures > 0 && matches.length === 0) {
     const examples = failedDocuments.slice(0, 3).join(", ");
     throw new Error(

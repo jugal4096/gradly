@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   academicSectionsForEnrollment,
+  aggregateFirstYearSemesterTwoResultDocuments,
+  isFirstYearAprilMay2026Target,
   selectGecaAcademicDocuments,
   selectGecaBranchDocuments,
   selectGecaSemesterDocuments,
   inferGecaSemesterFromCourseCodes,
+  subjectPrefixesForEnrollment,
   extractSubjectResultGrades,
   extractMatchingGrades,
   extractESE2024VerticalGrades,
@@ -15,6 +18,38 @@ import {
   type GecaAcademicSection,
 } from "./tester-result-sync.service";
 
+
+test("fragmented aggregation is restricted to GECA First Year Semester II ESE April-May 2026", () => {
+  const session = { id: "3018", title: "ESE APRIL-MAY 2026" };
+  assert.equal(isFirstYearAprilMay2026Target(session, "BT25F06F001", 2), true);
+  assert.equal(isFirstYearAprilMay2026Target(session, "BT25F06F001", 1), false);
+  assert.equal(isFirstYearAprilMay2026Target(session, "BT24S06F001", 2), false);
+  assert.equal(isFirstYearAprilMay2026Target({ id: "3017", title: "ESE APRIL-MAY 2026" }, "BT25F06F001", 2), false);
+  assert.equal(isFirstYearAprilMay2026Target(session, "BT25F06F001", 2, "ITPCC1001"), false);
+});
+
+test("fragmented first-year PDFs merge unique subjects and flag conflicting grades", () => {
+  const merged = aggregateFirstYearSemesterTwoResultDocuments([
+    { title: "ITPCC1001_RESULT.pdf", url: "https://geca.ac.in/ITPCC1001_RESULT.pdf", programme: null, scheme: "NEP", semester: 2, grades: [
+      { courseCode: "ITPCC1001", grade: "A+", courseName: "Computer Organization" },
+      { courseCode: "MABSC1003", grade: "B" },
+    ] },
+    { title: "INFORMATION TECHNOLOGY REGULAR.pdf", url: "https://geca.ac.in/it-regular.pdf", programme: null, scheme: "NEP", semester: 2, grades: [
+      { courseCode: "ITPCC1001", grade: "A+" },
+      { courseCode: "PHBSC1002", grade: "A" },
+      { courseCode: "MABSC1003", grade: "C+" },
+    ] },
+  ]);
+  assert.ok(merged);
+  assert.equal(merged.semester, 2);
+  assert.equal(merged.sourceDocuments?.length, 2);
+  assert.deepEqual(merged.grades.map(row => row.courseCode), ["ITPCC1001", "PHBSC1002"]);
+  assert.deepEqual(merged.conflicts, [{
+    courseCode: "MABSC1003",
+    grades: ["B", "C+"],
+    documents: ["ITPCC1001_RESULT.pdf", "INFORMATION TECHNOLOGY REGULAR.pdf"],
+  }]);
+});
 
 test("ESE Nov-Dec 2024 consolidated rows map ordered grades to the nearest course headers", () => {
   const lines = [
@@ -200,6 +235,40 @@ test("branch filtering never falls back to unrelated PDFs when no branch label m
     selectGecaBranchDocuments(documents.slice(1), ["civil"], ["CEESC", "CEOE"]),
     [],
   );
+});
+
+test("Ultra branch subject-code families include newly introduced GECA electives", () => {
+  assert.deepEqual(subjectPrefixesForEnrollment("BT", "01"), ["CE", "IN"]);
+  assert.deepEqual(subjectPrefixesForEnrollment("BT", "06"), ["IT", "IN"]);
+});
+
+test("branch filtering admits newer GECA subject code families for the selected branch", () => {
+  const civil = [
+    { title: "CEIKS1001_RESULT", url: "https://geca.ac.in/CEIKS1001_RESULT.pdf" },
+    { title: "ITELC3003_RESULT", url: "https://geca.ac.in/ITELC3003_RESULT.pdf" },
+  ];
+  assert.deepEqual(selectGecaBranchDocuments(civil, ["civil"], ["CE", "IN"]), [civil[0]]);
+  assert.deepEqual(selectGecaBranchDocuments(civil, ["information technology"], ["IT", "IN"]), [civil[1]]);
+});
+
+test("consolidated parser retains newly introduced CEIKS and ITELC subject columns", () => {
+  const enrollment = "BT25F06F004";
+  const codes = ["ITELC3003", "INMDM2005"];
+  const lines = [
+    { text: codes.join(" "), items: codes.map((code, index) => ({ text: code, x: 200 + index * 120, y: 700 })) },
+    { text: enrollment + " A B+", items: [
+      { text: enrollment, x: 70, y: 680 },
+      { text: "A", x: 200, y: 680 },
+      { text: "B+", x: 320, y: 680 },
+    ] },
+  ];
+  assert.deepEqual(extractMatchingGrades(lines, enrollment), {
+    enrollmentFound: true,
+    grades: [
+      { courseCode: "ITELC3003", grade: "A" },
+      { courseCode: "INMDM2005", grade: "B+" },
+    ],
+  });
 });
 
 test("branch filtering accepts only known subject-code prefixes for the selected branch", () => {
