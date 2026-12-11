@@ -94,7 +94,8 @@ export async function listTesterDiscoveredResultSubjects(req: TesterAuthenticate
                 cs.credits, CASE WHEN cs.curriculum_id=$3::uuid THEN 1 ELSE 2 END AS priority, 'CURRICULUM'::text AS source
          FROM public.curriculum_subjects cs
          JOIN public.curricula c ON c.id=cs.curriculum_id
-         WHERE c.institution_id=$1
+         JOIN public.semesters sem ON sem.id=cs.semester_id
+         WHERE c.institution_id=$1 AND ($4::integer IS NULL OR sem.semester_number=$4)
            AND EXISTS (
              SELECT 1 FROM regexp_split_to_table(upper(cs.course_code), '[^A-Z0-9]+') AS parts(code_part)
              WHERE regexp_replace(parts.code_part,'[^A-Z0-9]','','g')=ANY($2::text[])
@@ -104,7 +105,7 @@ export async function listTesterDiscoveredResultSubjects(req: TesterAuthenticate
                 drs.credits, CASE WHEN drs.curriculum_id=$3::uuid THEN 3 ELSE 4 END AS priority, 'DISCOVERED'::text AS source
          FROM public.discovered_result_subjects drs
          JOIN public.curricula c ON c.id=drs.curriculum_id
-         WHERE c.institution_id=$1
+         WHERE c.institution_id=$1 AND ($4::integer IS NULL OR (drs.curriculum_id=$3::uuid AND drs.semester_number=$4))
            AND EXISTS (
              SELECT 1 FROM regexp_split_to_table(upper(drs.course_code), '[^A-Z0-9]+') AS parts(code_part)
              WHERE regexp_replace(parts.code_part,'[^A-Z0-9]','','g')=ANY($2::text[])
@@ -120,7 +121,7 @@ export async function listTesterDiscoveredResultSubjects(req: TesterAuthenticate
               "courseCode", "courseName", credits, source
        FROM candidates
        ORDER BY regexp_replace(upper("courseCode"),'[^A-Z0-9]','','g'), priority ASC, "courseName" ASC`,
-      [institutionId, codes, curriculumId],
+      [institutionId, codes, curriculumId, Number.isInteger(Number(req.query.semesterNumber)) ? Number(req.query.semesterNumber) : null],
     );
     return res.json({ success: true, data: result.rows, sharedCatalogue: true, catalogueScope: "INSTITUTION", testerProfileIsolated: true });
   } catch (error) {
@@ -171,15 +172,12 @@ export async function confirmTesterDiscoveredResultSubject(req: TesterAuthentica
       `INSERT INTO public.discovered_result_subjects
         (curriculum_id, course_code, course_name, course_category, credits, credit_status, confirmed_by, source, semester_number)
        VALUES ($1,$2,$3,$4,$5,'FIRST_USER_CONFIRMED',NULL,'TESTER_OFFICIAL_RESULT_PDF',$6)
-       ON CONFLICT (curriculum_id, course_code) DO NOTHING
+       ON CONFLICT (curriculum_id, course_code) DO UPDATE
+       SET semester_number = EXCLUDED.semester_number
        RETURNING course_code AS "courseCode", course_name AS "courseName", course_category AS "courseCategory", credits, credit_status AS "creditStatus", semester_number AS "semesterNumber"`,
       [curriculumId, courseCode, courseName, courseCategory, credits, semesterNumber],
     );
-    const row = inserted.rows[0] || (await queryWithRetry(
-      `SELECT course_code AS "courseCode", course_name AS "courseName", course_category AS "courseCategory", credits, credit_status AS "creditStatus", semester_number AS "semesterNumber"
-       FROM public.discovered_result_subjects WHERE curriculum_id=$1 AND course_code=$2 LIMIT 1`,
-      [curriculumId, courseCode],
-    )).rows[0];
+    const row = inserted.rows[0];
     return res.status(inserted.rowCount ? 201 : 200).json({ success: true, created: Boolean(inserted.rowCount), data: row, sharedCatalogue: true, testerProfileIsolated: true });
   } catch (error) {
     console.error("Tester discovered subject registration failed:", error);
