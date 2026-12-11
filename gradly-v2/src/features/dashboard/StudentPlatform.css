@@ -5502,7 +5502,6 @@
 .sp-primary:hover{transform:translateY(-1px)!important}
 .sp-nav-group button:hover{transform:none!important}
 .sp-orbit-core{animation:none!important}
-.sp-subject-row{content-visibility:auto;contain-intrinsic-size:76px}
 .sp-backlog-reupdate{
   min-width:86px;
   padding:7px 10px!important;
