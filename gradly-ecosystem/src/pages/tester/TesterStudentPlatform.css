@@ -1996,3 +1996,55 @@
 .sp-status-tester>b{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.14);font-size:13px}
 .sp-status-tester>span{font-size:9px!important;font-weight:950!important;letter-spacing:.1em!important;color:#fff!important}
 .sp-status-tester>small{padding:3px 6px;border:1px solid rgba(168,255,223,.38);border-radius:5px;background:rgba(96,227,186,.13);color:#9cf5d7;font-size:7px;font-weight:950;letter-spacing:.12em}
+
+
+/* Gradly responsiveness pass: preserve the visual system while avoiding expensive
+   full-card 3D transforms, repeated blur layers and broad transition:all paints. */
+.sp-topbar,.sp-guest-mode .sp-topbar,.sp-backdrop,.sp-guest-mode .sp-backdrop{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.sp-card,.sp-metrics article,.sp-feature,.sp-guest-mode .sp-guest-tool{
+  transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease,background-color .14s ease!important;
+}
+.sp-card:hover,.sp-metrics article:hover{
+  transform:none!important;
+  box-shadow:0 12px 30px rgba(37,57,91,.08),inset 0 1px 0 #fff!important;
+}
+.sp-feature:hover,.sp-guest-mode .sp-guest-tool:hover{
+  transform:translateY(-2px)!important;
+}
+.sp-primary,.sp-secondary,.sp-add,.sp-grade-options button,.sp-nav-group button,
+.sp-entry-mode,.sp-online-session,.sp-backlog-fetch,.sp-remove,.sp-clear-subject-grade{
+  transition:background-color .12s ease,border-color .12s ease,color .12s ease,
+    box-shadow .12s ease,transform .12s ease!important;
+}
+.sp-primary:hover{transform:translateY(-1px)!important}
+.sp-nav-group button:hover{transform:none!important}
+.sp-orbit-core{animation:none!important}
+.sp-subject-row{content-visibility:auto;contain-intrinsic-size:76px}
+.sp-backlog-reupdate{
+  min-width:86px;
+  padding:7px 10px!important;
+  border-radius:9px!important;
+  font-size:11px!important;
+  font-weight:800!important;
+  letter-spacing:0!important;
+  white-space:nowrap;
+  background:linear-gradient(110deg,#fff0e9,#ffe2d6)!important;
+  border:1px solid #f0b49e!important;
+  color:#a33f25!important;
+}
+.sp-clear-subject-grade{
+  min-width:42px!important;
+  width:auto!important;
+  padding:0 7px!important;
+  font-size:10px!important;
+  font-weight:700!important;
+}
+@media(hover:hover){
+  .sp-grade-options button:hover{transform:translateY(-1px)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
