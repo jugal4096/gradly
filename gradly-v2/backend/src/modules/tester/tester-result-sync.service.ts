@@ -1646,7 +1646,7 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   // a short foreground window; unfinished lookups continue best-effort and
   // populate the process cache for the next scan.
   const titleEnrichment = enrichMissingCourseTitlesFromOfficialCatalogue(matches, enrollment);
-  await Promise.race([titleEnrichment, new Promise<void>(resolve => setTimeout(resolve, 1_500))]);
+  await Promise.race([titleEnrichment, new Promise<void>(resolve => setTimeout(resolve, 500))]);
 
   // Never present a partial scan as a definitive "no result" or allow a
   // partial official grade set to be applied. Both Student and Tester use this
