@@ -1278,10 +1278,10 @@ export function isFirstYearAprilMay2026Target(
   reExamTargetCourseCode?: string,
 ): boolean {
   return session.id === "3018" &&
-    /\\bESE\\s+APRIL[\\s-]*MAY\\s+2026\\b/i.test(session.title) &&
+    /\bESE\s+APRIL[\s-]*MAY\s+2026\b/i.test(session.title) &&
     selectedSemester === 2 &&
     !reExamTargetCourseCode &&
-    /^(?:BT|BE)25F\\d{2}F\\d{3}$/i.test(enrollment.trim());
+    /^(?:BT|BE)25F\d{2}F\d{3}$/i.test(enrollment.trim());
 }
 
 /** Merge fragmented PDFs and withhold any subject whose official grades conflict. */
