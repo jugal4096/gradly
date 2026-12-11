@@ -5710,3 +5710,6 @@
  box-shadow:0 4px 12px rgba(166,45,58,.2)!important;outline-offset:2px;
 }
 .sp-subject-row-actions .sp-backlog-reupdate:before{content:"↻";font-size:14px;line-height:1}
+
+/* Keep the redesigned action pill from inheriting the old circular icon dimensions. */
+.sp-subject-row-actions .sp-backlog-reupdate{width:auto!important;height:auto!important;flex:0 0 auto!important;}
