@@ -188,7 +188,9 @@ export default function TesterUltraTesting() {
     setRows(initial);
     const catalogueCache = new Map<string, Promise<CatalogueSubject[]>>();
     const getCatalogue = (curriculumId: string, entrySemester: number) => {
-      const key = curriculumId + ":" + entrySemester;
+      // includeAllSemesters/includeAllBranches makes this response reusable
+      // across regular and DSE students resolved to the same curriculum.
+      const key = curriculumId;
       if (!catalogueCache.has(key)) catalogueCache.set(key, fetchJson(API + "/api/academic/curricula/" + encodeURIComponent(curriculumId) + "/semesters/" + entrySemester + "/subjects?includeAllBranches=true&includeAllSemesters=true", { signal: controller.signal }).then(body => Array.isArray(body.data) ? body.data : []));
       return catalogueCache.get(key)!;
     };
