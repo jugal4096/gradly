@@ -5630,3 +5630,67 @@
 .sp-shell .sp-card,.sp-shell .sp-metrics article,.sp-shell .sp-feature{
   will-change:auto!important;
 }
+
+
+/* Responsive SGPA subject grid — final action-column and overflow fix.
+   Keep grade controls readable and give elective/backlog actions real space. */
+.sp-curriculum-table{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+}
+.sp-curriculum-head,.sp-curriculum-row{
+  width:100%!important;
+  min-width:790px!important;
+  box-sizing:border-box!important;
+  grid-template-columns:minmax(150px,1.25fr) minmax(88px,.72fr) minmax(90px,.76fr) 56px minmax(240px,1.55fr) minmax(38px,auto)!important;
+  gap:8px!important;
+}
+.sp-curriculum-row .sp-grade-options{
+  width:100%!important;
+  min-width:240px!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:6px!important;
+}
+.sp-curriculum-row .sp-grade-options button{
+  min-width:0!important;
+  width:100%!important;
+  min-height:48px!important;
+  padding:6px 3px!important;
+}
+.sp-subject-row-actions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:5px!important;
+  min-width:38px!important;
+  width:100%!important;
+  overflow:visible!important;
+}
+.sp-subject-row-actions .sp-remove{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  min-width:30px!important;
+  height:30px!important;
+  box-sizing:border-box!important;
+}
+.sp-subject-row-actions .sp-backlog-reupdate{
+  flex:0 0 auto!important;
+  min-width:88px!important;
+  max-width:none!important;
+  white-space:nowrap!important;
+}
+@media(max-width:1100px) and (min-width:761px){
+  .sp-curriculum-head,.sp-curriculum-row{
+    min-width:790px!important;
+    grid-template-columns:minmax(130px,1.2fr) minmax(78px,.7fr) minmax(82px,.72fr) 50px minmax(240px,1.5fr) minmax(38px,auto)!important;
+    gap:6px!important;
+  }
+}
