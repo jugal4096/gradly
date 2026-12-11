@@ -1666,8 +1666,13 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
     return selectGecaSemesterDocuments(branchMatches, selectedSemester);
   };
   // This publication is fragmented: scan all branch + Semester II PDFs, not
-  // just links under the nearest academic-year heading.
-  const candidates = (firstYearAprilMay2026 ? filterBranchAndSemester(unique) : filterBranchAndSemester(eligibleDocuments)).slice(0, MAX_RESULT_PDFS);
+  // just links under the nearest academic-year heading. Refuse an over-budget
+  // archive rather than silently returning an incomplete consolidated result.
+  const firstYearDocuments = firstYearAprilMay2026 ? filterBranchAndSemester(unique) : null;
+  if (firstYearDocuments && firstYearDocuments.length > MAX_RESULT_PDFS) {
+    throw new Error("The GECA First Year Semester II publication contains more PDFs than Gradly can safely inspect in one request. No grades were applied.");
+  }
+  const candidates = (firstYearDocuments || filterBranchAndSemester(eligibleDocuments)).slice(0, MAX_RESULT_PDFS);
   const fallbackCandidates = filterBranchAndSemester(unique);
   if (!candidates.length) {
     throw new Error(
@@ -1777,6 +1782,15 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   // enrollment match. Keep the scan status visible so the client can distinguish
   // a complete archive scan from a partial one, but return any matched official
   // result documents. Only report a hard failure when no usable match exists.
+  if (firstYearAprilMay2026 && downloadFailures > 0) {
+    const examples = failedDocuments.slice(0, 3).join(", ");
+    throw new Error(
+      "The fragmented GECA First Year Semester II result is not fully scanned: " + downloadFailures + " official PDF(s) could not be inspected" +
+      (examples ? " (" + examples + ")" : "") +
+      ". No grades were applied because the consolidated result may be incomplete. Retry when the GECA portal is stable.",
+    );
+  }
+
   if (downloadFailures > 0 && matches.length === 0) {
     const examples = failedDocuments.slice(0, 3).join(", ");
     throw new Error(
