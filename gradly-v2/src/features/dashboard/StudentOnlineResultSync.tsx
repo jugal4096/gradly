@@ -347,7 +347,7 @@ export default function StudentOnlineResultSync({
 
     setError("");
     setNotice("");
-    if (reExamMode && applicable.some(row => !Boolean(normalizeResultGrade(row.grade)))) {
+    if (reExamMode && applicable.some(row => !normalizeResultGrade(row.grade))) {
       setReviewGrades(Object.fromEntries(applicable.map(row => [normalizeCourseCode(row.courseCode), normalizeResultGrade(row.grade)])));
       setCreditEdits(Object.fromEntries(applicable.filter(row => row.isNewSubject).map(row => [normalizeCourseCode(row.courseCode), String(row.credits ?? 3)])));
       setCourseNameEdits(Object.fromEntries(applicable.filter(row => row.isNewSubject).map(row => [normalizeCourseCode(row.courseCode), row.courseName || ""])));
