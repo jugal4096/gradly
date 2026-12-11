@@ -2095,3 +2095,58 @@
   .sp-subject-row-actions{gap:4px}
   .sp-backlog-reupdate{min-width:82px!important;font-size:10px!important}
 }
+
+
+/* Final subject-grid correction: mandatory courses have no clear/remove action.
+   Reserve a real action column so the D-grade RE-ESE control never overlaps grades. */
+.sp-curriculum-head,.sp-curriculum-row{
+  min-width:1080px!important;
+  grid-template-columns:minmax(190px,1.3fr) minmax(110px,.72fr) minmax(110px,.72fr) 68px minmax(250px,1.55fr) minmax(122px,auto)!important;
+  gap:10px!important;
+}
+.sp-curriculum-row .sp-grade-options{
+  width:100%;
+  min-width:250px!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+}
+.sp-subject-row-actions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:7px!important;
+  width:100%;
+  min-width:0!important;
+  overflow:visible!important;
+}
+.sp-subject-row-actions .sp-backlog-reupdate{
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:106px!important;
+  max-width:none!important;
+  white-space:nowrap!important;
+}
+.sp-subject-row-actions .sp-remove{
+  flex:0 0 30px!important;
+  width:30px!important;
+  min-width:30px!important;
+}
+.sp-subject-row-actions:empty{min-height:1px}
+.sp-clear-subject-grade{display:none!important}
+
+/* Keep the same visual design, but remove motion and paint work that can make
+   the whole workspace feel delayed on lower-powered laptops. */
+.sp-shell,.sp-shell *,.sp-shell *::before,.sp-shell *::after{
+  animation:none!important;
+  scroll-behavior:auto!important;
+}
+.sp-shell *{
+  transition:none!important;
+  scroll-snap-type:none!important;
+}
+.sp-shell .sp-topbar{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.sp-shell .sp-card,.sp-shell .sp-metrics article,.sp-shell .sp-feature{
+  will-change:auto!important;
+}
