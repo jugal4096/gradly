@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   academicSectionsForEnrollment,
+  aggregateFirstYearSemesterTwoResultDocuments,
+  isFirstYearAprilMay2026Target,
   selectGecaAcademicDocuments,
   selectGecaBranchDocuments,
   selectGecaSemesterDocuments,
@@ -16,6 +18,38 @@ import {
   type GecaAcademicSection,
 } from "./tester-result-sync.service";
 
+
+test("fragmented aggregation is restricted to GECA First Year Semester II ESE April-May 2026", () => {
+  const session = { id: "3018", title: "ESE APRIL-MAY 2026" };
+  assert.equal(isFirstYearAprilMay2026Target(session, "BT25F06F001", 2), true);
+  assert.equal(isFirstYearAprilMay2026Target(session, "BT25F06F001", 1), false);
+  assert.equal(isFirstYearAprilMay2026Target(session, "BT24S06F001", 2), false);
+  assert.equal(isFirstYearAprilMay2026Target({ id: "3017", title: "ESE APRIL-MAY 2026" }, "BT25F06F001", 2), false);
+  assert.equal(isFirstYearAprilMay2026Target(session, "BT25F06F001", 2, "ITPCC1001"), false);
+});
+
+test("fragmented first-year PDFs merge unique subjects and flag conflicting grades", () => {
+  const merged = aggregateFirstYearSemesterTwoResultDocuments([
+    { title: "ITPCC1001_RESULT.pdf", url: "https://geca.ac.in/ITPCC1001_RESULT.pdf", programme: null, scheme: "NEP", semester: 2, grades: [
+      { courseCode: "ITPCC1001", grade: "A+", courseName: "Computer Organization" },
+      { courseCode: "MABSC1003", grade: "B" },
+    ] },
+    { title: "INFORMATION TECHNOLOGY REGULAR.pdf", url: "https://geca.ac.in/it-regular.pdf", programme: null, scheme: "NEP", semester: 2, grades: [
+      { courseCode: "ITPCC1001", grade: "A+" },
+      { courseCode: "PHBSC1002", grade: "A" },
+      { courseCode: "MABSC1003", grade: "C+" },
+    ] },
+  ]);
+  assert.ok(merged);
+  assert.equal(merged.semester, 2);
+  assert.equal(merged.sourceDocuments?.length, 2);
+  assert.deepEqual(merged.grades.map(row => row.courseCode), ["ITPCC1001", "PHBSC1002"]);
+  assert.deepEqual(merged.conflicts, [{
+    courseCode: "MABSC1003",
+    grades: ["B", "C+"],
+    documents: ["ITPCC1001_RESULT.pdf", "INFORMATION TECHNOLOGY REGULAR.pdf"],
+  }]);
+});
 
 test("ESE Nov-Dec 2024 consolidated rows map ordered grades to the nearest course headers", () => {
   const lines = [
