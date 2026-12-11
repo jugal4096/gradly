@@ -497,7 +497,7 @@ export default function TesterOnlineResultSync({
         {scan.matches.filter(document => resultDocumentSemester(document) === selectedSemester && document.grades.some(row => row.courseCode.trim())).map(document => {
           const validRows = document.grades.filter(row => row.courseCode.trim() && Boolean(normalizeResultGrade(row.grade)));
           const backlogRows = validRows.filter(row => row.grade.toUpperCase() === "D");
-          const canApply = resultDocumentSemester(document) === selectedSemester && validRows.length > 0;
+          const canApply = resultDocumentSemester(document) === selectedSemester && validRows.length > 0 && !document.conflicts?.length;
           return <article className="sp-online-match" key={document.url}>
             <div className="sp-online-match-top"><div><b>{document.title}</b><small>{document.scheme || "Scheme not detected"} · Semester {resultDocumentSemester(document)}</small>{document.sourceDocuments?.length ? <small>Combined from {document.sourceDocuments.length} official PDFs</small> : null}</div><span>{validRows.length} subjects</span></div>
             <div className="sp-online-result-summary">
@@ -506,7 +506,7 @@ export default function TesterOnlineResultSync({
               <div className={backlogRows.length ? "has-backlog" : ""}><strong>{backlogRows.length}</strong><span>Active backlogs</span></div>
             </div>
             {backlogRows.length > 0 && !reExamMode && <div className="sp-online-backlog-alert"><b>！ {backlogRows.length} active backlog{backlogRows.length===1?"":"s"}</b><span>{backlogRows.map(row=>row.courseName || row.courseCode).slice(0,3).join(" · ")}{backlogRows.length>3?" · +"+(backlogRows.length-3)+" more":""}</span></div>}
-            <div className="sp-online-auto-apply-note">{canApply ? "Result found. Review and confirm grades before saving." : "Semester does not match your selected workspace."}</div>
+            <div className="sp-online-auto-apply-note">{document.conflicts?.length ? "Conflicting official grades were detected. No grades will be saved until verified." : canApply ? "Result found. Review and confirm grades before saving." : "Semester does not match your selected workspace."}</div>
 
             {reExamMode && <p className="sp-online-reexam-mode">Re-examination mode · fetched grades will update the existing backlog attempt without replacing unrelated subjects.</p>}
           </article>;
