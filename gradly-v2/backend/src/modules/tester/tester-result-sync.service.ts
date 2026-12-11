@@ -260,11 +260,14 @@ type PositionedItem = { text: string; x: number; y: number };
 type TextLine = { text: string; items: PositionedItem[] };
 
 function groupPdfLines(items: PositionedItem[]): TextLine[] {
+  // Items are sorted by descending Y coordinate, so text belonging to the
+  // same visual line is contiguous. Comparing only with the current line
+  // avoids the previous O(items × lines) scan on large GECA PDFs.
   const sorted = [...items].sort((a, b) => b.y - a.y || a.x - b.x);
   const lines: TextLine[] = [];
   for (const item of sorted) {
-    let line = lines.find(candidate => Math.abs(candidate.items[0].y - item.y) <= 2.2);
-    if (!line) {
+    let line = lines[lines.length - 1];
+    if (!line || Math.abs(line.items[0].y - item.y) > 2.2) {
       line = { text: "", items: [] };
       lines.push(line);
     }
@@ -272,7 +275,7 @@ function groupPdfLines(items: PositionedItem[]): TextLine[] {
   }
   for (const line of lines) {
     line.items.sort((a, b) => a.x - b.x);
-    line.text = line.items.map(item => item.text).join(" ").replace(/\s+/g, " ").trim();
+    line.text = line.items.map(item => item.text).join(" ").replace(/\\s+/g, " ").trim();
   }
   return lines;
 }
