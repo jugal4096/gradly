@@ -5730,3 +5730,29 @@
   box-shadow:0 6px 16px rgba(194,65,12,.3)!important;
 }
 .sp-subject-row-actions .sp-backlog-reupdate:before{color:#fff!important}
+
+
+/* Keep frequent grade clicks cheap on lower-powered devices. */
+.sp-curriculum-row{
+  contain:layout paint;
+  isolation:isolate;
+}
+.sp-curriculum-row .sp-grade-options,
+.sp-curriculum-row .sp-grade-options button{
+  animation:none!important;
+  transition:none!important;
+  filter:none!important;
+  backdrop-filter:none!important;
+}
+.sp-curriculum-row .sp-grade-options button{
+  transform:none!important;
+  will-change:auto!important;
+}
+.sp-curriculum-row .sp-subject-row-actions button{
+  transition:none!important;
+  animation:none!important;
+  filter:none!important;
+}
+.sp-online-result-modal,.sp-online-result-modal *{
+  scroll-behavior:auto!important;
+}
