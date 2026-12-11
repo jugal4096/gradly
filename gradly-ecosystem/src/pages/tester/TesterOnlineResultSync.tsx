@@ -272,7 +272,7 @@ export default function TesterOnlineResultSync({
       if (stored && typeof stored === "object" && !Array.isArray(stored)) persistedTesterRegistry = stored;
     } catch { /* Ignore malformed local cache; the shared database remains canonical. */ }
     const codes = [...new Set(sourceRows.map(row => canonicalResultCourseCode(row.courseCode)))].join(",");
-    const registryResponse = await fetch(apiBase + "/api/tester/results/discovered-subjects?curriculumId=" + encodeURIComponent(curriculumId) + "&codes=" + encodeURIComponent(codes), { headers: { Authorization: "Bearer " + testerToken } });
+    const registryResponse = await fetch(apiBase + "/api/tester/results/discovered-subjects?curriculumId=" + encodeURIComponent(curriculumId) + "&semesterNumber=" + encodeURIComponent(targetSemester) + "&codes=" + encodeURIComponent(codes), { headers: { Authorization: "Bearer " + testerToken } });
     const registryBody = await registryResponse.json();
     if (!registryResponse.ok || !Array.isArray(registryBody.data)) throw new Error(registryBody.message || "The shared subject catalogue could not be checked.");
     const databaseRegistry = Object.fromEntries(registryBody.data.map((item:any) => [normalizeCourseCode(item.courseCode), { courseName:String(item.courseName||""), credits:Number(item.credits), courseCategory:String(item.courseCategory||"") }]));
