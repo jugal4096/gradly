@@ -893,6 +893,75 @@ async function withPdfParser<T>(operation: () => Promise<T>): Promise<T> {
   }
 }
 
+type CachedPdfTextItem = { str: string; transform: number[] };
+type CachedPdfTextPage = { pageNumber: number; items: CachedPdfTextItem[] };
+type CachedPdfTextDocument = { pages: CachedPdfTextPage[]; metadataText: string };
+const PDF_TEXT_CACHE_TTL_MS = 10 * 60 * 1000;
+const PDF_TEXT_CACHE_MAX_DOCUMENTS = 8;
+const pdfTextCache = new Map<string, { expiresAt: number; promise: Promise<CachedPdfTextDocument> }>();
+
+async function getCachedPdfText(url: string): Promise<CachedPdfTextDocument> {
+  const cached = pdfTextCache.get(url);
+  if (cached && cached.expiresAt > Date.now()) {
+    // Refresh insertion order for a small LRU cache.
+    pdfTextCache.delete(url);
+    pdfTextCache.set(url, cached);
+    return cached.promise;
+  }
+  if (cached) pdfTextCache.delete(url);
+
+  const promise = (async () => {
+    const bytes = await downloadResultPdf(url);
+    const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const pdf = await getDocument({
+      data: bytes.slice(),
+      useSystemFonts: true,
+      disableFontFace: true,
+      verbosity: 0,
+      stopAtErrors: false,
+    }).promise;
+    const pages: CachedPdfTextPage[] = [];
+    let metadataText = "";
+    try {
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        try {
+          const content = await page.getTextContent();
+          const items = content.items.filter((raw: unknown): raw is CachedPdfTextItem =>
+            Boolean(raw && typeof raw === "object" && "str" in raw &&
+              typeof (raw as { str?: unknown }).str === "string" &&
+              (raw as { str: string }).str.trim() && "transform" in raw),
+          ).map(raw => ({ str: raw.str, transform: [...raw.transform] }));
+          if (pageNumber === 1) metadataText = items.map(item => item.str).join(" ");
+          pages.push({ pageNumber, items });
+        } finally {
+          try { page.cleanup(); } catch { /* release per-page text/font caches */ }
+        }
+      }
+    } finally {
+      const destroy = (pdf as unknown as { destroy?: () => Promise<void> }).destroy;
+      if (typeof destroy === "function") {
+        try { await destroy.call(pdf); } catch { /* extracted text remains valid */ }
+      }
+    }
+    return { pages, metadataText };
+  })();
+
+  const entry = { expiresAt: Date.now() + PDF_TEXT_CACHE_TTL_MS, promise };
+  pdfTextCache.set(url, entry);
+  while (pdfTextCache.size > PDF_TEXT_CACHE_MAX_DOCUMENTS) {
+    const oldest = pdfTextCache.keys().next().value;
+    if (!oldest) break;
+    pdfTextCache.delete(oldest);
+  }
+  try {
+    return await promise;
+  } catch (error) {
+    if (pdfTextCache.get(url) === entry) pdfTextCache.delete(url);
+    throw error;
+  }
+}
+
 async function readResultPdfUnlocked(url: string, title: string, enrollment: string, reExamTargetCourseCode?: string, academicSection?: GecaAcademicSection | null, sectionSemester?: number | null, sessionTitle = ""): Promise<{
   document: GecaMatchedDocument | null;
   enrollmentFound: boolean;
@@ -900,56 +969,29 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
 }> {
   const safeUrl = safeGecaUrl(url);
   if (!safeUrl) return { document: null, enrollmentFound: false, error: "untrusted-url" };
-  // GECA's result PDFs can be substantially slower than its HTML pages.
-  // Download the complete body inside fetchGecaResponse so a timeout while
-  // streaming bytes is retried just like a timeout while receiving headers.
-  let bytes: Uint8Array;
+  let cachedPdf: CachedPdfTextDocument;
   try {
-    bytes = await downloadResultPdf(safeUrl);
+    cachedPdf = await getCachedPdfText(safeUrl);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes("pdf-too-large")) return { document: null, enrollmentFound: false, error: message };
     throw error;
   }
 
-  // GECA's embedded TrueType fonts can contain unsupported optional
-  // instructions (for example "TT: undefined function: 21"). PDF.js still
-  // extracts the text layer; suppress only its non-fatal warnings.
-  // Load PDF.js only when a legacy server-side result scan is explicitly requested.
-  // Keeping this heavyweight Node PDF runtime out of normal API startup reduces idle memory.
-  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const pdf = await getDocument({
-    data: bytes.slice(),
-    useSystemFonts: true,
-    disableFontFace: true,
-    verbosity: 0,
-    stopAtErrors: false,
-  }).promise;
   const allLines: TextLine[] = [];
-  let metadataText = "";
+  const metadataText = cachedPdf.metadataText;
   let parsed = { grades: [] as GecaMatchedGrade[], enrollmentFound: false };
-  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-    const page = await pdf.getPage(pageNumber);
-    try {
-    const content = await page.getTextContent();
-    const rawItems = content.items.filter((raw: unknown): raw is { str: string; transform: number[] } =>
-      Boolean(raw && typeof raw === "object" && "str" in raw && typeof (raw as { str?: unknown }).str === "string" &&
-        (raw as { str: string }).str.trim() && "transform" in raw),
-    );
+  for (const cachedPage of cachedPdf.pages) {
+    const rawItems = cachedPage.items;
     const rawPageText = rawItems.map(raw => raw.str).join(" ");
-    if (pageNumber === 1) metadataText = rawPageText;
-    // Most pages in a branch PDF belong to other students. Avoid expensive
-    // coordinate grouping and table parsing unless this page contains the exact
-    // enrollment token (whitespace/line breaks in PDF text are normalized away).
+    // Most pages in a branch PDF belong to other students. Avoid coordinate
+    // grouping and table parsing unless this page contains the exact enrollment.
     if (!compactPdfText(rawPageText).includes(compactPdfText(enrollment))) continue;
     const positioned = rawItems.map(raw => ({
       text: raw.str.trim(), x: Number(raw.transform[4] || 0), y: Number(raw.transform[5] || 0),
     }));
     const lines = groupPdfLines(positioned);
     allLines.push(...lines);
-    // Parse each page independently. PDF coordinates restart on every page;
-    // combining pages lets a header at the same Y-coordinate on a previous
-    // page get attached to this student's row and import unrelated subjects.
     const genericSubjectPdf = /_RESULT(?:\.PDF)?$/i.test(title.trim()) || url.toLowerCase().split("?")[0].endsWith("_result.pdf");
     const pageParsedBase = genericSubjectPdf && !reExamTargetCourseCode
       ? (() => {
@@ -959,21 +1001,13 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
           const subjectPrefixes = subjectPrefixesForEnrollment(programme, branchCode);
           const subjectTable = extractSubjectResultGrades(lines, enrollment, branchTerms);
           if (subjectTable.grades.length) return subjectTable;
-
-          // SOEK and other GECA exam sessions sometimes publish a *_RESULT.pdf
-          // using the consolidated semester-sheet layout instead of the
-          // REGNO/CCODE/COURSENAME/BRANCH/GRADE layout. Retry that parser only
-          // after the subject-table parser fails, and retain only codes
-          // belonging to this enrollment's programme and branch.
+          // Some GECA result files use consolidated semester-sheet layouts.
           const consolidated = extractMatchingGrades(lines, enrollment);
           const branchGrades = consolidated.grades.filter(grade => {
             const code = compactPdfText(grade.courseCode);
             return subjectPrefixes.some(prefix => code.startsWith(prefix.toUpperCase()));
           });
-          return {
-            grades: branchGrades,
-            enrollmentFound: subjectTable.enrollmentFound || consolidated.enrollmentFound,
-          };
+          return { grades: branchGrades, enrollmentFound: subjectTable.enrollmentFound || consolidated.enrollmentFound };
         })()
       : reExamTargetCourseCode
         ? { grades: extractReExamSubject(lines, enrollment, reExamTargetCourseCode), enrollmentFound: lines.some(line => lineContainsEnrollment(line, enrollment)) }
@@ -989,15 +1023,6 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
       parsed = { grades: pageParsed.grades, enrollmentFound: true };
       break;
     }
-    } finally {
-      try { page.cleanup(); } catch { /* release per-page text/font caches */ }
-    }
-  }
-  // destroy() also terminates the PDF.js worker and releases document-level
-  // caches; cleanup() alone leaves the worker alive between scanned PDFs.
-  const destroy = (pdf as unknown as { destroy?: () => Promise<void> }).destroy;
-  if (typeof destroy === "function") {
-    try { await destroy.call(pdf); } catch { /* parsing result remains valid */ }
   }
   if (parsed.enrollmentFound && !parsed.grades.length) {
     const enrollmentIndices = allLines.map((line, index) => lineContainsEnrollment(line, enrollment) ? index : -1).filter(index => index >= 0);
@@ -1022,15 +1047,13 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
     });
     console.warn("GECA result table parse diagnostic:", JSON.stringify({
       title,
-      pageCount: pdf.numPages,
+      pageCount: cachedPdf.pages.length,
       enrollmentRows,
       localTableContext: tableContext,
     }));
   }
   const schemeMatch = metadataText.match(/\b(NEP|CBCS(?:-NEW)?|NEW CBCS)\b/i);
   const programmeMatch = metadataText.match(/(?:Programme|Program)\s*:?\s*([A-Z][A-Z &-]{2,80})/i);
-  // Subject-specific GECA links (for example CSESC1005_RESULT) omit the
-  // semester from their filename. Inherit it from their enclosing page section.
   const semester = romanSemester(title + " " + metadataText) ?? sectionSemester ?? null;
   const document = parsed.grades.length ? {
     title,
@@ -1039,14 +1062,10 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
     scheme: schemeMatch?.[1]?.toUpperCase() || null,
     semester,
     academicSection: academicSection || null,
-    // Course names are resolved only from the page that supplied this
-    // student's matched grade row; never borrow a similarly positioned title
-    // from another page or another student's result table.
     grades: parsed.grades.map(row => ({ ...row, courseName: row.courseName || undefined })),
   } : null;
   return { document, enrollmentFound: parsed.enrollmentFound };
 }
-
 async function readResultPdf(
   url: string,
   title: string,
