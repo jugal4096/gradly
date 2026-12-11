@@ -310,3 +310,56 @@
 @keyframes spTesterProgress{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
 @media(max-width:520px){.sp-tester-fetch-dialog{padding:22px 19px 19px;border-radius:22px}.sp-tester-fetch-dialog h3{font-size:22px}.sp-tester-loader-art{width:100px;height:100px;margin:20px auto 13px}.sp-tester-loader-topline{font-size:8px}.sp-tester-loader-topline em{font-size:6px}.sp-tester-loader-steps{margin:17px 0 12px}}
 @media(prefers-reduced-motion:reduce){.sp-tester-loader-orbit-three,.sp-tester-loader-core,.sp-tester-loader-spark-one,.sp-tester-loader-spark-two,.sp-tester-loader-steps .is-active i,.sp-tester-loader-progress span{animation:none!important}}
+
+
+/* GECA examination archive opens as a focused, accessible modal. */
+.sp-online-modal-backdrop{
+  position:fixed!important;inset:0!important;z-index:100000!important;
+  display:grid!important;place-items:center!important;padding:22px!important;
+  background:rgba(8,17,31,.72)!important;backdrop-filter:blur(9px)!important;
+}
+.sp-online-result-modal{
+  position:relative!important;width:min(820px,calc(100vw - 36px))!important;
+  max-height:min(88vh,920px)!important;overflow:auto!important;
+  margin:0!important;padding:0!important;border:1px solid rgba(255,255,255,.72)!important;
+  border-radius:24px!important;background:linear-gradient(155deg,#fff 0%,#f7f9fc 100%)!important;
+  color:#17253a!important;box-shadow:0 30px 100px rgba(0,0,0,.38)!important;
+}
+.sp-online-result-modal .sp-online-result-head{
+  position:sticky!important;top:0!important;z-index:5!important;
+  display:flex!important;align-items:flex-start!important;gap:18px!important;
+  padding:24px 26px 18px!important;border-bottom:1px solid #e6ebf2!important;
+  background:rgba(255,255,255,.97)!important;backdrop-filter:blur(12px)!important;
+}
+.sp-online-result-modal .sp-online-result-heading{min-width:0;flex:1}
+.sp-online-result-modal .sp-online-result-heading>span{color:#60728b!important;font-size:9px!important;font-weight:900!important;letter-spacing:1.7px!important}
+.sp-online-result-modal .sp-online-result-heading h3{margin:7px 0 8px!important;color:#14253d!important;font-size:clamp(20px,3vw,27px)!important;letter-spacing:-.7px!important}
+.sp-online-result-modal .sp-online-result-heading p{margin:8px 0 0!important;color:#607086!important;font-size:12px!important;line-height:1.65!important}
+.sp-online-result-modal .sp-online-result-head>button{flex:0 0 36px!important;width:36px!important;height:36px!important;border:1px solid #dce4ee!important;border-radius:11px!important;background:#f5f7fa!important;color:#34445b!important;font-size:22px!important;cursor:pointer!important}
+.sp-online-result-modal .sp-online-exam-type-picker{margin:18px 24px!important;padding:16px!important;border:1px solid #dce5ef!important;border-radius:16px!important;background:linear-gradient(135deg,#f4f7fc,#fff)!important}
+.sp-online-result-modal .sp-online-exam-type-picker>div{gap:12px!important}
+.sp-online-result-modal .sp-online-exam-type-picker button{min-height:68px!important;border:1px solid #d8e1ec!important;border-radius:13px!important;background:#fff!important;color:#34455e!important;font-size:12px!important}
+.sp-online-result-modal .sp-online-exam-type-picker button:first-child.active{border-color:#3777b8!important;background:linear-gradient(135deg,#eaf4ff,#f8fbff)!important;color:#1c568d!important;box-shadow:0 7px 20px rgba(43,111,174,.13)!important}
+.sp-online-result-modal .sp-online-exam-type-picker button:last-child.active{border-color:#bd4653!important;background:linear-gradient(135deg,#fff0f1,#fffafa)!important;color:#a32e3c!important;box-shadow:0 7px 20px rgba(174,53,68,.12)!important}
+.sp-online-result-modal .sp-online-session-list{max-height:38vh!important;overflow:auto!important;margin:8px 24px 18px!important;padding:3px!important}
+.sp-online-result-modal .sp-online-session{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;width:100%!important;margin:7px 0!important;padding:14px 16px!important;border:1px solid #e0e7ef!important;border-radius:13px!important;background:#fff!important;color:#23344b!important;text-align:left!important}
+.sp-online-result-modal .sp-online-session:hover,.sp-online-result-modal .sp-online-session.active{border-color:#8aaed1!important;background:#f2f7fd!important}
+.sp-online-result-modal .sp-online-session>span{display:grid;gap:4px;min-width:0}
+.sp-online-result-modal .sp-online-session>span b{font-size:12px!important;color:#24364e!important}
+.sp-online-result-modal .sp-online-session>span small{font-size:10px!important;color:#75849a!important}
+.sp-online-result-modal .sp-online-session>strong{white-space:nowrap!important;color:#27649a!important;font-size:10px!important}
+.sp-online-result-modal .sp-online-result-muted,.sp-online-result-modal .sp-online-result-error,.sp-online-result-modal .sp-online-result-notice{margin:12px 24px!important}
+.sp-online-result-modal .sp-online-result-foot{margin:16px 24px 22px!important}
+.sp-online-result-modal .sp-online-reexam-subject-callout,.sp-online-result-modal .sp-reexam-subject-callout{margin:12px 0!important;padding:13px 15px!important;border:1px solid #efc5c9!important;border-radius:13px!important;background:linear-gradient(120deg,#fff3f4,#fffafa)!important;color:#842d39!important}
+.sp-online-result-modal .sp-online-loading-backdrop{z-index:100020!important}
+@media(max-width:620px){
+ .sp-online-modal-backdrop{align-items:end!important;padding:8px!important}
+ .sp-online-result-modal{width:100%!important;max-height:94vh!important;border-radius:20px 20px 12px 12px!important}
+ .sp-online-result-modal .sp-online-result-head{padding:19px 17px 14px!important}
+ .sp-online-result-modal .sp-online-exam-type-picker{margin:14px 14px!important;padding:12px!important}
+ .sp-online-result-modal .sp-online-exam-type-picker>div{grid-template-columns:1fr!important}
+ .sp-online-result-modal .sp-online-session-list{margin:8px 14px 16px!important;max-height:36vh!important}
+ .sp-online-result-modal .sp-online-result-muted,.sp-online-result-modal .sp-online-result-error,.sp-online-result-modal .sp-online-result-notice{margin:10px 14px!important}
+ .sp-online-result-modal .sp-online-result-foot{margin:12px 14px 16px!important}
+}
+@media(prefers-reduced-motion:reduce){.sp-online-modal-backdrop{animation:none!important}}
