@@ -801,7 +801,18 @@ export function extractSubjectResultGrades(
       .map(item => item.text)
       .join(" ")
       .toLowerCase();
-    if (!branchTerms.some(term => branchText.includes(term.toLowerCase()))) continue;
+    // GECA's first-year common-subject PDFs (for example MABSC1003)
+    // can label the branch column as "ALL BRANCHES", "COMMON TO ALL",
+    // or "FIRST YEAR" instead of repeating each programme's branch name.
+    // These labels are explicit scope declarations, so they are safe to
+    // accept for a matching enrollment; arbitrary/blank branch cells remain
+    // rejected to avoid importing another branch's result.
+    const compactBranchText = normalized(branchText);
+    const isCommonBranchRow =
+      /ALL(?:THE)?BRANCH(?:ES)?/.test(compactBranchText) ||
+      /COMMON(?:TOALL)?BRANCH(?:ES)?/.test(compactBranchText) ||
+      /FIRSTYEAR/.test(compactBranchText);
+    if (!isCommonBranchRow && !branchTerms.some(term => branchText.includes(term.toLowerCase()))) continue;
 
     // Prefer a code near the CCODE column, but tolerate GECA's shifted and
     // split text items by checking the complete target-row text as fallback.
