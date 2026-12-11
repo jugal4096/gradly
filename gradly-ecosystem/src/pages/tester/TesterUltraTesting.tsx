@@ -187,6 +187,7 @@ export default function TesterUltraTesting() {
     const initial: StudentAudit[] = enrollmentList.map(enrollment => ({ enrollment, status: "queued", branch: "", scheme: "", admissionMode: "", curriculumId: "", semesters: [], errors: [], findings: [], cgpa: null }));
     setRows(initial);
     const catalogueCache = new Map<string, Promise<CatalogueSubject[]>>();
+    const registryCache = new Map<string, Promise<CatalogueSubject[]>>();
     const getCatalogue = (curriculumId: string, entrySemester: number) => {
       // includeAllSemesters/includeAllBranches makes this response reusable
       // across regular and DSE students resolved to the same curriculum.
@@ -259,8 +260,11 @@ export default function TesterUltraTesting() {
             const resultCodes = [...new Set(found.grades.map(row=>normalizeCode(row.courseCode)).filter(Boolean))];
             let sharedRegistry: CatalogueSubject[] = [];
             try {
-              const registryBody = await fetchJson(API + "/api/tester/results/discovered-subjects?curriculumId=" + encodeURIComponent(preview.curriculumId) + "&codes=" + encodeURIComponent(resultCodes.join(",")), { signal:controller.signal });
-              sharedRegistry = Array.isArray(registryBody.data) ? registryBody.data as CatalogueSubject[] : [];
+              const registryKey = preview.curriculumId + ":" + [...resultCodes].sort().join(",");
+              if (!registryCache.has(registryKey)) registryCache.set(registryKey,
+                fetchJson(API + "/api/tester/results/discovered-subjects?curriculumId=" + encodeURIComponent(preview.curriculumId) + "&codes=" + encodeURIComponent(resultCodes.join(",")), { signal:controller.signal })
+                  .then(body => Array.isArray(body.data) ? body.data as CatalogueSubject[] : []));
+              sharedRegistry = await registryCache.get(registryKey)!;
             } catch (reason) {
               if (controller.signal.aborted) throw reason;
               allErrors.push("Semester " + semester + ": institution-wide subject catalogue could not be checked; curriculum-only comparison was used.");
@@ -322,7 +326,10 @@ export default function TesterUltraTesting() {
       }
     };
     try {
-      await worker(); // Serialize enrollment scans on the 512 MiB Render instance to avoid overlapping PDF.js memory spikes.
+      // Run a small number of student workflows concurrently. The backend's
+      // PDF parser remains serialized and extracted PDF text is cached per URL,
+      // while identity/catalogue requests and cached-result matching can overlap.
+      await Promise.all(Array.from({length:Math.min(3,enrollmentList.length)},()=>worker()));
       if (controller.signal.aborted) { setRows(current=>current.map(row=>row.status==="processing"?{...row,status:"queued"}:row)); setNotice("Batch stopped. Completed student reports have been retained in this workspace; unprocessed enrollments remain queued."); }
       else setNotice("Batch audit finished. Review incomplete records and the consolidated discovery registry below.");
     } finally {
@@ -505,7 +512,7 @@ export default function TesterUltraTesting() {
           <div className="tester-ultra-field"><label>SEMESTERS TO AUDIT</label><div className="tester-ultra-semester-grid">{Array.from({length:enrollmentList.length>0&&enrollmentList.every(value=>/^(?:MC|MT)/.test(value))?4:8},(_,index)=>index+1).map(semester=>{const parsed=enrollmentList.map(value=>/^(BE|BT)(\d{2})([FS])(\d{2})F(\d{3})$/.exec(value)).filter(Boolean) as RegExpExecArray[];const onlyDse=parsed.length>0&&parsed.length===enrollmentList.length&&parsed.every(match=>match[3]==="S");const unavailable=onlyDse&&semester<3;return <label key={semester} className={"tester-ultra-semester "+(selectedSemesters.includes(semester)?"selected":"")+(unavailable?" disabled":"")}><input type="checkbox" checked={selectedSemesters.includes(semester)} disabled={unavailable} onChange={()=>toggleSemester(semester)}/><span>SEM {semester}</span></label>;})}</div><small>No semesters are preselected. Semester 1–2 are disabled when every recognized BE/BT enrollment in the pasted list is DSE; mixed or unrecognized lists remain selectable and the audit applies each student’s actual entry semester.</small></div>
         </div>
         {error&&<p className="tester-ultra-error" role="alert">{error}</p>}
-        <div className="tester-ultra-actions">{running?<button className="tester-ultra-stop" type="button" onClick={stopAudit}><Square size={15}/> Stop scan</button>:<button className="tester-ultra-run" type="button" onClick={()=>{setActiveTab("subjects");setNewSubjectsOnly(true);void runAudit();}} disabled={!institution||!supportedInstitution||!enrollmentList.length||enrollmentList.length>100||!selectedSessions.length||!selectedSemesters.length||!token}><Search size={16}/> Scan batch for new subjects <span>→</span></button>}<span><ShieldCheck size={14}/> Read-only scan · No student records or catalogue entries are changed</span></div>
+        <div className="tester-ultra-actions">{running?<button className="tester-ultra-stop" type="button" onClick={stopAudit}><Square size={15}/> Stop scan</button>:<button className="tester-ultra-run" type="button" onClick={()=>{setActiveTab("subjects");setNewSubjectsOnly(true);void runAudit();}} disabled={!institution||!supportedInstitution||!enrollmentList.length||enrollmentList.length>100||!selectedSessions.length||!selectedSemesters.length||!token}><Search size={16}/> Scan batch for new subjects <span>→</span></button>}<span><ShieldCheck size={14}/> Read-only discovery · New subjects are flagged for review before catalogue registration</span></div>
         </>}
       </section>
 
