@@ -1024,7 +1024,7 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
             // MABSC is GECA's common first-year basic-science course family,
             // shared across branches and therefore not covered by the
             // programme-specific subject prefix list.
-            return /^MABSC\\d{4}$/.test(code) ||
+            return /^MABSC\d{4}$/.test(code) ||
               subjectPrefixes.some(prefix => code.startsWith(prefix.toUpperCase()));
           });
           return { grades: branchGrades, enrollmentFound: subjectTable.enrollmentFound || consolidated.enrollmentFound };
