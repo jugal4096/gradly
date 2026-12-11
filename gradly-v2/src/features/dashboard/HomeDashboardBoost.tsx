@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 type Props = {
   resultsCount: number;
@@ -33,9 +33,6 @@ function playTone(kind: "tap" | "success" = "tap") {
 }
 
 export default function HomeDashboardBoost({ resultsCount, latestSgpa, onProgress }: Props) {
-  const [soundOn, setSoundOn] = useState(() => {
-    try { return localStorage.getItem("gradly_home_sound") === "on"; } catch { return false; }
-  });
   const xp = resultsCount * 250;
   const level = Math.floor(xp / 750) + 1;
   const levelProgress = (xp % 750) / 750 * 100;
@@ -45,29 +42,13 @@ export default function HomeDashboardBoost({ resultsCount, latestSgpa, onProgres
     { title: "Academic explorer", detail: "Record 5 semesters", unlocked: resultsCount >= 5, icon: "🏆" },
   ];
   useEffect(() => {
-    if (resultsCount > 0 && soundOn) playTone("success");
+    if (resultsCount > 0) playTone("success");
   // Play a short celebration only when a saved-result milestone changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [Math.floor(resultsCount / 3), soundOn]);
-  useEffect(() => {
-    if (!soundOn) return;
-    const handleDashboardClick = (event: MouseEvent) => {
-      if (!(event.target instanceof Element)) return;
-      const action = event.target.closest(".gd-home-hero button, .gd-home-metric, .gd-focus-card, .gd-tool-card, .gd-boost-footer button");
-      if (action && !action.classList.contains("gd-boost-sound")) playTone("tap");
-    };
-    document.addEventListener("click", handleDashboardClick);
-    return () => document.removeEventListener("click", handleDashboardClick);
-  }, [soundOn]);
-  const toggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    try { localStorage.setItem("gradly_home_sound", next ? "on" : "off"); } catch { /* optional preference */ }
-    if (next) playTone("success");
-  };
+  }, [Math.floor(resultsCount / 3)]);
   return <section className="gd-home-boost" aria-label="Your Gradly game progress">
     <div className="gd-boost-main">
-      <div className="gd-boost-topline"><span className="gd-boost-kicker">YOUR PROGRESS QUEST</span><button type="button" className="gd-boost-sound" aria-pressed={soundOn} onClick={toggleSound}><span aria-hidden="true">{soundOn ? "♫" : "♪"}</span> Sound {soundOn ? "on" : "off"}</button></div>
+      <div className="gd-boost-topline"><span className="gd-boost-kicker">YOUR PROGRESS QUEST</span></div>
       <div className="gd-boost-level-row"><div className="gd-boost-level"><span>LEVEL</span><strong>{level}</strong></div><div className="gd-boost-xp"><strong>{xp.toLocaleString()}</strong><span>XP EARNED</span></div><div className="gd-boost-progress-copy"><strong>{Math.round(levelProgress)}% to level {level + 1}</strong><span>{750 - (xp % 750)} XP to your next level</span></div></div>
       <div className="gd-boost-track" role="progressbar" aria-label="Progress to next level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(levelProgress)}><i style={{ width: levelProgress + "%" }} /></div>
       <p className="gd-boost-note">{resultsCount ? "Every saved semester adds 250 XP. Keep building your academic story." : "Your first saved semester starts your progress quest. Ready when you are."}</p>
