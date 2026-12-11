@@ -2214,3 +2214,19 @@
     gap:6px!important;
   }
 }
+
+
+/* Clear, premium backlog re-check action for D-grade subjects. */
+.sp-subject-row-actions .sp-backlog-reupdate{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+ min-width:112px!important;min-height:34px!important;padding:7px 11px!important;
+ border:1px solid #b94350!important;border-radius:10px!important;
+ background:linear-gradient(135deg,#fff5f5,#ffe8ea)!important;color:#a52d3a!important;
+ font-size:10px!important;font-weight:900!important;letter-spacing:.01em!important;
+ box-shadow:0 2px 7px rgba(166,45,58,.09)!important;white-space:nowrap!important;
+}
+.sp-subject-row-actions .sp-backlog-reupdate:hover,.sp-subject-row-actions .sp-backlog-reupdate:focus-visible{
+ border-color:#a52d3a!important;background:linear-gradient(135deg,#b93443,#922637)!important;color:#fff!important;
+ box-shadow:0 4px 12px rgba(166,45,58,.2)!important;outline-offset:2px;
+}
+.sp-subject-row-actions .sp-backlog-reupdate:before{content:"↻";font-size:14px;line-height:1}
