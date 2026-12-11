@@ -48,7 +48,7 @@ test("first-year common-subject PDFs accept explicit ALL BRANCHES rows", () => {
   ];
   assert.deepEqual(
     extractSubjectResultGrades(lines, "BT25F06F007", ["information technology", "information tech"]),
-    { enrollmentFound: true, grades: [{ courseCode: "MABSC1003", grade: "A", courseName: "Engineering Mathematics" }] },
+    { enrollmentFound: true, grades: [{ courseCode: "MABSC1003", grade: "A" }] },
   );
 });
 
