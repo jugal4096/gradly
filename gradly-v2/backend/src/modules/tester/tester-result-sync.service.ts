@@ -1269,6 +1269,56 @@ export function isRestrictedGecaResultFetch(_session: Pick<GecaResultSession, "i
   return false;
 }
 
+type GecaResultDocumentLink = {
+  title: string;
+  url: string;
+  academicSection: GecaAcademicSection | null;
+  sectionSemester: number | null;
+};
+const RESULT_DOCUMENT_CACHE_TTL_MS = 5 * 60 * 1000;
+const RESULT_DOCUMENT_CACHE_MAX_SESSIONS = 12;
+const resultDocumentCache = new Map<string, { expiresAt: number; promise: Promise<GecaResultDocumentLink[]> }>();
+
+/** Cache the GECA session HTML/PDF index once per result session, not once per student. */
+async function listGecaResultDocuments(session: GecaResultSession): Promise<GecaResultDocumentLink[]> {
+  const cached = resultDocumentCache.get(session.id);
+  if (cached && cached.expiresAt > Date.now()) {
+    resultDocumentCache.delete(session.id);
+    resultDocumentCache.set(session.id, cached);
+    return cached.promise;
+  }
+  if (cached) resultDocumentCache.delete(session.id);
+  const promise = (async () => {
+    const html = await fetchGecaText(session.url);
+    const documents: GecaResultDocumentLink[] = [];
+    for (const anchor of html.matchAll(/<a\b[^>]*href=["']([^"']+\.pdf(?:\?[^"']*)?)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+      const url = safeGecaUrl(anchor[1]);
+      if (!url) continue;
+      documents.push({
+        title: plainText(anchor[2]) || decodeURIComponent(url.split("/").pop() || "Result PDF"),
+        url,
+        academicSection: academicSectionBeforeLink(html.slice(0, anchor.index)),
+        sectionSemester: academicSemesterBeforeLink(html.slice(0, anchor.index)),
+      });
+    }
+    return Array.from(new Map(documents.map(item => [item.url, item])).values())
+      .filter(item => !NON_RESULT_PDF_PATTERN.test(item.title + " " + item.url));
+  })();
+  const entry = { expiresAt: Date.now() + RESULT_DOCUMENT_CACHE_TTL_MS, promise };
+  resultDocumentCache.set(session.id, entry);
+  while (resultDocumentCache.size > RESULT_DOCUMENT_CACHE_MAX_SESSIONS) {
+    const oldest = resultDocumentCache.keys().next().value;
+    if (!oldest) break;
+    resultDocumentCache.delete(oldest);
+  }
+  try {
+    return await promise;
+  } catch (error) {
+    if (resultDocumentCache.get(session.id) === entry) resultDocumentCache.delete(session.id);
+    throw error;
+  }
+}
+
 
 export async function discoverGecaEnrollmentCandidates(input: {
   resultId: string; programme: string; admissionYear: number; admissionMode: "F" | "S";
@@ -1286,16 +1336,7 @@ export async function discoverGecaEnrollmentCandidates(input: {
   const sessions = await listGecaResultSessions();
   const session = sessions.find(item => item.id === resultId);
   if (!session) throw new Error("The selected examination session is no longer available on the GECA portal.");
-  const html = await fetchGecaText(session.url);
-  const docs: Array<{title:string;url:string;academicSection:GecaAcademicSection|null;sectionSemester:number|null}> = [];
-  for (const anchor of html.matchAll(/<a\b[^>]*href=["']([^"']+\.pdf(?:\?[^"']*)?)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    const url = safeGecaUrl(anchor[1]);
-    if (!url) continue;
-    docs.push({ title: plainText(anchor[2]) || decodeURIComponent(url.split("/").pop() || "Result PDF"), url,
-      academicSection: academicSectionBeforeLink(html.slice(0, anchor.index)), sectionSemester: academicSemesterBeforeLink(html.slice(0, anchor.index)) });
-  }
-  const unique = Array.from(new Map(docs.map(item=>[item.url,item])).values())
-    .filter(item=>!NON_RESULT_PDF_PATTERN.test(item.title+" "+item.url));
+  const unique = await listGecaResultDocuments(session);
   const branchTerms = branchTermsForEnrollment(programme, branchCode);
   const prefixes = subjectPrefixesForEnrollment(programme, branchCode);
   const branchDocs = selectGecaBranchDocuments(unique, branchTerms, prefixes);
@@ -1535,20 +1576,7 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   const session = sessions.find(item => item.id === resultId);
   if (!session) throw new Error("The selected examination session is no longer available on the GECA portal.");
 
-  const html = await fetchGecaText(session.url);
-  const documents: Array<{ title: string; url: string; academicSection: GecaAcademicSection | null; sectionSemester: number | null }> = [];
-  for (const anchor of html.matchAll(/<a\b[^>]*href=["']([^"']+\.pdf(?:\?[^"']*)?)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    const url = safeGecaUrl(anchor[1]);
-    if (!url) continue;
-    documents.push({
-      title: plainText(anchor[2]) || decodeURIComponent(url.split("/").pop() || "Result PDF"),
-      url,
-      academicSection: academicSectionBeforeLink(html.slice(0, anchor.index)),
-      sectionSemester: academicSemesterBeforeLink(html.slice(0, anchor.index)),
-    });
-  }
-  const unique = Array.from(new Map(documents.map(item => [item.url, item])).values())
-    .filter(item => !NON_RESULT_PDF_PATTERN.test(item.title + " " + item.url));
+  const unique = await listGecaResultDocuments(session);
   if (!unique.length) throw new Error("No examination result PDFs were linked to this GECA session after excluding general college documents.");
 
   const expectedAcademicSections = academicSectionsForEnrollment(enrollment, session.title, selectedSemester);
