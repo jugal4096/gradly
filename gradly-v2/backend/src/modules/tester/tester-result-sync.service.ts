@@ -21,6 +21,8 @@ export type GecaMatchedDocument = {
   semester: number | null;
   academicSection?: GecaAcademicSection | null;
   grades: GecaMatchedGrade[];
+  sourceDocuments?: string[];
+  conflicts?: Array<{ courseCode: string; grades: string[]; documents: string[] }>;
 };
 
 let sessionCache: { expiresAt: number; sessions: GecaResultSession[] } | null = null;
@@ -1265,6 +1267,64 @@ export function selectGecaBranchDocuments<T extends { title: string; url: string
   });
 }
 
+/**
+ * Scope the fragmented-result aggregator to the single GECA First Year II
+ * Semester ESE April–May 2026 publication and its 2025 regular-entry cohort.
+ */
+export function isFirstYearAprilMay2026Target(
+  session: Pick<GecaResultSession, "id" | "title">,
+  enrollment: string,
+  selectedSemester?: number,
+  reExamTargetCourseCode?: string,
+): boolean {
+  return session.id === "3018" &&
+    /\\bESE\\s+APRIL[\\s-]*MAY\\s+2026\\b/i.test(session.title) &&
+    selectedSemester === 2 &&
+    !reExamTargetCourseCode &&
+    /^(?:BT|BE)25F\\d{2}F\\d{3}$/i.test(enrollment.trim());
+}
+
+/** Merge fragmented PDFs and withhold any subject whose official grades conflict. */
+export function aggregateFirstYearSemesterTwoResultDocuments(
+  documents: GecaMatchedDocument[],
+): GecaMatchedDocument | null {
+  if (!documents.length) return null;
+  const records = new Map<string, Array<{ grade: GecaMatchedGrade; document: string }>>();
+  const sourceDocuments = [...new Set(documents.map(document => document.title))];
+  for (const document of documents) {
+    for (const grade of document.grades) {
+      const code = grade.courseCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!code) continue;
+      const entries = records.get(code) || [];
+      entries.push({ grade, document: document.title });
+      records.set(code, entries);
+    }
+  }
+  const grades: GecaMatchedGrade[] = [];
+  const conflicts: Array<{ courseCode: string; grades: string[]; documents: string[] }> = [];
+  for (const [courseCode, entries] of records) {
+    const distinctGrades = [...new Set(entries.map(entry => entry.grade.grade.trim().toUpperCase()))];
+    if (distinctGrades.length > 1) {
+      conflicts.push({ courseCode, grades: distinctGrades, documents: [...new Set(entries.map(entry => entry.document))] });
+      continue;
+    }
+    const preferred = entries.find(entry => entry.grade.courseName) || entries[0];
+    grades.push({ ...preferred.grade, courseCode: preferred.grade.courseCode.trim(), grade: distinctGrades[0] });
+  }
+  const first = documents[0];
+  return {
+    title: "First Year Semester II · Consolidated ESE April–May 2026",
+    url: first.url,
+    programme: first.programme,
+    scheme: first.scheme,
+    semester: 2,
+    academicSection: "FIRST_YEAR",
+    grades,
+    sourceDocuments,
+    conflicts,
+  };
+}
+
 /** All published GECA sessions and semesters are eligible for online result retrieval. */
 export function isRestrictedGecaResultFetch(_session: Pick<GecaResultSession, "id">, _selectedSemester?: number): boolean {
   void _session;
@@ -1578,6 +1638,7 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   const sessions = await listGecaResultSessions();
   const session = sessions.find(item => item.id === resultId);
   if (!session) throw new Error("The selected examination session is no longer available on the GECA portal.");
+  const firstYearAprilMay2026 = isFirstYearAprilMay2026Target(session, enrollment, selectedSemester, reExamTargetCourseCode);
 
   const unique = await listGecaResultDocuments(session);
   if (!unique.length) throw new Error("No examination result PDFs were linked to this GECA session after excluding general college documents.");
@@ -1604,7 +1665,9 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
     const branchMatches = selectGecaBranchDocuments(items, branchTerms, subjectPrefixes);
     return selectGecaSemesterDocuments(branchMatches, selectedSemester);
   };
-  const candidates = filterBranchAndSemester(eligibleDocuments);
+  // This publication is fragmented: scan all branch + Semester II PDFs, not
+  // just links under the nearest academic-year heading.
+  const candidates = (firstYearAprilMay2026 ? filterBranchAndSemester(unique) : filterBranchAndSemester(eligibleDocuments)).slice(0, MAX_RESULT_PDFS);
   const fallbackCandidates = filterBranchAndSemester(unique);
   if (!candidates.length) {
     throw new Error(
@@ -1701,6 +1764,11 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   // populate the process cache for the next scan.
   const titleEnrichment = enrichMissingCourseTitlesFromOfficialCatalogue(matches, enrollment);
   await Promise.race([titleEnrichment, new Promise<void>(resolve => setTimeout(resolve, 500))]);
+
+  if (firstYearAprilMay2026) {
+    const consolidated = aggregateFirstYearSemesterTwoResultDocuments(matches);
+    matches.splice(0, matches.length, ...(consolidated ? [consolidated] : []));
+  }
 
   // Never present a partial scan as a definitive "no result" or allow a
   // partial official grade set to be applied. Both Student and Tester use this
