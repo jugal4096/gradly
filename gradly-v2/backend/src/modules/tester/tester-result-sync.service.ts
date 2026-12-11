@@ -1021,7 +1021,11 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
           const consolidated = extractMatchingGrades(lines, enrollment);
           const branchGrades = consolidated.grades.filter(grade => {
             const code = compactPdfText(grade.courseCode);
-            return subjectPrefixes.some(prefix => code.startsWith(prefix.toUpperCase()));
+            // MABSC is GECA's common first-year basic-science course family,
+            // shared across branches and therefore not covered by the
+            // programme-specific subject prefix list.
+            return /^MABSC\\d{4}$/.test(code) ||
+              subjectPrefixes.some(prefix => code.startsWith(prefix.toUpperCase()));
           });
           return { grades: branchGrades, enrollmentFound: subjectTable.enrollmentFound || consolidated.enrollmentFound };
         })()
