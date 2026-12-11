@@ -2254,7 +2254,7 @@
 
 /* Keep frequent grade clicks cheap on lower-powered devices. */
 .sp-curriculum-row{
-  contain:layout paint;
+  contain:layout style;
   isolation:isolate;
 }
 .sp-curriculum-row .sp-grade-options,
