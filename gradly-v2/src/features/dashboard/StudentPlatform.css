@@ -5528,3 +5528,51 @@
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Keep subject controls in a dedicated action cell so OE/HS removal and
+   backlog re-update never overflow the subject grid. */
+.sp-curriculum-head,.sp-curriculum-row{
+  grid-template-columns:minmax(190px,1.5fr) minmax(105px,.72fr) minmax(110px,.78fr) 68px minmax(190px,1.35fr) minmax(100px,auto)!important;
+}
+.sp-subject-row-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px;
+  min-width:0;
+  white-space:nowrap;
+}
+.sp-backlog-reupdate{
+  width:auto!important;
+  min-width:88px!important;
+  height:32px!important;
+  padding:5px 8px!important;
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+}
+.sp-clear-subject-grade{
+  width:auto!important;
+  min-width:42px;
+  height:30px;
+  padding:0 7px!important;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.sp-subject-row-actions .sp-remove{
+  width:28px;
+  height:30px;
+  flex:0 0 28px;
+  border-radius:8px;
+  display:grid;
+  place-items:center;
+  background:#fff4f1;
+  color:#a94b3e;
+  border:1px solid #f0d4ce;
+}
+@media(max-width:760px){
+  .sp-subject-row-actions{gap:4px}
+  .sp-backlog-reupdate{min-width:82px!important;font-size:10px!important}
+}
