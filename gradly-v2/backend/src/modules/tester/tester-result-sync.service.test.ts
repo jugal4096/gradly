@@ -202,6 +202,35 @@ test("branch filtering never falls back to unrelated PDFs when no branch label m
   );
 });
 
+test("branch filtering admits newer GECA subject code families for the selected branch", () => {
+  const civil = [
+    { title: "CEIKS1001_RESULT", url: "https://geca.ac.in/CEIKS1001_RESULT.pdf" },
+    { title: "ITELC3003_RESULT", url: "https://geca.ac.in/ITELC3003_RESULT.pdf" },
+  ];
+  assert.deepEqual(selectGecaBranchDocuments(civil, ["civil"], ["CE", "IN"]), [civil[0]]);
+  assert.deepEqual(selectGecaBranchDocuments(civil, ["information technology"], ["IT", "IN"]), [civil[1]]);
+});
+
+test("consolidated parser retains newly introduced CEIKS and ITELC subject columns", () => {
+  const enrollment = "BT25F06F004";
+  const codes = ["ITELC3003", "INMDM2005"];
+  const lines = [
+    { text: codes.join(" "), items: codes.map((code, index) => ({ text: code, x: 200 + index * 120, y: 700 })) },
+    { text: enrollment + " A B+", items: [
+      { text: enrollment, x: 70, y: 680 },
+      { text: "A", x: 200, y: 680 },
+      { text: "B+", x: 320, y: 680 },
+    ] },
+  ];
+  assert.deepEqual(extractMatchingGrades(lines, enrollment), {
+    enrollmentFound: true,
+    grades: [
+      { courseCode: "ITELC3003", grade: "A" },
+      { courseCode: "INMDM2005", grade: "B+" },
+    ],
+  });
+});
+
 test("branch filtering accepts only known subject-code prefixes for the selected branch", () => {
   const documents = [
     { title: "CEESC1005_RESULT", url: "https://geca.ac.in/subject.pdf" },
