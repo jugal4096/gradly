@@ -12,6 +12,8 @@ type ResultDocument = {
   scheme: string | null;
   semester: number | null;
   grades: ResultGrade[];
+  sourceDocuments?: string[];
+  conflicts?: Array<{ courseCode: string; grades: string[]; documents: string[] }>;
 };
 type MatchResponse = {
   session: ResultSession;
@@ -197,7 +199,12 @@ export default function StudentOnlineResultSync({
       setScan(body as MatchResponse);
       const matchedDocuments = (body.matches || []) as ResultDocument[];
       const matchingDocument = matchedDocuments.find(document => resultDocumentSemester(document) === selectedSemester && document.grades.some(row => row.courseCode.trim()));
-      if (matchingDocument) await applyDocument(matchingDocument, session.title);
+      const conflictingDocument = matchedDocuments.find(document => document.conflicts?.length);
+      if (conflictingDocument) {
+        const conflicts = conflictingDocument.conflicts || [];
+        setError("GECA has conflicting official grades for " + conflicts.map(item => item.courseCode + " (" + item.grades.join(" / ") + ")").join(", ") + ". No grades were applied. Please report this result for verification.");
+        setNotice("");
+      } else if (matchingDocument) await applyDocument(matchingDocument, session.title);
       else if (!body.matches?.length && Number(body.enrollmentHits) > 0) setNotice("Your enrollment was found, but the result could not be read. No grades were applied.");
       else if (!body.matches?.length) setNotice("Your enrollment was not found in this examination session.");
       else setNotice("No usable result for Semester " + selectedSemester + " was found in this examination session. Other-semester PDFs were ignored.");
@@ -494,7 +501,7 @@ export default function StudentOnlineResultSync({
           const backlogRows = validRows.filter(row => row.grade.toUpperCase() === "D");
           const canApply = resultDocumentSemester(document) === selectedSemester && validRows.length > 0;
           return <article className="sp-online-match" key={document.url}>
-            <div className="sp-online-match-top"><div><b>{document.title}</b><small>{document.scheme || "Scheme not detected"} · Semester {resultDocumentSemester(document)}</small></div><span>{validRows.length} subjects</span></div>
+            <div className="sp-online-match-top"><div><b>{document.title}</b><small>{document.scheme || "Scheme not detected"} · Semester {resultDocumentSemester(document)}</small>{document.sourceDocuments?.length ? <small>Combined from {document.sourceDocuments.length} official PDFs</small> : null}</div><span>{validRows.length} subjects</span></div>
             <div className="sp-online-result-summary">
               <div><strong>{validRows.length}</strong><span>Official subjects</span></div>
               <div><strong>{validRows.length - backlogRows.length}</strong><span>Cleared</span></div>
