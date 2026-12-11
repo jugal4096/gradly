@@ -276,7 +276,7 @@ export default function TesterOnlineResultSync({
     const registryBody = await registryResponse.json();
     if (!registryResponse.ok || !Array.isArray(registryBody.data)) throw new Error(registryBody.message || "The shared subject catalogue could not be checked.");
     const databaseRegistry = Object.fromEntries(registryBody.data.map((item:any) => [normalizeCourseCode(item.courseCode), { courseName:String(item.courseName||""), credits:Number(item.credits), courseCategory:String(item.courseCategory||"") }]));
-    const discoveredRegistry = { ...persistedTesterRegistry, ...testerDiscoveredRegistry, ...databaseRegistry };
+    const discoveredRegistry = databaseRegistry;
     setTesterDiscoveredRegistry(discoveredRegistry);
     try { testerStorageSet(testerRegistryKey, JSON.stringify(discoveredRegistry)); } catch { /* Database remains canonical. */ }
     const mappedRows = sourceRows.map(row => {
