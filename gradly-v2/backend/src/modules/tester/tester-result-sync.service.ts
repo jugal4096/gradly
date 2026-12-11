@@ -1309,7 +1309,9 @@ export function aggregateFirstYearSemesterTwoResultDocuments(
       continue;
     }
     const preferred = entries.find(entry => entry.grade.courseName) || entries[0];
-    grades.push({ ...preferred.grade, courseCode: preferred.grade.courseCode.trim(), grade: distinctGrades[0] });
+    const onlyGrade = distinctGrades[0];
+    if (!preferred || !onlyGrade) continue;
+    grades.push({ ...preferred.grade, courseCode: preferred.grade.courseCode.trim(), grade: onlyGrade });
   }
   const first = documents[0];
   return {
@@ -1686,6 +1688,7 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   let parseFailures = 0;
   let downloadFailures = 0;
   const failedDocuments: string[] = [];
+  const unparsedEnrollmentDocuments: string[] = [];
   const scannedUrls = new Set<string>();
 
   const scanDocuments = async (batch: Array<{ title: string; url: string; academicSection: GecaAcademicSection | null; sectionSemester: number | null }>) => {
@@ -1721,7 +1724,10 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
                 courseCodes: parsed.document.grades.map(row => row.courseCode),
               });
             }
-          } else if (parsed.enrollmentFound) parseFailures++;
+          } else if (parsed.enrollmentFound) {
+            parseFailures++;
+            unparsedEnrollmentDocuments.push(document.title);
+          }
           if (parsed.error) {
             downloadFailures++;
             failedDocuments.push(document.title);
@@ -1782,11 +1788,18 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
   // enrollment match. Keep the scan status visible so the client can distinguish
   // a complete archive scan from a partial one, but return any matched official
   // result documents. Only report a hard failure when no usable match exists.
-  if (firstYearAprilMay2026 && downloadFailures > 0) {
-    const examples = failedDocuments.slice(0, 3).join(", ");
+  if (firstYearAprilMay2026 && (downloadFailures > 0 || unparsedEnrollmentDocuments.length > 0)) {
+    const problems = [
+      ...failedDocuments.slice(0, 2),
+      ...unparsedEnrollmentDocuments.slice(0, 2),
+    ];
+    const details = [
+      downloadFailures ? downloadFailures + " PDF(s) could not be downloaded or inspected" : "",
+      unparsedEnrollmentDocuments.length ? unparsedEnrollmentDocuments.length + " PDF(s) contained the enrollment but could not be parsed" : "",
+    ].filter(Boolean).join("; ");
     throw new Error(
-      "The fragmented GECA First Year Semester II result is not fully scanned: " + downloadFailures + " official PDF(s) could not be inspected" +
-      (examples ? " (" + examples + ")" : "") +
+      "The fragmented GECA First Year Semester II result is not fully verified: " + details +
+      (problems.length ? " (" + [...new Set(problems)].join(", ") + ")" : "") +
       ". No grades were applied because the consolidated result may be incomplete. Retry when the GECA portal is stable.",
     );
   }
