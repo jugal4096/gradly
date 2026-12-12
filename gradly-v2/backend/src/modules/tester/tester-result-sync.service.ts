@@ -856,15 +856,15 @@ export function extractSubjectResultGrades(
         const fallbackTitleItems = localItems.filter(item =>
           item.x >= Math.min(courseNameX, codeX) - 160 &&
           item.x < Math.min(codeX, branchX) - 8 &&
-          !/[A-Z]{2,6}\\d{4}/i.test(item.text) &&
+          !/[A-Z]{2,6}\d{4}/i.test(item.text) &&
           !ENROLLMENT_PATTERN.test(item.text) &&
-          !/^\\d+$/.test(item.text.trim()) &&
+          !/^\d+$/.test(item.text.trim()) &&
           !GRADE_TOKEN_PATTERN.test(item.text.trim()),
         );
         candidateName = fallbackTitleItems
           .map(item => item.text)
           .join(" ")
-          .replace(/\\s+/g, " ")
+          .replace(/\s+/g, " ")
           .trim();
       }
 
