@@ -1299,6 +1299,26 @@ export function isFirstYearAprilMay2026Target(
     /^(?:BT|BE)25F\d{2}F\d{3}$/i.test(enrollment.trim());
 }
 
+/**
+ * GECA's ESE April-May 2026 First Year Semester II result was published as
+ * individual subject PDFs. Those official links often contain no semester
+ * heading and the subject tables may omit a SEM column. For this one narrowly
+ * identified publication/target only, first-year 1xxx course codes are
+ * accepted as Semester II candidates after the normal enrollment + branch
+ * checks have succeeded. Never use this fallback for another session,
+ * semester, enrollment cohort, or re-exam.
+ */
+export function isVerifiedFirstYearSemesterTwoSubjectPdf(
+  firstYearAprilMay2026: boolean,
+  title: string,
+  grades: GecaMatchedGrade[],
+): boolean {
+  return firstYearAprilMay2026 &&
+    /_[ ]?RESULT(?:\\.PDF)?$/i.test(title.trim()) &&
+    grades.length > 0 &&
+    grades.every(grade => /^[A-Z]{2,6}1\\d{3}$/i.test(grade.courseCode.trim()));
+}
+
 /** Merge fragmented PDFs and withhold any subject whose official grades conflict. */
 export function aggregateFirstYearSemesterTwoResultDocuments(
   documents: GecaMatchedDocument[],
@@ -1722,7 +1742,13 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
             // Never import a document whose extracted semester differs from
             // the semester the student selected.
             const inferredSemester = parsed.document.semester === null
-              ? inferGecaSemesterFromCourseCodes(branchCode, parsed.document.grades) ?? document.sectionSemester
+              ? inferGecaSemesterFromCourseCodes(branchCode, parsed.document.grades) ??
+                document.sectionSemester ??
+                (selectedSemester === 2 && isVerifiedFirstYearSemesterTwoSubjectPdf(
+                  firstYearAprilMay2026,
+                  document.title,
+                  parsed.document.grades,
+                ) ? 2 : null)
               : parsed.document.semester;
             const semesterMatches = selectedSemester == null
               ? parsed.document.semester == null
