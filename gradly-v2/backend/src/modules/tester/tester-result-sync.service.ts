@@ -313,7 +313,7 @@ function courseTitleFromCodeCell(text: string, courseCode: string): string | und
     value
       // Some PDF.js text layers serialize line breaks as the two literal
       // characters "\\n" instead of an actual newline.
-      .replace(/\\\\[nr]/g, " ")
+      .replace(/\\[nr]/g, " ")
       .split(/\r?\n/)
       .map(part => part.trim())
       .filter(Boolean)
