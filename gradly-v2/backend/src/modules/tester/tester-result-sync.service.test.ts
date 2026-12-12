@@ -4,6 +4,7 @@ import {
   academicSectionsForEnrollment,
   aggregateFirstYearSemesterTwoResultDocuments,
   isFirstYearAprilMay2026Target,
+  isVerifiedFirstYearSemesterTwoSubjectPdf,
   selectGecaAcademicDocuments,
   selectGecaBranchDocuments,
   selectGecaSemesterDocuments,
@@ -28,6 +29,18 @@ test("fragmented aggregation is restricted to GECA First Year Semester II ESE Ap
   assert.equal(isFirstYearAprilMay2026Target(session, "BT25F06F001", 2, "ITPCC1001"), false);
 });
 
+
+test("unlabelled individual PDFs are semester-validated only for the official first-year Semester II publication", () => {
+  const grades = [{ courseCode: "MABSC1003", grade: "A" }];
+  assert.equal(isVerifiedFirstYearSemesterTwoSubjectPdf(true, "MABSC1003_RESULT", grades), true);
+  assert.equal(isVerifiedFirstYearSemesterTwoSubjectPdf(true, "CEESC1003_RESULT", [
+    { courseCode: "CEESC1003", grade: "A" },
+    { courseCode: "ITPCC2001", grade: "B+" },
+  ]), false);
+  assert.equal(isVerifiedFirstYearSemesterTwoSubjectPdf(false, "MABSC1003_RESULT", grades), false);
+  assert.equal(isVerifiedFirstYearSemesterTwoSubjectPdf(true, "CIVIL ENGINEERING II SEM REGULAR", grades), false);
+  assert.equal(isVerifiedFirstYearSemesterTwoSubjectPdf(true, "MABSC1003_RESULT", []), false);
+});
 
 test("first-year common-subject PDFs accept explicit ALL BRANCHES rows", () => {
   const lines = [
