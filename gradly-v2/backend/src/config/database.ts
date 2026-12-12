@@ -10,12 +10,12 @@ export const pool = new Pool({
     rejectUnauthorized: false,
   },
 
-  // Supabase shared session mode has a finite client limit. Keep each
-  // application process small and avoid periodic socket churn.
+  // Keep the per-process footprint small for Supabase shared session mode.
+  // Recycle idle/aged sockets before the pooler or network silently drops them.
   max: 2,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 15000,
-  // Leave maxLifetimeSeconds at pg-pool's default (0 = no forced rotation).
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 10000,
+  maxLifetimeSeconds: 60,
   keepAlive: true,
   keepAliveInitialDelayMillis: 5000,
 });
@@ -30,8 +30,8 @@ pool.on("error", (error) => {
 
 const TRANSIENT_DATABASE_CODES = new Set([
   "ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EPIPE", "ENOTFOUND",
-  "EAI_AGAIN", "08000", "08003", "08006", "08001", "57P01", "57P02", "57P03",
-  "EMAXCONNSESSION",
+  "EAI_AGAIN", "ECONNABORTED", "08000", "08003", "08006", "08001",
+  "57P01", "57P02", "57P03", "57P05", "EMAXCONNSESSION",
 ]);
 
 /** pg-pool can wrap a socket or Supavisor error, so inspect the full cause chain. */
@@ -44,7 +44,7 @@ function isTransientDatabaseError(error: unknown): boolean {
     if (!current || typeof current !== "object" || visited.has(current)) continue;
     visited.add(current);
 
-    const candidate = current as { code?: unknown; message?: unknown; cause?: unknown };
+    const candidate = current as { code?: unknown; message?: unknown; cause?: unknown; errors?: unknown };
     const code = String(candidate.code || "");
     const message = String(candidate.message || "");
     if (
@@ -54,6 +54,7 @@ function isTransientDatabaseError(error: unknown): boolean {
       return true;
     }
     if (candidate.cause) pending.push(candidate.cause);
+    if (Array.isArray(candidate.errors)) pending.push(...candidate.errors);
   }
 
   return false;
@@ -65,14 +66,14 @@ function isTransientDatabaseError(error: unknown): boolean {
  */
 export async function queryWithRetry(text: string, values?: unknown[]) {
   let lastError: unknown;
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
     try {
       return await pool.query(text, values as never[] | undefined);
     } catch (error) {
       lastError = error;
-      if (!isTransientDatabaseError(error) || attempt === 3) throw error;
-      // Back off instead of immediately adding more connection pressure.
-      await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+      if (!isTransientDatabaseError(error) || attempt === 4) throw error;
+      // Give Supavisor time to discard the dead socket and hand out a fresh one.
+      await new Promise(resolve => setTimeout(resolve, attempt * 750));
     }
   }
   throw lastError;

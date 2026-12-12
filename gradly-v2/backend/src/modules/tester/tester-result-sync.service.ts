@@ -310,7 +310,14 @@ function courseTitleFromCodeCell(text: string, courseCode: string): string | und
   const before = text.slice(0, codeAt).split(/\b[A-Z]{2,6}\d{4}\b/i).pop() || "";
   const after = text.slice(codeAt + courseCode.length).split(/\b[A-Z]{2,6}\d{4}\b/i)[0] || "";
   const candidates = [after, before].map(value =>
-    value.split(/\r?\n/).map(part => part.trim()).filter(Boolean).join(" "),
+    value
+      // Some PDF.js text layers serialize line breaks as the two literal
+      // characters "\\n" instead of an actual newline.
+      .replace(/\\[nr]/g, " ")
+      .split(/\r?\n/)
+      .map(part => part.trim())
+      .filter(Boolean)
+      .join(" "),
   );
   return candidates.find(isUsableCourseTitle);
 }
@@ -801,7 +808,18 @@ export function extractSubjectResultGrades(
       .map(item => item.text)
       .join(" ")
       .toLowerCase();
-    if (!branchTerms.some(term => branchText.includes(term.toLowerCase()))) continue;
+    // GECA's first-year common-subject PDFs (for example MABSC1003)
+    // can label the branch column as "ALL BRANCHES", "COMMON TO ALL",
+    // or "FIRST YEAR" instead of repeating each programme's branch name.
+    // These labels are explicit scope declarations, so they are safe to
+    // accept for a matching enrollment; arbitrary/blank branch cells remain
+    // rejected to avoid importing another branch's result.
+    const compactBranchText = normalized(branchText);
+    const isCommonBranchRow =
+      /ALL(?:THE)?BRANCH(?:ES)?/.test(compactBranchText) ||
+      /COMMON(?:TOALL)?BRANCH(?:ES)?/.test(compactBranchText) ||
+      /FIRSTYEAR/.test(compactBranchText);
+    if (!isCommonBranchRow && !branchTerms.some(term => branchText.includes(term.toLowerCase()))) continue;
 
     // Prefer a code near the CCODE column, but tolerate GECA's shifted and
     // split text items by checking the complete target-row text as fallback.
@@ -828,7 +846,28 @@ export function extractSubjectResultGrades(
         item.x < Math.max(courseNameX, codeX) - 8 &&
         Math.abs(item.x - courseNameX) <= 220,
       );
-      const candidateName = titleItems.map(item => item.text).join(" ").replace(/\s+/g, " ").trim();
+      let candidateName = titleItems.map(item => item.text).join(" ").replace(/\s+/g, " ").trim();
+
+      // In some GECA tables the COURSENAME header is shifted right of the
+      // actual title cell. If the narrow header-aligned window misses it,
+      // inspect only the row segment immediately before the course-code
+      // column; branch, grade, enrollment and code cells remain excluded.
+      if (!isUsableCourseTitle(candidateName)) {
+        const fallbackTitleItems = localItems.filter(item =>
+          item.x >= Math.min(courseNameX, codeX) - 160 &&
+          item.x < Math.min(codeX, branchX) - 8 &&
+          !/[A-Z]{2,6}\d{4}/i.test(item.text) &&
+          !ENROLLMENT_PATTERN.test(item.text) &&
+          !/^\d+$/.test(item.text.trim()) &&
+          !GRADE_TOKEN_PATTERN.test(item.text.trim()),
+        );
+        candidateName = fallbackTitleItems
+          .map(item => item.text)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
       matches.set(courseCode, {
         courseCode,
         grade: grade === "-" ? "" : grade,
@@ -1010,7 +1049,11 @@ async function readResultPdfUnlocked(url: string, title: string, enrollment: str
           const consolidated = extractMatchingGrades(lines, enrollment);
           const branchGrades = consolidated.grades.filter(grade => {
             const code = compactPdfText(grade.courseCode);
-            return subjectPrefixes.some(prefix => code.startsWith(prefix.toUpperCase()));
+            // MABSC is GECA's common first-year basic-science course family,
+            // shared across branches and therefore not covered by the
+            // programme-specific subject prefix list.
+            return /^MABSC\d{4}$/.test(code) ||
+              subjectPrefixes.some(prefix => code.startsWith(prefix.toUpperCase()));
           });
           return { grades: branchGrades, enrollmentFound: subjectTable.enrollmentFound || consolidated.enrollmentFound };
         })()
@@ -1282,6 +1325,26 @@ export function isFirstYearAprilMay2026Target(
     selectedSemester === 2 &&
     !reExamTargetCourseCode &&
     /^(?:BT|BE)25F\d{2}F\d{3}$/i.test(enrollment.trim());
+}
+
+/**
+ * GECA's ESE April-May 2026 First Year Semester II result was published as
+ * individual subject PDFs. Those official links often contain no semester
+ * heading and the subject tables may omit a SEM column. For this one narrowly
+ * identified publication/target only, first-year 1xxx course codes are
+ * accepted as Semester II candidates after the normal enrollment + branch
+ * checks have succeeded. Never use this fallback for another session,
+ * semester, enrollment cohort, or re-exam.
+ */
+export function isVerifiedFirstYearSemesterTwoSubjectPdf(
+  firstYearAprilMay2026: boolean,
+  title: string,
+  grades: GecaMatchedGrade[],
+): boolean {
+  return firstYearAprilMay2026 &&
+    /_[ ]?RESULT(?:\.PDF)?$/i.test(title.trim()) &&
+    grades.length > 0 &&
+    grades.every(grade => /^[A-Z]{2,6}1\d{3}$/i.test(grade.courseCode.trim()));
 }
 
 /** Merge fragmented PDFs and withhold any subject whose official grades conflict. */
@@ -1707,7 +1770,13 @@ export async function findGecaEnrollmentResults(resultId: string, enrollmentNumb
             // Never import a document whose extracted semester differs from
             // the semester the student selected.
             const inferredSemester = parsed.document.semester === null
-              ? inferGecaSemesterFromCourseCodes(branchCode, parsed.document.grades) ?? document.sectionSemester
+              ? inferGecaSemesterFromCourseCodes(branchCode, parsed.document.grades) ??
+                document.sectionSemester ??
+                (selectedSemester === 2 && isVerifiedFirstYearSemesterTwoSubjectPdf(
+                  firstYearAprilMay2026,
+                  document.title,
+                  parsed.document.grades,
+                ) ? 2 : null)
               : parsed.document.semester;
             const semesterMatches = selectedSemester == null
               ? parsed.document.semester == null

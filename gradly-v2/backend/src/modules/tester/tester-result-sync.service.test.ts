@@ -4,6 +4,7 @@ import {
   academicSectionsForEnrollment,
   aggregateFirstYearSemesterTwoResultDocuments,
   isFirstYearAprilMay2026Target,
+  isVerifiedFirstYearSemesterTwoSubjectPdf,
   selectGecaAcademicDocuments,
   selectGecaBranchDocuments,
   selectGecaSemesterDocuments,
@@ -26,6 +27,42 @@ test("fragmented aggregation is restricted to GECA First Year Semester II ESE Ap
   assert.equal(isFirstYearAprilMay2026Target(session, "BT24S06F001", 2), false);
   assert.equal(isFirstYearAprilMay2026Target({ id: "3017", title: "ESE APRIL-MAY 2026" }, "BT25F06F001", 2), false);
   assert.equal(isFirstYearAprilMay2026Target(session, "BT25F06F001", 2, "ITPCC1001"), false);
+});
+
+
+test("unlabelled individual PDFs are semester-validated only for the official first-year Semester II publication", () => {
+  const grades = [{ courseCode: "MABSC1003", grade: "A" }];
+  assert.equal(isVerifiedFirstYearSemesterTwoSubjectPdf(true, "MABSC1003_RESULT", grades), true);
+  assert.equal(isVerifiedFirstYearSemesterTwoSubjectPdf(true, "CEESC1003_RESULT", [
+    { courseCode: "CEESC1003", grade: "A" },
+    { courseCode: "ITPCC2001", grade: "B+" },
+  ]), false);
+  assert.equal(isVerifiedFirstYearSemesterTwoSubjectPdf(false, "MABSC1003_RESULT", grades), false);
+  assert.equal(isVerifiedFirstYearSemesterTwoSubjectPdf(true, "CIVIL ENGINEERING II SEM REGULAR", grades), false);
+  assert.equal(isVerifiedFirstYearSemesterTwoSubjectPdf(true, "MABSC1003_RESULT", []), false);
+});
+
+test("first-year common-subject PDFs accept explicit ALL BRANCHES rows", () => {
+  const lines = [
+    { text: "REGNO CCODE COURSENAME BRANCH GRADE", items: [
+      { text: "REGNO", x: 10, y: 700 },
+      { text: "CCODE", x: 100, y: 700 },
+      { text: "COURSENAME", x: 200, y: 700 },
+      { text: "BRANCH", x: 400, y: 700 },
+      { text: "GRADE", x: 500, y: 700 },
+    ] },
+    { text: "BT25F06F007 MABSC1003 Engineering Mathematics ALL BRANCHES A", items: [
+      { text: "BT25F06F007", x: 10, y: 680 },
+      { text: "MABSC1003", x: 100, y: 680 },
+      { text: "Engineering Mathematics", x: 200, y: 680 },
+      { text: "ALL BRANCHES", x: 400, y: 680 },
+      { text: "A", x: 500, y: 680 },
+    ] },
+  ];
+  assert.deepEqual(
+    extractSubjectResultGrades(lines, "BT25F06F007", ["information technology", "information tech"]),
+    { enrollmentFound: true, grades: [{ courseCode: "MABSC1003", grade: "A" }] },
+  );
 });
 
 test("fragmented first-year PDFs merge unique subjects and flag conflicting grades", () => {
