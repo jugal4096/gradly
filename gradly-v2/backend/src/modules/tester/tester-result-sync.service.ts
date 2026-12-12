@@ -310,7 +310,14 @@ function courseTitleFromCodeCell(text: string, courseCode: string): string | und
   const before = text.slice(0, codeAt).split(/\b[A-Z]{2,6}\d{4}\b/i).pop() || "";
   const after = text.slice(codeAt + courseCode.length).split(/\b[A-Z]{2,6}\d{4}\b/i)[0] || "";
   const candidates = [after, before].map(value =>
-    value.split(/\r?\n/).map(part => part.trim()).filter(Boolean).join(" "),
+    value
+      // Some PDF.js text layers serialize line breaks as the two literal
+      // characters "\\n" instead of an actual newline.
+      .replace(/\\\\[nr]/g, " ")
+      .split(/\r?\n/)
+      .map(part => part.trim())
+      .filter(Boolean)
+      .join(" "),
   );
   return candidates.find(isUsableCourseTitle);
 }
@@ -839,7 +846,28 @@ export function extractSubjectResultGrades(
         item.x < Math.max(courseNameX, codeX) - 8 &&
         Math.abs(item.x - courseNameX) <= 220,
       );
-      const candidateName = titleItems.map(item => item.text).join(" ").replace(/\s+/g, " ").trim();
+      let candidateName = titleItems.map(item => item.text).join(" ").replace(/\s+/g, " ").trim();
+
+      // In some GECA tables the COURSENAME header is shifted right of the
+      // actual title cell. If the narrow header-aligned window misses it,
+      // inspect only the row segment immediately before the course-code
+      // column; branch, grade, enrollment and code cells remain excluded.
+      if (!isUsableCourseTitle(candidateName)) {
+        const fallbackTitleItems = localItems.filter(item =>
+          item.x >= Math.min(courseNameX, codeX) - 160 &&
+          item.x < Math.min(codeX, branchX) - 8 &&
+          !/[A-Z]{2,6}\\d{4}/i.test(item.text) &&
+          !ENROLLMENT_PATTERN.test(item.text) &&
+          !/^\\d+$/.test(item.text.trim()) &&
+          !GRADE_TOKEN_PATTERN.test(item.text.trim()),
+        );
+        candidateName = fallbackTitleItems
+          .map(item => item.text)
+          .join(" ")
+          .replace(/\\s+/g, " ")
+          .trim();
+      }
+
       matches.set(courseCode, {
         courseCode,
         grade: grade === "-" ? "" : grade,
