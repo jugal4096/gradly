@@ -1314,9 +1314,9 @@ export function isVerifiedFirstYearSemesterTwoSubjectPdf(
   grades: GecaMatchedGrade[],
 ): boolean {
   return firstYearAprilMay2026 &&
-    /_[ ]?RESULT(?:\\.PDF)?$/i.test(title.trim()) &&
+    /_[ ]?RESULT(?:\.PDF)?$/i.test(title.trim()) &&
     grades.length > 0 &&
-    grades.every(grade => /^[A-Z]{2,6}1\\d{3}$/i.test(grade.courseCode.trim()));
+    grades.every(grade => /^[A-Z]{2,6}1\d{3}$/i.test(grade.courseCode.trim()));
 }
 
 /** Merge fragmented PDFs and withhold any subject whose official grades conflict. */
