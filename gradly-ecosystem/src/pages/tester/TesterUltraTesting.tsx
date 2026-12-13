@@ -143,40 +143,74 @@ export default function TesterUltraTesting() {
   async function fetchJson(url: string, init: RequestInit = {}) {
     const headers = new Headers(init.headers);
     headers.set("Authorization", "Bearer " + token);
-
-    // Keep the UI responsive when Render/GECA stalls. The backend now uses
-    // bounded upstream retries, so a 60-second client deadline is sufficient
-    // to surface a real failure without leaving a student stuck in processing.
-    const requestController = new AbortController();
     const callerSignal = init.signal;
-    let timedOut = false;
-    const timeoutId = window.setTimeout(() => {
-      timedOut = true;
-      requestController.abort();
-    }, 60_000);
-    const abortFromCaller = () => requestController.abort();
-    if (callerSignal?.aborted) requestController.abort();
-    else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+    const timeoutMs = 180_000;
+    const maxAttempts = 3;
+    let lastError: Error = new Error("The audit request failed.");
 
-    try {
-      let response: Response;
+    // Ultra Testing can inspect many official PDFs and Render may be cold or
+    // briefly busy. Retry read-only requests with a fresh request signal;
+    // never turn a transient timeout into a permanent failed student row.
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (callerSignal?.aborted) throw new DOMException("The audit was stopped.", "AbortError");
+      const requestController = new AbortController();
+      let timedOut = false;
+      let responseFailure = false;
+      let retryable = false;
+      const timeoutId = window.setTimeout(() => {
+        timedOut = true;
+        requestController.abort();
+      }, timeoutMs);
+      const abortFromCaller = () => requestController.abort();
+      callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+
       try {
-        response = await fetch(url, { ...init, headers, signal: requestController.signal });
-      } catch (reason) {
-        if (timedOut && !callerSignal?.aborted) {
-          throw new Error("The backend did not respond within 60 seconds. This scan was stopped to keep Ultra Testing responsive. Retry once; if it repeats, check the Render service logs and GECA availability.");
+        const response = await fetch(url, { ...init, headers, signal: requestController.signal });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          responseFailure = true;
+          lastError = new Error(body.message || "The audit request failed (HTTP " + response.status + ").");
+          retryable = response.status === 408 || response.status === 425 ||
+            response.status === 429 || response.status >= 500;
+          if (!retryable || attempt === maxAttempts) throw lastError;
+        } else {
+          return body;
         }
-        throw reason;
+      } catch (reason) {
+        if (callerSignal?.aborted) throw reason;
+        if (responseFailure) {
+          if (!retryable || attempt === maxAttempts) throw lastError;
+        } else {
+          lastError = timedOut
+            ? new Error("The backend did not respond within 180 seconds.")
+            : reason instanceof Error ? reason : new Error("Network request failed.");
+          retryable = timedOut || !(reason instanceof DOMException && reason.name === "AbortError");
+          if (!retryable || attempt === maxAttempts) throw lastError;
+        }
+      } finally {
+        window.clearTimeout(timeoutId);
+        callerSignal?.removeEventListener("abort", abortFromCaller);
       }
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.message || "The audit request failed.");
-      return body;
-    } finally {
-      window.clearTimeout(timeoutId);
-      callerSignal?.removeEventListener("abort", abortFromCaller);
-    }
-  }
 
+      const delayMs = attempt === 1 ? 1_500 : 4_000;
+      await new Promise<void>((resolve, reject) => {
+        if (callerSignal?.aborted) {
+          reject(new DOMException("The audit was stopped.", "AbortError"));
+          return;
+        }
+        const onAbort = () => {
+          window.clearTimeout(timer);
+          reject(new DOMException("The audit was stopped.", "AbortError"));
+        };
+        const timer = window.setTimeout(() => {
+          callerSignal?.removeEventListener("abort", onAbort);
+          resolve();
+        }, delayMs);
+        callerSignal?.addEventListener("abort", onAbort, { once: true });
+      });
+    }
+    throw lastError;
+  }
 
   async function runAudit() {
     if (!institution || !supportedInstitution || !token || !enrollmentList.length || enrollmentList.length > 100 || !selectedSessions.length || !selectedSemesters.length) {
@@ -383,10 +417,10 @@ export default function TesterUltraTesting() {
       }
     };
     try {
-      // Run a small number of student workflows concurrently. The backend's
-      // PDF parser remains serialized and extracted PDF text is cached per URL,
-      // while identity/catalogue requests and cached-result matching can overlap.
-      await Promise.all(Array.from({length:Math.min(3,enrollmentList.length)},()=>worker()));
+      // Keep two student workflows active. This preserves useful throughput
+      // while avoiding a burst of simultaneous Render/GECA archive scans that
+      // can starve profile resolution and trigger cascading timeouts.
+      await Promise.all(Array.from({length:Math.min(2,enrollmentList.length)},()=>worker()));
       if (controller.signal.aborted) { setRows(current=>current.map(row=>row.status==="processing"?{...row,status:"queued"}:row)); setNotice("Batch stopped. Completed student reports have been retained in this workspace; unprocessed enrollments remain queued."); }
       else setNotice("Batch audit finished. Review incomplete records and the consolidated discovery registry below.");
     } finally {
