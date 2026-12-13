@@ -236,15 +236,35 @@ export async function listGecaResultSessions(): Promise<GecaResultSession[]> {
     throw error;
   }
   const sessions: GecaResultSession[] = [];
+  // GECA has used more than one result-master table layout. Do not assume
+  // that the result link lives in the second <td>: locate it anywhere in the
+  // row, then prefer the first cell's label and fall back to the link text.
   for (const row of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
-    const cells = [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)];
-    if (cells.length < 2) continue;
-    const anchor = cells[1][1].match(/<a\b[^>]*href=["']([^"']*result\.aspx\?resultID=\d+[^"']*)["'][^>]*>/i);
-    if (!anchor) continue;
-    const url = safeGecaUrl(anchor[1]);
-    const id = anchor[1].match(/[?&]resultID=(\d+)/i)?.[1];
-    const title = plainText(cells[0][1]);
-    if (url && id && title) sessions.push({ id, title, url });
+    const rowHtml = row[1];
+    const cells = [...rowHtml.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)];
+    const anchors = [...rowHtml.matchAll(/<a\b[^>]*href=["']([^"']*result\.aspx\?[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi)];
+    for (const anchor of anchors) {
+      const url = safeGecaUrl(anchor[1]);
+      const id = anchor[1].match(/[?&]resultID=(\d+)/i)?.[1];
+      const firstCellTitle = cells.length ? plainText(cells[0][1]) : "";
+      const anchorTitle = plainText(anchor[2]);
+      const title = firstCellTitle && !/^\s*(?:view|details?|result|click here)\s*$/i.test(firstCellTitle)
+        ? firstCellTitle
+        : anchorTitle;
+      if (url && id && title) sessions.push({ id, title, url });
+    }
+  }
+  // Some archive revisions render the result list without table rows. Keep a
+  // second pass over official result links so those sessions are not omitted.
+  if (!sessions.length) {
+    for (const anchor of html.matchAll(/<a\b[^>]*href=["']([^"']*result\.aspx\?[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+      const url = safeGecaUrl(anchor[1]);
+      const id = anchor[1].match(/[?&]resultID=(\d+)/i)?.[1];
+      const title = plainText(anchor[2]);
+      if (url && id && title && !/^\s*(?:view|details?|result|click here)\s*$/i.test(title)) {
+        sessions.push({ id, title, url });
+      }
+    }
   }
   const unique = Array.from(new Map(sessions.map(item => [item.id, item])).values());
   if (!unique.length) {
