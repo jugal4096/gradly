@@ -955,7 +955,9 @@ async function getCachedPdfText(url: string): Promise<CachedPdfTextDocument> {
   }
   if (cached) pdfTextCache.delete(url);
 
-  const promise = (async () => {
+  // Serialize only the memory-heavy PDF.js extraction. Once text is cached,
+  // matching individual enrollment rows can proceed concurrently.
+  const promise = withPdfParser(async () => {
     const bytes = await downloadResultPdf(url);
     const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const pdf = await getDocument({
@@ -990,7 +992,7 @@ async function getCachedPdfText(url: string): Promise<CachedPdfTextDocument> {
       }
     }
     return { pages, metadataText };
-  })();
+  });
 
   const entry = { expiresAt: Date.now() + PDF_TEXT_CACHE_TTL_MS, promise };
   pdfTextCache.set(url, entry);
@@ -1124,9 +1126,9 @@ async function readResultPdf(
   sectionSemester?: number | null,
   sessionTitle = "",
 ) {
-  return withPdfParser(() =>
-    readResultPdfUnlocked(url, title, enrollment, reExamTargetCourseCode, academicSection, sectionSemester, sessionTitle)
-  );
+  // PDF.js extraction is serialized inside getCachedPdfText; enrollment-row
+  // matching below is lightweight and no longer blocks other student scans.
+  return readResultPdfUnlocked(url, title, enrollment, reExamTargetCourseCode, academicSection, sectionSemester, sessionTitle);
 }
 
 const BRANCH_NAMES: Record<string, string[]> = {
