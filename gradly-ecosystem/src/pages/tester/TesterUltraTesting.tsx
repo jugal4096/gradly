@@ -14,7 +14,7 @@ const ZERO_CREDIT_MANDATORY_CODES = new Set(["INMC2001", "INMC2010"]);
 const GECA_VERIFIED_CREDIT_OVERRIDES: Record<string, number> = { CSHNC0020: 4, INMDM9006: 3 };
 const AUTO_SCAN_BRANCHES = [{code:"01",name:"Civil Engineering"},{code:"02",name:"Mechanical Engineering"},{code:"03",name:"Electrical Engineering"},{code:"04",name:"Electronics & Telecommunication"},{code:"05",name:"Computer Science & Engineering"},{code:"06",name:"Information Technology"}];
 const AUTO_SCAN_STORAGE_KEY = "gradly_ultra_auto_scan_checkpoint";
-type AutoScanCheckpoint = { enrollments:string[]; semesters:number[]; sessions:string[]; programme:"BE"|"BT"; admissionYear:string; branches:string[]; rows:StudentAudit[]; updatedAt:string };
+type AutoScanCheckpoint = { enrollments:string[]; semesters:number[]; sessions:string[]; programme:"BE"|"BT"; admissionYear:string; branches:string[]; mode:"consolidated"|"individual"; currentBranchIndex:number; rows:StudentAudit[]; updatedAt:string };
 type Institution = { id: string; name: string; branches?: unknown[] };
 type Preview = { recognized: boolean; requiresConfirmation?: boolean; message?: string; programme?: string; programId?: string; branch?: string; branchId?: string; curriculumId?: string; curriculumName?: string; scheme?: string; admissionYear?: number; admissionMode?: string; entrySemester?: number; totalSemesters?: number };
 type ResultSession = { id: string; title: string; url: string };
@@ -51,6 +51,8 @@ export default function TesterUltraTesting() {
   const [generatedEnrollments, setGeneratedEnrollments] = useState<string[]>([]);
   const [generatorError, setGeneratorError] = useState("");
   const [scanMode, setScanMode] = useState<"manual"|"auto">("manual");
+  const [autoRunMode, setAutoRunMode] = useState<"consolidated"|"individual">("consolidated");
+  const [awaitingNextBranch, setAwaitingNextBranch] = useState(false);
   const [autoProgramme, setAutoProgramme] = useState<"BE"|"BT">("BT");
   const [autoAdmissionYear, setAutoAdmissionYear] = useState("2025");
   const [autoBranches, setAutoBranches] = useState<string[]>([]);
@@ -138,8 +140,12 @@ export default function TesterUltraTesting() {
       setAutoScanCheckpoint(saved);
       setRows(saved.rows.map(row => row.status === "processing" ? {...row,status:"queued"} : row));
       setAutoProgramme(saved.programme); setAutoAdmissionYear(saved.admissionYear); setAutoBranches(saved.branches);
-      setSelectedSessions(saved.sessions); setScanMode("auto");
-      setResumeAvailable(saved.rows.some(row => row.status === "queued" || row.status === "processing" || row.status === "failed"));
+      setSelectedSessions(saved.sessions); setScanMode("auto"); setAutoRunMode(saved.mode || "consolidated");
+      const currentCode=saved.branches[saved.currentBranchIndex];
+      const currentRows=saved.rows.filter(row=>row.enrollment.slice(5,7)===currentCode);
+      const currentFinished=currentRows.length===70&&currentRows.every(row=>row.status==="completed"||row.status==="partial"||row.status==="failed");
+      setAwaitingNextBranch(saved.mode==="individual"&&currentFinished&&saved.currentBranchIndex<saved.branches.length-1);
+      setResumeAvailable(saved.mode==="individual" ? currentRows.some(row=>row.status==="queued"||row.status==="processing"||row.status==="failed") : saved.rows.some(row => row.status === "queued" || row.status === "processing" || row.status === "failed"));
     } catch { localStorage.removeItem(AUTO_SCAN_STORAGE_KEY); }
   }, []);
   useEffect(() => {
@@ -239,7 +245,7 @@ export default function TesterUltraTesting() {
     throw lastError;
   }
 
-  async function runAudit(options?: { enrollments?: string[]; semesters?: number[]; sessions?: string[]; sequential?: boolean; retryFailed?: boolean; allowLarge?: boolean; preserveExisting?: boolean }) {
+  async function runAudit(options?: { enrollments?: string[]; semesters?: number[]; sessions?: string[]; sequential?: boolean; retryFailed?: boolean; allowLarge?: boolean; preserveExisting?: boolean; baseRows?: StudentAudit[]; individualBranchIndex?: number }) {
     const auditEnrollments = options?.enrollments ?? enrollmentList;
     const auditSemesters = options?.semesters ?? selectedSemesters;
     const auditSessions = options?.sessions ?? selectedSessions;
@@ -250,7 +256,8 @@ export default function TesterUltraTesting() {
     const controller = new AbortController();
     abortRef.current = controller;
     setRunning(true); setError(""); setNotice("");
-    const initial: StudentAudit[] = options?.preserveExisting ? rows.map(row => auditEnrollments.includes(row.enrollment) ? {...row,status:"queued",errors:[]} : row) : auditEnrollments.map(enrollment => ({ enrollment, status: "queued", branch: "", scheme: "", admissionMode: "", curriculumId: "", semesters: [], errors: [], findings: [], cgpa: null }));
+    const existingRows=options?.baseRows ?? rows;
+    const initial: StudentAudit[] = options?.preserveExisting ? existingRows.map(row => auditEnrollments.includes(row.enrollment) ? {...row,status:"queued",errors:[]} : row) : auditEnrollments.map(enrollment => ({ enrollment, status: "queued", branch: "", scheme: "", admissionMode: "", curriculumId: "", semesters: [], errors: [], findings: [], cgpa: null }));
     if (options?.preserveExisting) auditEnrollments.forEach(enrollment => { if (!initial.some(row => row.enrollment === enrollment)) initial.push({ enrollment, status:"queued", branch:"", scheme:"", admissionMode:"", curriculumId:"", semesters:[], errors:[], findings:[], cgpa:null }); });
     setRows(initial);
     const catalogueCache = new Map<string, Promise<CatalogueSubject[]>>();
@@ -462,10 +469,20 @@ export default function TesterUltraTesting() {
         await Promise.all(Array.from({length:options?.sequential?1:Math.min(2,queue.length)},()=>worker()));
       }
       if (controller.signal.aborted) { setRows(current=>current.map(row=>row.status==="processing"?{...row,status:"queued"}:row)); setNotice("Batch stopped. Completed student reports have been retained in this workspace; unprocessed enrollments remain queued."); }
-      else setNotice("Batch audit finished. Review incomplete records and the consolidated discovery registry below.");
+      else if(options?.individualBranchIndex!==undefined){
+        const branchCode=autoScanCheckpoint?.branches[options.individualBranchIndex] || autoBranches[options.individualBranchIndex];
+        const branchName=AUTO_SCAN_BRANCHES.find(item=>item.code===branchCode)?.name || "Selected branch";
+        const isLast=options.individualBranchIndex>=autoBranches.length-1;
+        setAwaitingNextBranch(!isLast);
+        setNotice(isLast ? branchName+" scan finished. All selected branches have been processed." : branchName+" scan finished. Review its report, then choose whether to continue to the next branch.");
+      } else setNotice("Consolidated scan finished. Review the combined report and branch-wise analytics below.");
     } finally {
       abortRef.current = null;
       setRunning(false);
+      if(options?.individualBranchIndex!==undefined && !controller.signal.aborted){
+        const nextIndex=options.individualBranchIndex;
+        setAutoScanCheckpoint(current=>current?{...current,currentBranchIndex:nextIndex,updatedAt:new Date().toISOString()}:current);
+      }
     }
   }
 
@@ -494,20 +511,34 @@ export default function TesterUltraTesting() {
     if(!selectedSessions.length){setError("Select at least one official examination session before starting Auto Scan.");return;}
     let enrollments:string[];
     try { enrollments=buildAutoEnrollments(); } catch(reason) { setError(reason instanceof Error?reason.message:"Unable to generate the Auto Scan enrollment sequence.");return; }
-    const checkpoint:AutoScanCheckpoint={enrollments,semesters:[1,2,3,4,5,6,7,8],sessions:[...selectedSessions],programme:autoProgramme,admissionYear:autoAdmissionYear,branches:[...autoBranches],rows:enrollments.map(enrollment=>({enrollment,status:"queued",branch:"",scheme:"",admissionMode:"",curriculumId:"",semesters:[],errors:[],findings:[],cgpa:null})),updatedAt:new Date().toISOString()};
-    setAutoScanCheckpoint(checkpoint); setResumeAvailable(false); setRows(checkpoint.rows); setActiveTab("students"); setSetupExpanded(false); setScanMode("auto"); setNewSubjectsOnly(true);
-    void runAudit({enrollments,semesters:checkpoint.semesters,sessions:checkpoint.sessions,sequential:true,retryFailed:true,allowLarge:true});
+    const checkpoint:AutoScanCheckpoint={enrollments,semesters:[1,2,3,4,5,6,7,8],sessions:[...selectedSessions],programme:autoProgramme,admissionYear:autoAdmissionYear,branches:[...autoBranches],mode:autoRunMode,currentBranchIndex:0,rows:enrollments.map(enrollment=>({enrollment,status:"queued",branch:"",scheme:"",admissionMode:"",curriculumId:"",semesters:[],errors:[],findings:[],cgpa:null})),updatedAt:new Date().toISOString()};
+    setAutoScanCheckpoint(checkpoint); setResumeAvailable(false); setAwaitingNextBranch(false); setRows(checkpoint.rows); setActiveTab("students"); setSetupExpanded(false); setScanMode("auto"); setNewSubjectsOnly(true);
+    const firstBranchEnrollments=autoRunMode==="individual"?enrollments.filter(value=>value.slice(5,7)===autoBranches[0]):enrollments;
+    void runAudit({enrollments:firstBranchEnrollments,semesters:checkpoint.semesters,sessions:checkpoint.sessions,sequential:true,retryFailed:true,allowLarge:true,preserveExisting:true,baseRows:checkpoint.rows,individualBranchIndex:autoRunMode==="individual"?0:undefined});
   }
   function resumeAutoScan() {
     if(!autoScanCheckpoint||running)return;
     let latest=autoScanCheckpoint;
     try { const raw=localStorage.getItem(AUTO_SCAN_STORAGE_KEY); if(raw) latest=JSON.parse(raw) as AutoScanCheckpoint; } catch { /* use the in-memory checkpoint */ }
+    const currentBranch=latest.branches[latest.currentBranchIndex];
+    const scope=latest.mode==="individual"?latest.enrollments.filter(enrollment=>enrollment.slice(5,7)===currentBranch):latest.enrollments;
     const done=new Set(latest.rows.filter(row=>row.status==="completed"||row.status==="partial").map(row=>row.enrollment));
-    const pending=latest.enrollments.filter(enrollment=>!done.has(enrollment));
-    if(!pending.length){setResumeAvailable(false);return;}
-    void runAudit({enrollments:pending,semesters:latest.semesters,sessions:latest.sessions,sequential:true,retryFailed:true,allowLarge:true,preserveExisting:true});
+    const pending=scope.filter(enrollment=>!done.has(enrollment));
+    if(!pending.length){setResumeAvailable(false);setAwaitingNextBranch(latest.mode==="individual"&&latest.currentBranchIndex<latest.branches.length-1);return;}
+    setAwaitingNextBranch(false);
+    void runAudit({enrollments:pending,semesters:latest.semesters,sessions:latest.sessions,sequential:true,retryFailed:true,allowLarge:true,preserveExisting:true,baseRows:latest.rows,individualBranchIndex:latest.mode==="individual"?latest.currentBranchIndex:undefined});
   }
-  function clearAutoScanCheckpoint() { localStorage.removeItem(AUTO_SCAN_STORAGE_KEY); setAutoScanCheckpoint(null); setResumeAvailable(false); }
+  function continueNextBranch() {
+    if(!autoScanCheckpoint||running||autoRunMode!=="individual")return;
+    const nextIndex=autoScanCheckpoint.currentBranchIndex+1;
+    if(nextIndex>=autoScanCheckpoint.branches.length){setAwaitingNextBranch(false);return;}
+    const branchCode=autoScanCheckpoint.branches[nextIndex];
+    const enrollments=autoScanCheckpoint.enrollments.filter(value=>value.slice(5,7)===branchCode);
+    const nextCheckpoint={...autoScanCheckpoint,currentBranchIndex:nextIndex,updatedAt:new Date().toISOString()};
+    setAutoScanCheckpoint(nextCheckpoint); setAwaitingNextBranch(false); setResumeAvailable(false); setActiveTab("students"); setNotice("Starting a fresh scan for "+(AUTO_SCAN_BRANCHES.find(item=>item.code===branchCode)?.name||branchCode)+".");
+    void runAudit({enrollments,semesters:nextCheckpoint.semesters,sessions:nextCheckpoint.sessions,sequential:true,retryFailed:true,allowLarge:true,preserveExisting:true,baseRows:rows,individualBranchIndex:nextIndex});
+  }
+  function clearAutoScanCheckpoint() { localStorage.removeItem(AUTO_SCAN_STORAGE_KEY); setAutoScanCheckpoint(null); setResumeAvailable(false); setAwaitingNextBranch(false); }
 
   function generateSampleEnrollments() {
     setGeneratorError("");
