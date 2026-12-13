@@ -144,7 +144,9 @@ export default function TesterUltraTesting() {
   }, []);
   useEffect(() => {
     if (!autoScanCheckpoint || !rows.length) return;
-    localStorage.setItem(AUTO_SCAN_STORAGE_KEY, JSON.stringify({...autoScanCheckpoint,rows,updatedAt:new Date().toISOString()}));
+    const updatedCheckpoint = {...autoScanCheckpoint,rows,updatedAt:new Date().toISOString()};
+    localStorage.setItem(AUTO_SCAN_STORAGE_KEY, JSON.stringify(updatedCheckpoint));
+    setAutoScanCheckpoint(updatedCheckpoint);
     setResumeAvailable(rows.some(row => row.status === "queued" || row.status === "processing" || row.status === "failed"));
   }, [rows, autoScanCheckpoint]);
   useEffect(() => {
@@ -267,8 +269,7 @@ export default function TesterUltraTesting() {
     const failedEnrollments: string[] = [];
     const worker = async () => {
       while (cursor < queue.length && !controller.signal.aborted) {
-        const index = cursor++;
-        const enrollment = queue[index];
+        const enrollment = queue[cursor++];
         setRows(current => current.map(row=>row.enrollment===enrollment?{...row,status:"processing"}:row));
         try {
           const previewBody = await fetchJson(API + "/api/tester/enrollment/preview", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ institutionId: institution.id, enrollmentNumber: enrollment }), signal:controller.signal });
@@ -283,7 +284,7 @@ export default function TesterUltraTesting() {
           let cumulativeCredits = 0;
           let cumulativeComplete = true;
           const applicableSemesters = [...auditSemesters].filter(value=>value>=entrySemester && value<=Number(preview.totalSemesters||8)).sort((a,b)=>a-b);
-          const publishProgress = () => setRows(current => current.map((row,i)=>i===index?{
+          const publishProgress = () => setRows(current => current.map(row=>row.enrollment===enrollment?{
             ...row, status:"processing", branch:preview.branch||"Unknown",
             scheme:preview.scheme||preview.curriculumName||"Unknown",
             admissionMode:preview.admissionMode||"Unknown", curriculumId:preview.curriculumId||"",
@@ -297,7 +298,7 @@ export default function TesterUltraTesting() {
             if (controller.signal.aborted) break;
             let found: ResultDocument | null = null;
             let semesterError = "";
-            for (const sessionId of selectedSessions) {
+            for (const sessionId of auditSessions) {
               const session = sessions.find(item=>item.id===sessionId);
               if (!session) continue;
               try {
