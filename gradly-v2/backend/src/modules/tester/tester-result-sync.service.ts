@@ -4,7 +4,7 @@ const SESSION_CACHE_MS = 30 * 60 * 1000;
 const MAX_RESULT_PDFS = 100;
 // GECA result-session pages can also link general college PDFs. These are not
 // examination result sheets and should never consume download/parse time.
-const NON_RESULT_PDF_PATTERN = /\b(?:policy|directory|stipend)\b/i;
+const NON_RESULT_PDF_PATTERN = /\b(?:policy|directory|stipend|institutional\s+development\s+plan)\b/i;
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
 // Render's 512 MiB instance was OOM-killed during parallel PDF.js parsing.
 // Keep one active PDF parser per process; downloads remain deduplicated and cached.
