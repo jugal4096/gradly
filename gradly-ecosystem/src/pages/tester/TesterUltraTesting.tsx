@@ -144,9 +144,7 @@ export default function TesterUltraTesting() {
   }, []);
   useEffect(() => {
     if (!autoScanCheckpoint || !rows.length) return;
-    const updatedCheckpoint = {...autoScanCheckpoint,rows,updatedAt:new Date().toISOString()};
-    localStorage.setItem(AUTO_SCAN_STORAGE_KEY, JSON.stringify(updatedCheckpoint));
-    setAutoScanCheckpoint(updatedCheckpoint);
+    try { localStorage.setItem(AUTO_SCAN_STORAGE_KEY, JSON.stringify({...autoScanCheckpoint,rows,updatedAt:new Date().toISOString()})); } catch { setError("The browser could not save the full Auto Scan checkpoint. Keep this tab open until the scan finishes."); }
     setResumeAvailable(rows.some(row => row.status === "queued" || row.status === "processing" || row.status === "failed"));
   }, [rows, autoScanCheckpoint]);
   useEffect(() => {
@@ -478,7 +476,7 @@ export default function TesterUltraTesting() {
   }
   function buildAutoEnrollments() {
     const year=Number(autoAdmissionYear);
-    if(!/^\\d{4}$/.test(autoAdmissionYear)||year<2000||year>2098) throw new Error("Enter a valid admission year. The DSE cohort uses the following year.");
+    if(!/^\d{4}$/.test(autoAdmissionYear)||year<2000||year>2098) throw new Error("Enter a valid admission year. The DSE cohort uses the following year.");
     if(autoProgramme==="BE"&&year!==2023) throw new Error("GECA New CBCS BE auto-scanning is currently supported for the 2023 regular cohort. Choose B.Tech (NEP) for other admission years.");
     if(!autoBranches.length) throw new Error("Select at least one branch and arrange its scan order.");
     const enrollment:string[]=[];
@@ -500,10 +498,12 @@ export default function TesterUltraTesting() {
   }
   function resumeAutoScan() {
     if(!autoScanCheckpoint||running)return;
-    const done=new Set(autoScanCheckpoint.rows.filter(row=>row.status==="completed"||row.status==="partial").map(row=>row.enrollment));
-    const pending=autoScanCheckpoint.enrollments.filter(enrollment=>!done.has(enrollment));
+    let latest=autoScanCheckpoint;
+    try { const raw=localStorage.getItem(AUTO_SCAN_STORAGE_KEY); if(raw) latest=JSON.parse(raw) as AutoScanCheckpoint; } catch { /* use the in-memory checkpoint */ }
+    const done=new Set(latest.rows.filter(row=>row.status==="completed"||row.status==="partial").map(row=>row.enrollment));
+    const pending=latest.enrollments.filter(enrollment=>!done.has(enrollment));
     if(!pending.length){setResumeAvailable(false);return;}
-    void runAudit({enrollments:pending,semesters:autoScanCheckpoint.semesters,sessions:autoScanCheckpoint.sessions,sequential:true,retryFailed:true,allowLarge:true,preserveExisting:true});
+    void runAudit({enrollments:pending,semesters:latest.semesters,sessions:latest.sessions,sequential:true,retryFailed:true,allowLarge:true,preserveExisting:true});
   }
   function clearAutoScanCheckpoint() { localStorage.removeItem(AUTO_SCAN_STORAGE_KEY); setAutoScanCheckpoint(null); setResumeAvailable(false); }
 
@@ -654,7 +654,7 @@ export default function TesterUltraTesting() {
       <div className="tester-ultra-hero"><div><span className="tester-ultra-eyebrow"><FlaskConical size={14}/> ACADEMIC QUALITY & ASSURANCE</span><h1>One batch. A complete academic audit.</h1><p>One focused scan across official GECA result PDFs and the curriculum catalogue. Review newly discovered subjects without changing student records.</p></div><div className="tester-ultra-hero-mark"><BarChart3 size={42}/><strong>100</strong><small>ENROLLMENTS / BATCH</small></div></div>
 
       <section className={"tester-ultra-setup "+(!setupExpanded?"is-collapsed":"")}>
-        <div className="tester-ultra-section-heading"><div><span>01 · CONFIGURE YOUR BATCH</span><h2>Start with your student list</h2><small>Configure once, collapse this panel when you want more room for results.</small></div><div className="tester-ultra-setup-heading-actions"><span className="tester-ultra-limit">MAX 100 UNIQUE ENROLLMENTS</span><button type="button" className="tester-ultra-collapse" aria-expanded={setupExpanded} onClick={()=>setSetupExpanded(value=>!value)}>{setupExpanded?"Hide setup −":"Show setup +"}</button></div></div>
+        <div className="tester-ultra-section-heading"><div><span>01 · CONFIGURE YOUR BATCH</span><h2>Start with your student list</h2><small>Configure once, collapse this panel when you want more room for results.</small></div><div className="tester-ultra-setup-heading-actions"><span className="tester-ultra-limit">{scanMode==="auto"?"AUTO SCAN · UP TO 420":"MAX 100 UNIQUE ENROLLMENTS"}</span><button type="button" className="tester-ultra-collapse" aria-expanded={setupExpanded} onClick={()=>setSetupExpanded(value=>!value)}>{setupExpanded?"Hide setup −":"Show setup +"}</button></div></div>
         {setupExpanded&&<>
 
         <div className="tester-ultra-setup-grid">
@@ -666,7 +666,7 @@ export default function TesterUltraTesting() {
             <div className="tester-ultra-auto-branches"><strong>SELECT BRANCHES IN SCAN ORDER</strong><div className="tester-ultra-auto-branch-grid">{AUTO_SCAN_BRANCHES.map(branch=><label key={branch.code}><input type="checkbox" checked={autoBranches.includes(branch.code)} onChange={()=>toggleAutoBranch(branch.code)}/><span>{branch.name}</span><small>{branch.code}</small></label>)}</div>{autoBranches.length>0&&<ol className="tester-ultra-auto-sequence">{autoBranches.map((code,index)=>{const branch=AUTO_SCAN_BRANCHES.find(item=>item.code===code)!;return <li key={code}><b>{index+1}</b><span>{branch.name}</span><small>{code}</small><button type="button" aria-label={"Move "+branch.name+" up"} disabled={index===0} onClick={()=>moveAutoBranch(code,-1)}>↑</button><button type="button" aria-label={"Move "+branch.name+" down"} disabled={index===autoBranches.length-1} onClick={()=>moveAutoBranch(code,1)}>↓</button></li>;})}</ol>}</div>
             <div className="tester-ultra-auto-summary"><span><b>{autoBranches.length*60}</b> Regular</span><span><b>{autoBranches.length*10}</b> DSE</span><span><b>{autoBranches.length}</b> branches</span><span>All available semesters · strict branch order</span></div>
             <div className="tester-ultra-auto-actions">{running?<span>Auto Scan is running sequentially. Use Stop scan below to pause it.</span>:<button type="button" onClick={()=>void startAutoScan()} disabled={!institution||!supportedInstitution||!token||!selectedSessions.length||!autoBranches.length}><WandSparkles size={15}/> Start Auto Scan · {autoBranches.length*70} students →</button>}{resumeAvailable&&!running&&<button type="button" className="tester-ultra-auto-resume" onClick={resumeAutoScan}>Resume saved scan</button>}{autoScanCheckpoint&&<button type="button" className="tester-ultra-auto-clear" onClick={clearAutoScanCheckpoint}>Clear saved checkpoint</button>}</div>
-            {autoScanCheckpoint&&<small className="tester-ultra-auto-checkpoint">Checkpoint saved in this browser · {autoScanCheckpoint.rows.filter(row=>row.status==="completed"||row.status==="partial").length} of {autoScanCheckpoint.enrollments.length} records processed. Failed and interrupted students can be resumed.</small>}
+            {autoScanCheckpoint&&<small className="tester-ultra-auto-checkpoint">Checkpoint saved in this browser · {rows.filter(row=>row.status==="completed"||row.status==="partial").length} of {autoScanCheckpoint.enrollments.length} records processed. Failed and interrupted students can be resumed.</small>}
           </div>}
           {scanMode==="manual"&&<div className="tester-ultra-manual-panel">
           <div className="tester-ultra-field"><label htmlFor="ultra-enrollments">ENROLLMENT NUMBERS · ONE PER LINE</label><textarea id="ultra-enrollments" value={enrollmentText} onChange={(event:ChangeEvent<HTMLTextAreaElement>)=>setEnrollmentText(event.target.value)} placeholder={"BE23S01F001\nBE23S01F002\nBT25S01F001"} rows={6}/><div className="tester-ultra-input-footer"><span>{enrollmentList.length} / 100 unique enrollments</span><span>{duplicateCount>0?duplicateCount+" duplicates will be removed automatically":"Duplicates are automatically removed"}</span><button type="button" className="tester-ultra-inline-clear" onClick={()=>{abortRef.current?.abort();setRunning(false);setEnrollmentText("");setGeneratedEnrollments([]);setRows([]);setSelectedSessions([]);setSelectedSemesters([]);setFilter("");setRegisteredSubjectKeys([]);setNotice("All enrollment numbers, selections and previous audit results were cleared.");setError("");setGeneratorError("");}}>Clear list ×</button></div><small className="tester-ultra-muted">Paste official IDs here, or generate synthetic sample IDs below for parser and workflow testing. Generated IDs are illustrative only and are not real student records.</small>
@@ -684,10 +684,10 @@ export default function TesterUltraTesting() {
               {generatorError&&<p className="tester-ultra-error" role="alert">{generatorError}</p>}
               {generatedEnrollments.length>0&&<div className="tester-ultra-generator-preview"><div><strong>{generatedEnrollments.length} sample IDs ready</strong><button type="button" onClick={importGeneratedEnrollments} >Import into batch <span>→</span></button></div><textarea readOnly rows={Math.min(5,generatedEnrollments.length)} value={generatedEnrollments.join("\n")}/><small>These IDs follow the selected programme, year, admission mode and branch. They are synthetic and may not exist in GECA's official result archive.</small></div>}
             </div><div className="tester-ultra-sort-summary"><span>Auto-sort follows enrollment identity rules</span>{Object.entries(enrollmentSchemeCounts).map(([label,count])=><b key={label}>{label} <i>{count}</i></b>)}</div><button className="tester-ultra-sort-button" type="button" onClick={()=>setEnrollmentText(sortedEnrollmentList.join("\n"))} disabled={!enrollmentList.length}>Sort enrollment list · New CBCS → NEP → Other</button></div>
+          </div>}
         </div>
         {enrollmentList.length>100&&<p className="tester-ultra-error">This batch contains more than 100 unique enrollment numbers. Split it into smaller batches.</p>}
         <div className="tester-ultra-config-grid">
-          </div>}
           <div className="tester-ultra-field"><label>EXAMINATION SESSIONS</label><div className="tester-ultra-session-actions"><button type="button" onClick={()=>setSelectedSessions([])} disabled={!selectedSessions.length}>Clear selection</button><span>{selectedSessions.length} selected · choose sessions individually</span></div><div className="tester-ultra-session-list">{loadingSessions?<span className="tester-ultra-muted">Loading official GECA sessions…</span>:sessions.length?sessions.map(session=><label key={session.id} className="tester-ultra-check"><input type="checkbox" checked={selectedSessions.includes(session.id)} onChange={()=>toggleSession(session.id)}/><span>{session.title}</span></label>):<span className="tester-ultra-muted">No examination sessions loaded.</span>}</div><button className="tester-ultra-text-button" type="button" onClick={()=>{setLoadingSessions(true);fetchJson(API+"/api/tester/results/sessions?refresh=1").then(body=>{const loaded=normalizeResultSessions(body.sessions);setSessions(loaded);}).catch(reason=>setError(reason instanceof Error?reason.message:"Unable to refresh sessions.")).finally(()=>setLoadingSessions(false));}}><RefreshCw size={13}/> Refresh sessions</button></div>
           <div className="tester-ultra-field"><label>SEMESTERS TO AUDIT</label><div className="tester-ultra-semester-grid">{Array.from({length:enrollmentList.length>0&&enrollmentList.every(value=>/^(?:MC|MT)/.test(value))?4:8},(_,index)=>index+1).map(semester=>{const parsed=enrollmentList.map(value=>/^(BE|BT)(\d{2})([FS])(\d{2})F(\d{3})$/.exec(value)).filter(Boolean) as RegExpExecArray[];const onlyDse=parsed.length>0&&parsed.length===enrollmentList.length&&parsed.every(match=>match[3]==="S");const unavailable=onlyDse&&semester<3;return <label key={semester} className={"tester-ultra-semester "+(selectedSemesters.includes(semester)?"selected":"")+(unavailable?" disabled":"")}><input type="checkbox" checked={selectedSemesters.includes(semester)} disabled={unavailable} onChange={()=>toggleSemester(semester)}/><span>SEM {semester}</span></label>;})}</div><small>No semesters are preselected. Semester 1–2 are disabled when every recognized BE/BT enrollment in the pasted list is DSE; mixed or unrecognized lists remain selectable and the audit applies each student’s actual entry semester.</small></div>
         </div>
