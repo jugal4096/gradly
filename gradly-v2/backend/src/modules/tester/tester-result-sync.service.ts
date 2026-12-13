@@ -97,11 +97,10 @@ async function fetchGecaResponse<T>(url: string, accept: string, timeoutMs: numb
   if (!safeUrl) throw new Error("The GECA result link is not a trusted college URL.");
 
   let lastError: unknown;
-  let attempt = 0;
-  // Retry transient GECA failures until the host responds. Backoff is capped
-  // to avoid hammering the legacy server; there is deliberately no attempt cap.
-  for (;;) {
-    attempt++;
+  const maxAttempts = 2;
+  // Keep archive outages bounded: an unbounded retry loop can occupy a Render
+  // request indefinitely and make every later student scan wait behind it.
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let response: Response | null = null;
     try {
       response = await fetch(safeUrl, {
@@ -144,10 +143,12 @@ async function fetchGecaResponse<T>(url: string, accept: string, timeoutMs: numb
       if (!httpStatus && !isRetryableFetchError(error)) throw error;
     }
 
-    const delay = Math.min(GECA_RETRY_BASE_DELAY_MS * (2 ** Math.min(attempt - 1, 4)), GECA_RETRY_MAX_DELAY_MS);
-    if (attempt === 1 || attempt % 5 === 0) {
-      console.warn("GECA request failed; retrying with capped backoff:", safeUrl, "attempt", attempt, fetchErrorDetails(lastError));
+    if (attempt >= maxAttempts) {
+      console.warn("GECA request failed after bounded retries:", safeUrl, fetchErrorDetails(lastError));
+      throw lastError instanceof Error ? lastError : new Error("GECA request failed after " + maxAttempts + " attempts.");
     }
+    const delay = Math.min(GECA_RETRY_BASE_DELAY_MS * (2 ** (attempt - 1)), GECA_RETRY_MAX_DELAY_MS);
+    console.warn("GECA request failed; retrying once with capped backoff:", safeUrl, "attempt", attempt, fetchErrorDetails(lastError));
     await new Promise(resolve => setTimeout(resolve, delay));
   }
 }
