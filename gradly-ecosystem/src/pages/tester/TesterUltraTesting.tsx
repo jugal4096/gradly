@@ -440,6 +440,7 @@ export default function TesterUltraTesting() {
           }
           const hasAnyResult = semesterAudits.some(item=>item.status==="VERIFIED" || item.status==="INCOMPLETE");
           const status: StudentAudit["status"] = semesterAudits.length>0 && semesterAudits.every(item=>item.status==="VERIFIED") && allErrors.length===0 ? "completed" : hasAnyResult ? "partial" : "failed";
+          if(status==="failed") failedEnrollments.push(enrollment);
           setRows(current => current.map(row=>row.enrollment===enrollment?{...row,status,branch:preview.branch||"Unknown",scheme:preview.scheme||preview.curriculumName||"Unknown",admissionMode:preview.admissionMode||"Unknown",curriculumId:preview.curriculumId||"",semesters:semesterAudits,errors:allErrors,findings:allFindings,cgpa:cumulativeComplete&&cumulativeCredits>0?cumulativeWeighted/cumulativeCredits:null}:row));
         } catch (reason) {
           if (controller.signal.aborted) break;
