@@ -384,3 +384,6 @@
 .tester-ultra-next-branch-actions button:disabled{opacity:.45;cursor:not-allowed}
 .tester-ultra-next-branch-actions .tester-ultra-next-branch-retry{background:#8a5b19}
 @media(max-width:760px){.tester-ultra-auto-modes{grid-template-columns:1fr}.tester-ultra-next-branch{padding:14px}}
+
+.tester-ultra-auto-progress>div.current{border-color:#8db5da;background:#f2f8ff;box-shadow:0 0 0 1px rgba(57,125,183,.08)}
+.tester-ultra-auto-progress>div.current b{color:#1e5d91}
