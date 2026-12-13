@@ -301,3 +301,9 @@
   border:1px solid #efcf83;
   background:#fff6dc;
 }
+
+
+/* A D grade is distinct from a missing/incomplete subject result. */
+.tester-ultra-semester-pills span.d-grade-remark{color:#9a3412;border:1px solid #fdba74;background:linear-gradient(145deg,#fff7ed,#ffedd5);box-shadow:inset 0 1px #fff,0 2px 7px rgba(154,52,18,.08)}
+.tester-ultra-d-grade-label{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid #fdba74;border-radius:7px;background:#fff2e5;color:#9a3412;font-size:9px;font-weight:900;letter-spacing:.04em}
+.tester-ultra-d-grade-value{color:#c2410c!important}
