@@ -144,15 +144,16 @@ export default function TesterUltraTesting() {
     const headers = new Headers(init.headers);
     headers.set("Authorization", "Bearer " + token);
 
-    // GECA PDF matching can take time, but a stalled API must never leave an
-    // enrollment permanently marked as "processing" in the audit table.
+    // Keep the UI responsive when Render/GECA stalls. The backend now uses
+    // bounded upstream retries, so a 60-second client deadline is sufficient
+    // to surface a real failure without leaving a student stuck in processing.
     const requestController = new AbortController();
     const callerSignal = init.signal;
     let timedOut = false;
     const timeoutId = window.setTimeout(() => {
       timedOut = true;
       requestController.abort();
-    }, 120_000);
+    }, 60_000);
     const abortFromCaller = () => requestController.abort();
     if (callerSignal?.aborted) requestController.abort();
     else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
@@ -163,7 +164,7 @@ export default function TesterUltraTesting() {
         response = await fetch(url, { ...init, headers, signal: requestController.signal });
       } catch (reason) {
         if (timedOut && !callerSignal?.aborted) {
-          throw new Error("The backend did not respond within 120 seconds. This semester scan timed out; check Render logs and retry with fewer enrollments or examination sessions.");
+          throw new Error("The backend did not respond within 60 seconds. This scan was stopped to keep Ultra Testing responsive. Retry once; if it repeats, check the Render service logs and GECA availability.");
         }
         throw reason;
       }
