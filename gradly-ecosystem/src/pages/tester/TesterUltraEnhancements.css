@@ -295,3 +295,9 @@
 .tester-ultra-report-semester:has(.tester-ultra-incomplete-label)>header{
   background:#fffbef;
 }
+
+.tester-ultra-status.partial{
+  color:#8a5a08;
+  border:1px solid #efcf83;
+  background:#fff6dc;
+}
