@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { Activity, ArrowLeft, BarChart3, BookOpen, Download, FlaskConical, RefreshCw, Search, ShieldCheck, Square, Users, WandSparkles } from "lucide-react";
@@ -29,7 +29,7 @@ const catalogueCodeMatches = (candidate: unknown, code: string) => courseCodeAli
 const normalizeName = (value: unknown) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const uniqueEnrollments = (value: string) => [...new Set(value.split(/[\s,;]+/).map(item => item.trim().toUpperCase()).filter(Boolean))];
 const csvCell = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-const normalizeResultSessions = (value: unknown): ResultSession[] => Array.isArray(value) ? value.filter((item: any) => item && item.id != null).map((item: any) => ({ id: String(item.id), title: String(item.title || item.name || "Untitled examination session"), url: String(item.url || "") })) : [];
+const normalizeResultSessions = (value: unknown): ResultSession[] => Array.isArray(value) ? value.filter((item: unknown): item is Record<string, unknown> => Boolean(item && typeof item === "object" && "id" in item && item.id != null)).map(item => ({ id: String(item.id), title: String(item.title || item.name || "Untitled examination session"), url: String(item.url || "") })) : [];
 
 export default function TesterUltraTesting() {
   const navigate = useNavigate();
@@ -164,7 +164,7 @@ export default function TesterUltraTesting() {
         response = await fetch(url, { ...init, headers, signal: requestController.signal });
       } catch (reason) {
         if (timedOut && !callerSignal?.aborted) {
-          throw new Error("The backend did not respond within 60 seconds. This scan was stopped to keep Ultra Testing responsive. Retry once; if it repeats, check the Render service logs and GECA availability.");
+          throw new Error("The backend did not respond within 60 seconds. This scan was stopped to keep Ultra Testing responsive. Retry once; if it repeats, check the Render service logs and GECA availability.", { cause: reason });
         }
         throw reason;
       }
@@ -303,7 +303,7 @@ export default function TesterUltraTesting() {
             const findings: SubjectFinding[] = [];
             const gradeReport: StudentSubjectGrade[] = [];
             const incompleteRows: string[] = [];
-            let failedRemark = false;
+            const failedRemark = false;
             let hasDGrade = false;
             let weighted = 0, credits = 0, incomplete = false;
             for (const resultRow of found.grades) {
@@ -422,7 +422,7 @@ export default function TesterUltraTesting() {
     setNotice("Imported "+generatedEnrollments.length+" generated sample IDs into the Ultra Testing batch.");
   }
 
-  async function addDiscoveredSubject(event: any, item: GlobalFinding) {
+  async function addDiscoveredSubject(event: FormEvent<HTMLFormElement>, item: GlobalFinding) {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     const values = new FormData(form);

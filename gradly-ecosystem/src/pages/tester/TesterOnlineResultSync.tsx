@@ -29,7 +29,6 @@ function normalizeResultGrade(value:unknown):string {
   const normalized=aliases[grade]||grade;
   return (GRADE_SYMBOLS as readonly string[]).includes(normalized)?normalized:"";
 }
-function testerStorageGet(key:string):string|null { const prefix=sessionStorage.getItem("gradly_tester_storage_prefix"); return prefix?sessionStorage.getItem(prefix+":"+key):localStorage.getItem(key); }
 function testerStorageSet(key:string,value:string):void { const prefix=sessionStorage.getItem("gradly_tester_storage_prefix"); if(prefix) sessionStorage.setItem(prefix+":"+key,value); else localStorage.setItem(key,value); }
 
 function usableParsedCourseName(value:unknown):string { const name=String(value||"").replace(/[|•·]/g," ").replace(/\s+/g," ").trim(); if(name.length<4 || name.length>100 || !/[A-Za-z]{3}/.test(name) || /\d/.test(name)) return ""; if(/\b(?:GECA|GOVERNMENT COLLEGE|GOVERNMENT POLYTECHNIC|POLYTECHNIC|COLLEGE OF ENGINEERING|CHHATRAPATI SAMBHAJINAGAR|AURANGABAD|MAHARASHTRA|INDIA|PIN ?CODE|ADDRESS|ROAD|STREET|PLOT|LANDMARK|TEHSIL|TALUKA|VILLAGE|DISTRICT|JALNA|UNIVERSITY|INSTITUTE|DEPARTMENT|CAMPUS|CONTACT|WEBSITE|PHONE|EMAIL|AFFILIATED|PRINCIPAL|ACADEMIC YEAR)\b/i.test(name)) return ""; if(/\b(?:RESULT|EXAM(?:INATION)?|ESE|REGULAR|BACKLOG|ATKT|RE-?EXAM|SEMESTER|SESSION|BRANCH|PROGRAMME|COURSE CODE|CCODE|COURSENAME|SUBJECT NAME|SUBJECT TITLE|ENROLLMENT|REGISTER NUMBER|REGNO|STUDENT NAME|GRADE|MARKS|CREDITS?|DATE|PAGE|TOTAL|SGPA|CGPA|PASS|FAIL|ABSENT)\b/i.test(name)) return ""; if(/\b(?:BT|BE|MC|MT)\d{2}[A-Z0-9]{7,9}\b/i.test(name) || /\b[A-Z]{2,6}\d{4}\b/i.test(name)) return ""; if(/^(?:A\+\+|A\+|B\+|C\+|AB|[ABCDFP]|D[123]?|-)$/i.test(name)) return ""; return name; }
@@ -319,7 +318,7 @@ export default function TesterOnlineResultSync({
     const registryResponse = await fetch(apiBase + "/api/tester/results/discovered-subjects?curriculumId=" + encodeURIComponent(curriculumId) + "&semesterNumber=" + encodeURIComponent(targetSemester) + "&codes=" + encodeURIComponent(codes), { headers: { Authorization: "Bearer " + testerToken } });
     const registryBody = await registryResponse.json();
     if (!registryResponse.ok || !Array.isArray(registryBody.data)) throw new Error(registryBody.message || "The shared subject catalogue could not be checked.");
-    const databaseRegistry = Object.fromEntries(registryBody.data.map((item:any) => [normalizeCourseCode(item.courseCode), { courseName:String(item.courseName||""), credits:Number(item.credits), courseCategory:String(item.courseCategory||"") }]));
+    const databaseRegistry = Object.fromEntries(registryBody.data.map((item: { courseCode?: unknown; courseName?: unknown; credits?: unknown; courseCategory?: unknown }) => [normalizeCourseCode(String(item.courseCode ?? "")), { courseName:String(item.courseName||""), credits:Number(item.credits), courseCategory:String(item.courseCategory||"") }]));
     const discoveredRegistry = databaseRegistry;
     setTesterDiscoveredRegistry(discoveredRegistry);
     try { testerStorageSet(testerRegistryKey, JSON.stringify(discoveredRegistry)); } catch { /* Database remains canonical. */ }
@@ -399,7 +398,7 @@ export default function TesterOnlineResultSync({
 
     setError("");
     setNotice("");
-    if (reExamMode && applicable.some(row => !Boolean(normalizeResultGrade(row.grade)))) {
+    if (reExamMode && applicable.some(row => !normalizeResultGrade(row.grade))) {
       setReviewGrades(Object.fromEntries(applicable.map(row => [normalizeCourseCode(row.courseCode), normalizeResultGrade(row.grade)])));
       setCreditEdits(Object.fromEntries(applicable.filter(row => row.isNewSubject).map(row => [normalizeCourseCode(row.courseCode), String(row.credits ?? 3)])));
       setCourseNameEdits(Object.fromEntries(applicable.filter(row => row.isNewSubject).map(row => [normalizeCourseCode(row.courseCode), row.courseName || ""])));
