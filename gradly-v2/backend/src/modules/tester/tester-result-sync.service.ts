@@ -219,8 +219,8 @@ async function downloadResultPdf(url: string): Promise<Uint8Array> {
   }
 }
 
-export async function listGecaResultSessions(): Promise<GecaResultSession[]> {
-  if (sessionCache && sessionCache.expiresAt > Date.now()) return sessionCache.sessions;
+export async function listGecaResultSessions(forceRefresh = false): Promise<GecaResultSession[]> {
+  if (!forceRefresh && sessionCache && sessionCache.expiresAt > Date.now()) return sessionCache.sessions;
   let html: string;
   try {
     html = await fetchGecaText(RESULT_MASTER_URL);
