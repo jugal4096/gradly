@@ -330,6 +330,7 @@ export default function TesterOnlineResultSync({
       const existing = subjects.find(subject => normalizeCourseCode(subject.courseCode) === code);
       const catalog = catalogue.find(item => normalizeCourseCode(item.code) === code);
       const knownNames: Record<string,string> = {
+        "AMESC1004":"Lab- Engineering Mechanics",
         "CEHS1030":"Constitution of India and Professional Ethics",
         "ETHS0020":"Foreign Language - German",
         "CEOE0020":"Watershed Management",
