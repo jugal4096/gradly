@@ -271,3 +271,27 @@
 .tester-ultra-report-findings>strong{font-size:11px;color:#314966}
 .tester-ultra-report-findings p{margin:7px 0;color:#586b83;font-size:10px}
 @media(max-width:760px){.tester-ultra-student-report-content{min-width:0;max-width:82vw}.tester-ultra-report-identity{align-items:flex-start;flex-direction:column}}
+
+
+/* Missing subject grades are incomplete results, never failed results. */
+.tester-ultra-semester-pills span.incomplete-remark{
+  color:#8a5a08;
+  border:1px solid #efcf83;
+  background:linear-gradient(145deg,#fff9e8,#fff0c7);
+  box-shadow:inset 0 1px #fff,0 2px 7px rgba(138,90,8,.08);
+}
+.tester-ultra-incomplete-label{
+  display:inline-flex;
+  align-items:center;
+  padding:5px 8px;
+  border:1px solid #efcf83;
+  border-radius:7px;
+  background:#fff6dc;
+  color:#8a5a08!important;
+  font-size:9px!important;
+  font-weight:900;
+  letter-spacing:.04em;
+}
+.tester-ultra-report-semester:has(.tester-ultra-incomplete-label)>header{
+  background:#fffbef;
+}
