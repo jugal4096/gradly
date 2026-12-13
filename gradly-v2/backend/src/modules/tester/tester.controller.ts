@@ -189,8 +189,9 @@ export async function confirmTesterDiscoveredResultSubject(req: TesterAuthentica
 export async function listTesterGecaResultSessions(req: TesterAuthenticatedRequest, res: Response) {
   try {
     if (!(await requireActiveTester(req, res))) return;
-    const sessions = await listGecaResultSessions();
-    return res.status(200).json({ success: true, sessions, source: "GECA_OFFICIAL_RESULT_ARCHIVE", readOnly: true });
+    const forceRefresh = String(req.query.refresh || "") === "1";
+    const sessions = await listGecaResultSessions(forceRefresh);
+    return res.status(200).json({ success: true, sessions, source: "GECA_OFFICIAL_RESULT_ARCHIVE", refreshed: forceRefresh, readOnly: true });
   } catch (error) {
     console.error("Tester GECA result archive lookup failed:", error);
     return res.status(502).json({ success: false, message: error instanceof Error ? error.message : "Unable to load GECA examination sessions." });

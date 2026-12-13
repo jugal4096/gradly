@@ -206,13 +206,57 @@ export default function TesterOnlineResultSync({
       if (!response.ok) throw new Error(body.message || "Unable to inspect this examination session.");
       setScan(body as MatchResponse);
       const matchedDocuments = (body.matches || []) as ResultDocument[];
-      const matchingDocument = matchedDocuments.find(document => resultDocumentSemester(document) === selectedSemester && document.grades.some(row => row.courseCode.trim()));
-      const conflictingDocument = matchedDocuments.find(document => document.conflicts?.length);
-      if (conflictingDocument) {
-        const conflicts = conflictingDocument.conflicts || [];
-        setError("GECA has conflicting official grades for " + conflicts.map(item => item.courseCode + " (" + item.grades.join(" / ") + ")").join(", ") + ". No grades were applied. Please report this result for verification.");
+      // GECA often publishes one student's semester result across several
+      // department PDFs. Treat all same-semester PDFs as one result, not just
+      // the first document returned by the archive.
+      const matchingDocuments = matchedDocuments.filter(document =>
+        resultDocumentSemester(document) === selectedSemester &&
+        document.grades.some(row => row.courseCode.trim())
+      );
+      const conflicts = matchingDocuments.flatMap(document => document.conflicts || []);
+      const mergedByCode = new Map<string, ResultGrade>();
+      const crossDocumentConflicts = new Map<string, Set<string>>();
+      matchingDocuments.forEach(document => document.grades.filter(row => row.courseCode.trim()).forEach(row => {
+        const key = canonicalResultCourseCode(row.courseCode);
+        const grade = normalizeResultGrade(row.grade);
+        const existing = mergedByCode.get(key);
+        if (existing) {
+          const existingGrade = normalizeResultGrade(existing.grade);
+          if (grade && existingGrade && grade !== existingGrade) {
+            const values = crossDocumentConflicts.get(key) || new Set<string>();
+            values.add(existing.grade);
+            values.add(row.grade);
+            crossDocumentConflicts.set(key, values);
+          } else if (!existingGrade && grade) {
+            mergedByCode.set(key, { ...existing, ...row, courseCode: existing.courseCode, courseName: row.courseName || existing.courseName });
+          } else if (!existing.courseName && row.courseName) {
+            mergedByCode.set(key, { ...existing, courseName: row.courseName });
+          }
+        } else {
+          mergedByCode.set(key, row);
+        }
+      }));
+      const combinedConflicts = [
+        ...conflicts,
+        ...[...crossDocumentConflicts].map(([courseCode, grades]) => ({
+          courseCode,
+          grades: [...grades],
+          documents: matchingDocuments.filter(document => document.grades.some(row => canonicalResultCourseCode(row.courseCode) === courseCode)).map(document => document.title),
+        })),
+      ];
+      if (combinedConflicts.length) {
+        setError("GECA has conflicting official grades for " + combinedConflicts.map(item => item.courseCode + " (" + item.grades.join(" / ") + ")").join(", ") + ". No grades were applied. Please report this result for verification.");
         setNotice("");
-      } else if (matchingDocument) await applyDocument(matchingDocument, session.title);
+      } else if (matchingDocuments.length) {
+        const firstDocument = matchingDocuments[0];
+        const combinedDocument: ResultDocument = {
+          ...firstDocument,
+          title: matchingDocuments.length > 1 ? selectedSemester + " Semester · Combined official result" : firstDocument.title,
+          grades: [...mergedByCode.values()],
+          sourceDocuments: matchingDocuments.flatMap(document => document.sourceDocuments?.length ? document.sourceDocuments : [document.title]),
+        };
+        await applyDocument(combinedDocument, session.title);
+      }
       else if (!body.matches?.length && Number(body.enrollmentHits) > 0) setNotice("Your enrollment was found, but the result could not be read. No grades were applied.");
       else if (!body.matches?.length) setNotice("Your enrollment was not found in this examination session.");
       else setNotice("No usable result for Semester " + selectedSemester + " was found in this examination session. Other-semester PDFs were ignored.");
@@ -286,6 +330,7 @@ export default function TesterOnlineResultSync({
       const existing = subjects.find(subject => normalizeCourseCode(subject.courseCode) === code);
       const catalog = catalogue.find(item => normalizeCourseCode(item.code) === code);
       const knownNames: Record<string,string> = {
+        "AMESC1004":"Lab- Engineering Mechanics",
         "CEHS1030":"Constitution of India and Professional Ethics",
         "ETHS0020":"Foreign Language - German",
         "CEOE0020":"Watershed Management",

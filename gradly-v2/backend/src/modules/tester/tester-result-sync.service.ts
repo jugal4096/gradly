@@ -4,7 +4,7 @@ const SESSION_CACHE_MS = 30 * 60 * 1000;
 const MAX_RESULT_PDFS = 100;
 // GECA result-session pages can also link general college PDFs. These are not
 // examination result sheets and should never consume download/parse time.
-const NON_RESULT_PDF_PATTERN = /\b(?:policy|directory|stipend)\b/i;
+const NON_RESULT_PDF_PATTERN = /\b(?:policy|directory|stipend|institutional\s+development\s+plan)\b/i;
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
 // Render's 512 MiB instance was OOM-killed during parallel PDF.js parsing.
 // Keep one active PDF parser per process; downloads remain deduplicated and cached.
@@ -97,11 +97,10 @@ async function fetchGecaResponse<T>(url: string, accept: string, timeoutMs: numb
   if (!safeUrl) throw new Error("The GECA result link is not a trusted college URL.");
 
   let lastError: unknown;
-  let attempt = 0;
-  // Retry transient GECA failures until the host responds. Backoff is capped
-  // to avoid hammering the legacy server; there is deliberately no attempt cap.
-  for (;;) {
-    attempt++;
+  const maxAttempts = 2;
+  // Keep archive outages bounded: an unbounded retry loop can occupy a Render
+  // request indefinitely and make every later student scan wait behind it.
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let response: Response | null = null;
     try {
       response = await fetch(safeUrl, {
@@ -144,10 +143,12 @@ async function fetchGecaResponse<T>(url: string, accept: string, timeoutMs: numb
       if (!httpStatus && !isRetryableFetchError(error)) throw error;
     }
 
-    const delay = Math.min(GECA_RETRY_BASE_DELAY_MS * (2 ** Math.min(attempt - 1, 4)), GECA_RETRY_MAX_DELAY_MS);
-    if (attempt === 1 || attempt % 5 === 0) {
-      console.warn("GECA request failed; retrying with capped backoff:", safeUrl, "attempt", attempt, fetchErrorDetails(lastError));
+    if (attempt >= maxAttempts) {
+      console.warn("GECA request failed after bounded retries:", safeUrl, fetchErrorDetails(lastError));
+      throw lastError instanceof Error ? lastError : new Error("GECA request failed after " + maxAttempts + " attempts.");
     }
+    const delay = Math.min(GECA_RETRY_BASE_DELAY_MS * (2 ** (attempt - 1)), GECA_RETRY_MAX_DELAY_MS);
+    console.warn("GECA request failed; retrying once with capped backoff:", safeUrl, "attempt", attempt, fetchErrorDetails(lastError));
     await new Promise(resolve => setTimeout(resolve, delay));
   }
 }
@@ -218,8 +219,8 @@ async function downloadResultPdf(url: string): Promise<Uint8Array> {
   }
 }
 
-export async function listGecaResultSessions(): Promise<GecaResultSession[]> {
-  if (sessionCache && sessionCache.expiresAt > Date.now()) return sessionCache.sessions;
+export async function listGecaResultSessions(forceRefresh = false): Promise<GecaResultSession[]> {
+  if (!forceRefresh && sessionCache && sessionCache.expiresAt > Date.now()) return sessionCache.sessions;
   let html: string;
   try {
     html = await fetchGecaText(RESULT_MASTER_URL);
@@ -235,15 +236,35 @@ export async function listGecaResultSessions(): Promise<GecaResultSession[]> {
     throw error;
   }
   const sessions: GecaResultSession[] = [];
+  // GECA has used more than one result-master table layout. Do not assume
+  // that the result link lives in the second <td>: locate it anywhere in the
+  // row, then prefer the first cell's label and fall back to the link text.
   for (const row of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
-    const cells = [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)];
-    if (cells.length < 2) continue;
-    const anchor = cells[1][1].match(/<a\b[^>]*href=["']([^"']*result\.aspx\?resultID=\d+[^"']*)["'][^>]*>/i);
-    if (!anchor) continue;
-    const url = safeGecaUrl(anchor[1]);
-    const id = anchor[1].match(/[?&]resultID=(\d+)/i)?.[1];
-    const title = plainText(cells[0][1]);
-    if (url && id && title) sessions.push({ id, title, url });
+    const rowHtml = row[1];
+    const cells = [...rowHtml.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)];
+    const anchors = [...rowHtml.matchAll(/<a\b[^>]*href=["']([^"']*result\.aspx\?[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi)];
+    for (const anchor of anchors) {
+      const url = safeGecaUrl(anchor[1]);
+      const id = anchor[1].match(/[?&]resultID=(\d+)/i)?.[1];
+      const firstCellTitle = cells.length ? plainText(cells[0][1]) : "";
+      const anchorTitle = plainText(anchor[2]);
+      const title = firstCellTitle && !/^\s*(?:view|details?|result|click here)\s*$/i.test(firstCellTitle)
+        ? firstCellTitle
+        : anchorTitle;
+      if (url && id && title) sessions.push({ id, title, url });
+    }
+  }
+  // Some archive revisions render the result list without table rows. Keep a
+  // second pass over official result links so those sessions are not omitted.
+  if (!sessions.length) {
+    for (const anchor of html.matchAll(/<a\b[^>]*href=["']([^"']*result\.aspx\?[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+      const url = safeGecaUrl(anchor[1]);
+      const id = anchor[1].match(/[?&]resultID=(\d+)/i)?.[1];
+      const title = plainText(anchor[2]);
+      if (url && id && title && !/^\s*(?:view|details?|result|click here)\s*$/i.test(title)) {
+        sessions.push({ id, title, url });
+      }
+    }
   }
   const unique = Array.from(new Map(sessions.map(item => [item.id, item])).values());
   if (!unique.length) {
@@ -954,7 +975,9 @@ async function getCachedPdfText(url: string): Promise<CachedPdfTextDocument> {
   }
   if (cached) pdfTextCache.delete(url);
 
-  const promise = (async () => {
+  // Serialize only the memory-heavy PDF.js extraction. Once text is cached,
+  // matching individual enrollment rows can proceed concurrently.
+  const promise = withPdfParser(async () => {
     const bytes = await downloadResultPdf(url);
     const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const pdf = await getDocument({
@@ -989,7 +1012,7 @@ async function getCachedPdfText(url: string): Promise<CachedPdfTextDocument> {
       }
     }
     return { pages, metadataText };
-  })();
+  });
 
   const entry = { expiresAt: Date.now() + PDF_TEXT_CACHE_TTL_MS, promise };
   pdfTextCache.set(url, entry);
@@ -1123,9 +1146,9 @@ async function readResultPdf(
   sectionSemester?: number | null,
   sessionTitle = "",
 ) {
-  return withPdfParser(() =>
-    readResultPdfUnlocked(url, title, enrollment, reExamTargetCourseCode, academicSection, sectionSemester, sessionTitle)
-  );
+  // PDF.js extraction is serialized inside getCachedPdfText; enrollment-row
+  // matching below is lightweight and no longer blocks other student scans.
+  return readResultPdfUnlocked(url, title, enrollment, reExamTargetCourseCode, academicSection, sectionSemester, sessionTitle);
 }
 
 const BRANCH_NAMES: Record<string, string[]> = {

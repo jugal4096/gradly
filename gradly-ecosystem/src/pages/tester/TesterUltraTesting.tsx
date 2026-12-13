@@ -17,9 +17,10 @@ type Preview = { recognized: boolean; requiresConfirmation?: boolean; message?: 
 type ResultSession = { id: string; title: string; url: string };
 type CatalogueSubject = { code?: string; name?: string; courseCode?: string; courseName?: string; credits?: number | string; semesterNumber?: number | string; courseType?: string; mandatory?: boolean };
 type ResultGrade = { courseCode: string; grade: string; courseName?: string; credits?: number };
+type StudentSubjectGrade = { courseCode: string; courseName: string; grade: string; credits: number | null; gradePoints: number | null };
 type ResultDocument = { title: string; url: string; semester: number | null; grades: ResultGrade[] };
 type SubjectFinding = { code: string; name: string; grade: string; credits: number | null; kind: "NEW" | "NAME_MISMATCH" | "CREDIT_MISMATCH" | "CODE_MISMATCH"; semester: number; document: string };
-type SemesterAudit = { semester: number; sgpa: number | null; cgpa: number | null; credits: number; subjects: number; status: string; failedRemark?: boolean; findings: SubjectFinding[]; error?: string };
+type SemesterAudit = { semester: number; sgpa: number | null; cgpa: number | null; credits: number; subjects: number; status: string; failedRemark?: boolean; hasDGrade?: boolean; incompleteRemark?: boolean; findings: SubjectFinding[]; gradeReport: StudentSubjectGrade[]; error?: string };
 type StudentAudit = { enrollment: string; status: "queued" | "processing" | "completed" | "partial" | "failed"; branch: string; scheme: string; admissionMode: string; curriculumId: string; semesters: SemesterAudit[]; errors: string[]; findings: SubjectFinding[]; cgpa: number | null };
 type GlobalFinding = Omit<SubjectFinding, "semester"> & { curriculumId: string; semesters: number[]; occurrences: number; enrollments: string[]; branchNames: string[] };
 const normalizeCode = (value: unknown) => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -143,15 +144,16 @@ export default function TesterUltraTesting() {
     const headers = new Headers(init.headers);
     headers.set("Authorization", "Bearer " + token);
 
-    // GECA PDF matching can take time, but a stalled API must never leave an
-    // enrollment permanently marked as "processing" in the audit table.
+    // Keep the UI responsive when Render/GECA stalls. The backend now uses
+    // bounded upstream retries, so a 60-second client deadline is sufficient
+    // to surface a real failure without leaving a student stuck in processing.
     const requestController = new AbortController();
     const callerSignal = init.signal;
     let timedOut = false;
     const timeoutId = window.setTimeout(() => {
       timedOut = true;
       requestController.abort();
-    }, 120_000);
+    }, 60_000);
     const abortFromCaller = () => requestController.abort();
     if (callerSignal?.aborted) requestController.abort();
     else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
@@ -162,7 +164,7 @@ export default function TesterUltraTesting() {
         response = await fetch(url, { ...init, headers, signal: requestController.signal });
       } catch (reason) {
         if (timedOut && !callerSignal?.aborted) {
-          throw new Error("The backend did not respond within 120 seconds. This semester scan timed out; check Render logs and retry with fewer enrollments or examination sessions.");
+          throw new Error("The backend did not respond within 60 seconds. This scan was stopped to keep Ultra Testing responsive. Retry once; if it repeats, check the Render service logs and GECA availability.");
         }
         throw reason;
       }
@@ -238,9 +240,38 @@ export default function TesterUltraTesting() {
                   signal:controller.signal,
                 });
                 const docs = Array.isArray(matchBody.matches) ? matchBody.matches as ResultDocument[] : [];
-                const match = docs.find(document => Number(document.semester) === semester && Array.isArray(document.grades) && document.grades.length > 0);
+                // GECA NEP publications can split one student's semester result
+                // across several official PDFs (often one subject per PDF).
+                // Never take only the first matching PDF: merge every matching
+                // document for this semester before calculating SGPA/reporting.
+                const semesterDocs = docs.filter(document =>
+                  Number(document.semester) === semester &&
+                  Array.isArray(document.grades) &&
+                  document.grades.length > 0
+                );
+                const mergedGrades = new Map<string, ResultGrade>();
+                for (const document of semesterDocs) {
+                  for (const gradeRow of document.grades) {
+                    const code = normalizeCode(gradeRow.courseCode);
+                    if (!code) continue;
+                    const previous = mergedGrades.get(code);
+                    const nextGrade = String(gradeRow.grade || "").trim();
+                    const previousGrade = String(previous?.grade || "").trim();
+                    if (!previous || (!previousGrade && nextGrade)) {
+                      mergedGrades.set(code, { ...gradeRow, courseCode: gradeRow.courseCode.trim() });
+                    } else if (!previous.courseName && gradeRow.courseName) {
+                      mergedGrades.set(code, { ...previous, courseName: gradeRow.courseName });
+                    }
+                  }
+                }
+                const match: ResultDocument | null = mergedGrades.size ? {
+                  title: [...new Set(semesterDocs.map(document => document.title))].join(" + "),
+                  url: semesterDocs[0].url,
+                  semester,
+                  grades: [...mergedGrades.values()],
+                } : null;
                 if (matchBody.scanIncomplete || Number(matchBody.parseFailures || 0) > 0) semesterError = "Result scan diagnostics: " + Number(matchBody.documentsScanned || 0) + " PDFs scanned, " + Number(matchBody.parseFailures || 0) + " parse failures, " + Number(matchBody.downloadFailures || 0) + " download failures.";
-                else if (Number(matchBody.enrollmentHits) > 0) semesterError = "Enrollment was found in a PDF, but its subject grades could not be parsed.";
+                else if (Number(matchBody.enrollmentHits) > 0 && !match) semesterError = "Enrollment was found in a PDF, but its subject grades could not be parsed.";
                 if (match) { found = match; break; }
               } catch (reason) {
                 const message = reason instanceof Error ? reason.message : "Result fetch failed.";
@@ -253,7 +284,7 @@ export default function TesterUltraTesting() {
               const issue = semesterError || "No matching result was found in the selected examination sessions.";
               allErrors.push("Semester " + semester + ": " + issue);
               cumulativeComplete = false;
-              semesterAudits.push({ semester, sgpa:null, cgpa:null, credits:0, subjects:0, status:unavailable?"MANUAL ONLY":"NOT FOUND", findings:[], error:issue });
+              semesterAudits.push({ semester, sgpa:null, cgpa:null, credits:0, subjects:0, status:unavailable?"MANUAL ONLY":"NOT FOUND", findings:[], gradeReport:[], error:issue });
               publishProgress();
               continue;
             }
@@ -270,8 +301,10 @@ export default function TesterUltraTesting() {
               allErrors.push("Semester " + semester + ": institution-wide subject catalogue could not be checked; curriculum-only comparison was used.");
             }
             const findings: SubjectFinding[] = [];
+            const gradeReport: StudentSubjectGrade[] = [];
             const incompleteRows: string[] = [];
             let failedRemark = false;
+            let hasDGrade = false;
             let weighted = 0, credits = 0, incomplete = false;
             for (const resultRow of found.grades) {
               const code = normalizeCode(resultRow.courseCode);
@@ -281,6 +314,7 @@ export default function TesterUltraTesting() {
               const nameMatchedRow = !curriculumCodeRow && !sharedCodeRow && resultRow.courseName ? catalogue.find(item=>normalizeName(item.name)===normalizeName(resultRow.courseName)) : undefined;
               const catalogueRow = curriculumCodeRow || sharedCodeRow || nameMatchedRow;
               const grade = String(resultRow.grade || "").trim().toUpperCase();
+              if (/^D(?:[123])?$/.test(grade)) hasDGrade = true;
               const zeroCreditMandatory = ZERO_CREDIT_MANDATORY_CODES.has(code);
               // Prefer a positive, authoritative credit mapping. A stale zero-credit
               // placeholder in one branch must not mask a valid shared-registry value.
@@ -301,6 +335,7 @@ export default function TesterUltraTesting() {
                 if (curriculumCodeRow && sharedCodeRow && Number(curriculumCodeRow.credits)>0 && Number(sharedCodeRow.credits)>0 && Number(curriculumCodeRow.credits)!==Number(sharedCodeRow.credits)) findings.push({ code:resultRow.courseCode, name:String(curriculumCodeRow.name || resultRow.courseName || resultRow.courseCode), grade, credits:Number(sharedCodeRow.credits), kind:"CREDIT_MISMATCH", semester, document:found.title });
               }
               const points = GRADE_POINTS[grade];
+              gradeReport.push({ courseCode: resultRow.courseCode, courseName: resultRow.courseName || resultRow.courseCode, grade: grade || "—", credits: rowCredits > 0 ? rowCredits : zeroCreditMandatory ? 0 : null, gradePoints: points === undefined ? null : points });
               // Environmental Studies is a valid zero-credit mandatory course;
               // it contributes neither numerator nor denominator and cannot block SGPA.
               if (zeroCreditMandatory) continue;
@@ -309,14 +344,36 @@ export default function TesterUltraTesting() {
               if (!Number.isFinite(rowCredits) || rowCredits<=0 || points===undefined) { incomplete=true; continue; }
               credits += rowCredits; weighted += rowCredits*points;
             }
-            const sgpa = !incomplete && credits>0 ? weighted/credits : null;
-            if (sgpa!==null) { cumulativeWeighted+=weighted; cumulativeCredits+=credits; } else cumulativeComplete=false;
+            // Compare the parsed result with mandatory catalogue subjects for this semester.
+            // A subject absent from the PDF grade rows is incomplete, not a failed grade.
+            const parsedCodes = new Set(found.grades.map(row=>normalizeCode(row.courseCode)).filter(Boolean));
+            const expectedSubjects = catalogue.filter(item=>Number(item.semesterNumber)===semester && item.mandatory!==false);
+            for (const expected of expectedSubjects) {
+              const expectedCode = normalizeCode(expected.code ?? expected.courseCode);
+              if (!expectedCode || parsedCodes.has(expectedCode) || ZERO_CREDIT_MANDATORY_CODES.has(expectedCode)) continue;
+              const expectedCredits = Number(expected.credits);
+              const validCredits = Number.isFinite(expectedCredits) && expectedCredits>0 ? expectedCredits : null;
+              gradeReport.push({ courseCode:String(expected.code ?? expected.courseCode), courseName:String(expected.name ?? expected.courseName ?? expected.code ?? expected.courseCode), grade:"—", credits:validCredits, gradePoints:null });
+              incompleteRows.push(expectedCode + " (grade missing)");
+              incomplete = true;
+            }
+            // Always calculate a provisional SGPA from subjects with both a valid
+            // grade and a positive credit value. Missing/unmapped subjects are
+            // excluded from the calculation and keep the semester marked incomplete.
+            const sgpa = credits>0 ? weighted/credits : null;
+            if (sgpa!==null) { cumulativeWeighted+=weighted; cumulativeCredits+=credits; }
+            if (incomplete || sgpa===null) cumulativeComplete=false;
             const cgpa = cumulativeComplete && cumulativeCredits>0 ? cumulativeWeighted/cumulativeCredits : null;
             allFindings.push(...findings);
-            semesterAudits.push({ semester, sgpa, cgpa, credits, subjects:found.grades.length, status:sgpa===null?"INCOMPLETE":"VERIFIED", failedRemark, findings, error:sgpa===null?"Could not map "+incompleteRows.join(", ")+". SGPA is withheld rather than estimated.":undefined });
+            const incompleteRemark = incomplete || sgpa===null;
+            const incompleteMessage = incompleteRows.length
+              ? (sgpa===null ? "SGPA unavailable; no fully graded, credit-mapped subjects were available. " : "Provisional SGPA calculated from available graded subjects. ") + "Incomplete: " + [...new Set(incompleteRows)].join(", ") + "."
+              : sgpa===null ? "SGPA unavailable because no graded subjects with valid credits were found." : undefined;
+            semesterAudits.push({ semester, sgpa, cgpa, credits, subjects:gradeReport.length, status:incompleteRemark?"INCOMPLETE":"VERIFIED", failedRemark, hasDGrade, incompleteRemark, findings, gradeReport, error:incompleteMessage });
             publishProgress();
           }
-          const status: StudentAudit["status"] = semesterAudits.length>0 && semesterAudits.every(item=>item.status==="VERIFIED") && allErrors.length===0 ? "completed" : semesterAudits.some(item=>item.status==="VERIFIED") ? "partial" : "failed";
+          const hasAnyResult = semesterAudits.some(item=>item.status==="VERIFIED" || item.status==="INCOMPLETE");
+          const status: StudentAudit["status"] = semesterAudits.length>0 && semesterAudits.every(item=>item.status==="VERIFIED") && allErrors.length===0 ? "completed" : hasAnyResult ? "partial" : "failed";
           setRows(current => current.map((row,i)=>i===index?{...row,status,branch:preview.branch||"Unknown",scheme:preview.scheme||preview.curriculumName||"Unknown",admissionMode:preview.admissionMode||"Unknown",curriculumId:preview.curriculumId||"",semesters:semesterAudits,errors:allErrors,findings:allFindings,cgpa:cumulativeComplete&&cumulativeCredits>0?cumulativeWeighted/cumulativeCredits:null}:row));
         } catch (reason) {
           if (controller.signal.aborted) break;
@@ -508,7 +565,7 @@ export default function TesterUltraTesting() {
         </div>
         {enrollmentList.length>100&&<p className="tester-ultra-error">This batch contains more than 100 unique enrollment numbers. Split it into smaller batches.</p>}
         <div className="tester-ultra-config-grid">
-          <div className="tester-ultra-field"><label>EXAMINATION SESSIONS</label><div className="tester-ultra-session-actions"><button type="button" onClick={()=>setSelectedSessions([])} disabled={!selectedSessions.length}>Clear selection</button><span>{selectedSessions.length} selected · choose sessions individually</span></div><div className="tester-ultra-session-list">{loadingSessions?<span className="tester-ultra-muted">Loading official GECA sessions…</span>:sessions.length?sessions.map(session=><label key={session.id} className="tester-ultra-check"><input type="checkbox" checked={selectedSessions.includes(session.id)} onChange={()=>toggleSession(session.id)}/><span>{session.title}</span></label>):<span className="tester-ultra-muted">No examination sessions loaded.</span>}</div><button className="tester-ultra-text-button" type="button" onClick={()=>{setLoadingSessions(true);fetchJson(API+"/api/tester/results/sessions").then(body=>{const loaded=normalizeResultSessions(body.sessions);setSessions(loaded);}).catch(reason=>setError(reason instanceof Error?reason.message:"Unable to refresh sessions.")).finally(()=>setLoadingSessions(false));}}><RefreshCw size={13}/> Refresh sessions</button></div>
+          <div className="tester-ultra-field"><label>EXAMINATION SESSIONS</label><div className="tester-ultra-session-actions"><button type="button" onClick={()=>setSelectedSessions([])} disabled={!selectedSessions.length}>Clear selection</button><span>{selectedSessions.length} selected · choose sessions individually</span></div><div className="tester-ultra-session-list">{loadingSessions?<span className="tester-ultra-muted">Loading official GECA sessions…</span>:sessions.length?sessions.map(session=><label key={session.id} className="tester-ultra-check"><input type="checkbox" checked={selectedSessions.includes(session.id)} onChange={()=>toggleSession(session.id)}/><span>{session.title}</span></label>):<span className="tester-ultra-muted">No examination sessions loaded.</span>}</div><button className="tester-ultra-text-button" type="button" onClick={()=>{setLoadingSessions(true);fetchJson(API+"/api/tester/results/sessions?refresh=1").then(body=>{const loaded=normalizeResultSessions(body.sessions);setSessions(loaded);}).catch(reason=>setError(reason instanceof Error?reason.message:"Unable to refresh sessions.")).finally(()=>setLoadingSessions(false));}}><RefreshCw size={13}/> Refresh sessions</button></div>
           <div className="tester-ultra-field"><label>SEMESTERS TO AUDIT</label><div className="tester-ultra-semester-grid">{Array.from({length:enrollmentList.length>0&&enrollmentList.every(value=>/^(?:MC|MT)/.test(value))?4:8},(_,index)=>index+1).map(semester=>{const parsed=enrollmentList.map(value=>/^(BE|BT)(\d{2})([FS])(\d{2})F(\d{3})$/.exec(value)).filter(Boolean) as RegExpExecArray[];const onlyDse=parsed.length>0&&parsed.length===enrollmentList.length&&parsed.every(match=>match[3]==="S");const unavailable=onlyDse&&semester<3;return <label key={semester} className={"tester-ultra-semester "+(selectedSemesters.includes(semester)?"selected":"")+(unavailable?" disabled":"")}><input type="checkbox" checked={selectedSemesters.includes(semester)} disabled={unavailable} onChange={()=>toggleSemester(semester)}/><span>SEM {semester}</span></label>;})}</div><small>No semesters are preselected. Semester 1–2 are disabled when every recognized BE/BT enrollment in the pasted list is DSE; mixed or unrecognized lists remain selectable and the audit applies each student’s actual entry semester.</small></div>
         </div>
         {error&&<p className="tester-ultra-error" role="alert">{error}</p>}
@@ -529,7 +586,7 @@ export default function TesterUltraTesting() {
             <article><span>FAILED / PARTIAL</span><strong className="bad">{failedCount} / {rows.filter(row=>row.status==="partial").length}</strong><small>{issueCount} findings and errors</small></article>
           </div>
           <nav className="tester-ultra-tabs"><button className={activeTab==="students"?"active":""} onClick={()=>setActiveTab("students")}><Users size={15}/> Student reports</button><button className={activeTab==="subjects"?"active":""} onClick={()=>setActiveTab("subjects")}><BookOpen size={15}/> Global subject registry <b>{globalFindings.length}</b></button><button className={activeTab==="branches"?"active":""} onClick={()=>setActiveTab("branches")}><BarChart3 size={15}/> Branch analytics</button><button className={activeTab==="issues"?"active":""} onClick={()=>setActiveTab("issues")}><Activity size={15}/> System issues <b>{issueRows.length}</b></button></nav>
-          {activeTab==="students"&&<div className="tester-ultra-table-wrap"><div className="tester-ultra-table-toolbar"><strong>Individual enrollment reports</strong><div><Search size={14}/><input value={filter} onChange={event=>setFilter(event.target.value)} placeholder="Search enrollment, branch, scheme or admission type"/></div></div><table className="tester-ultra-table"><thead><tr><th>ENROLLMENT</th><th>BRANCH / SCHEME</th><th>SEMESTER SGPA</th><th>CGPA</th><th>FINDINGS</th><th>STATUS</th><th>REPORT</th></tr></thead><tbody>{visibleRows.map(row=><tr key={row.enrollment}><td><strong>{row.enrollment}</strong><small>{row.admissionMode}</small></td><td>{row.branch||"—"}<small>{row.scheme}</small></td><td><div className="tester-ultra-semester-pills">{row.semesters.map(sem=><span key={sem.semester} className={sem.failedRemark?"failed-remark":""} title={sem.status+(sem.failedRemark?" · FAILED REMARK (F/AB/D grade)":"")+" · CGPA "+(sem.cgpa===null?"—":sem.cgpa.toFixed(2))}>S{sem.semester}: {sem.sgpa===null?"—":sem.sgpa.toFixed(2)}{sem.failedRemark?" · FAIL":""}</span>)}</div></td><td><strong>{row.cgpa===null?"—":row.cgpa.toFixed(2)}</strong></td><td><span className="tester-ultra-finding-count">{row.semesters.reduce((total, sem) => total + sem.subjects, 0)} subjects · {row.findings.length} findings · {row.errors.length} errors</span>{row.errors.slice(0,1).map((item,index)=><small key={index} className="tester-ultra-row-error">{item}</small>)}</td><td><span className={"tester-ultra-status "+row.status}>{row.status}</span></td><td><details className="tester-ultra-row-details"><summary>Open report</summary><div>{row.semesters.map(sem=><p key={sem.semester}><b>Semester {sem.semester}</b> · SGPA {sem.sgpa===null?"—":sem.sgpa.toFixed(3)} · CGPA {sem.cgpa===null?"—":sem.cgpa.toFixed(3)} · {sem.credits} credits · {sem.status}{sem.failedRemark?" · FAILED REMARK (F/AB/D grade)":""}{sem.error?" — "+sem.error:""}</p>)}{row.findings.map((item,index)=><p key={item.code+item.kind+index}><b>{item.kind.replace("_"," ")}</b> · {item.name} ({item.code})</p>)}{row.errors.map((item,index)=><p className="tester-ultra-row-error" key={index}>{item}</p>)}</div></details></td></tr>)}</tbody></table>{visibleRows.length===0&&<p className="tester-ultra-empty">No enrollments match this search.</p>}</div>}
+          {activeTab==="students"&&<div className="tester-ultra-table-wrap"><div className="tester-ultra-table-toolbar"><strong>Individual enrollment reports</strong><div><Search size={14}/><input value={filter} onChange={event=>setFilter(event.target.value)} placeholder="Search enrollment, branch, scheme or admission type"/></div></div><table className="tester-ultra-table"><thead><tr><th>ENROLLMENT</th><th>BRANCH / SCHEME</th><th>SEMESTER SGPA</th><th>CGPA</th><th>FINDINGS</th><th>STATUS</th><th>REPORT</th></tr></thead><tbody>{visibleRows.map(row=><tr key={row.enrollment}><td><strong>{row.enrollment}</strong><small>{row.admissionMode}</small></td><td>{row.branch||"—"}<small>{row.scheme}</small></td><td><div className="tester-ultra-semester-pills">{row.semesters.map(sem=><span key={sem.semester} className={sem.failedRemark?"failed-remark":sem.incompleteRemark?"incomplete-remark":sem.hasDGrade?"d-grade-remark":""} title={sem.status+(sem.hasDGrade?" · AT LEAST ONE D GRADE":sem.failedRemark?" · FAILED REMARK":sem.incompleteRemark?" · INCOMPLETE RESULT":"")+" · CGPA "+(sem.cgpa===null?"—":sem.cgpa.toFixed(2))}>S{sem.semester}: {sem.sgpa===null?"—":sem.sgpa.toFixed(2)}{sem.hasDGrade?" · D GRADE":sem.failedRemark?" · FAIL":sem.incompleteRemark?" · INCOMPLETE":""}</span>)}</div></td><td><strong>{row.cgpa===null?"—":row.cgpa.toFixed(2)}</strong></td><td><span className="tester-ultra-finding-count">{row.semesters.reduce((total, sem) => total + sem.subjects, 0)} subjects · {row.findings.length} findings · {row.errors.length} errors</span>{row.errors.slice(0,1).map((item,index)=><small key={index} className="tester-ultra-row-error">{item}</small>)}</td><td><span className={"tester-ultra-status "+row.status}>{row.status==="partial"&&row.semesters.some(sem=>sem.incompleteRemark)?"INCOMPLETE":row.status.toUpperCase()}</span></td><td><details className="tester-ultra-row-details tester-ultra-student-report"><summary>View grade report</summary><div className="tester-ultra-student-report-content"><div className="tester-ultra-report-identity"><strong>{row.enrollment}</strong><span>{row.branch||"Branch unavailable"} · {row.scheme||"Scheme unavailable"} · {row.admissionMode||"Admission unavailable"}</span><b>Overall CGPA: {row.cgpa===null?"—":row.cgpa.toFixed(2)}</b>{row.semesters.some(sem=>sem.hasDGrade)&&<span className="tester-ultra-d-grade-label">D GRADE · SUBJECT NEEDS ATTENTION</span>}</div>{row.semesters.map(sem=><section className="tester-ultra-report-semester" key={sem.semester}><header><strong>Semester {sem.semester}</strong><span>SGPA: {sem.sgpa===null?"—":sem.sgpa.toFixed(2)} · CGPA: {sem.cgpa===null?"—":sem.cgpa.toFixed(2)}</span><small>{sem.credits} credits · {sem.status}</small>{sem.incompleteRemark&&<span className="tester-ultra-incomplete-label">INCOMPLETE · SGPA FROM AVAILABLE GRADES</span>}</header>{sem.gradeReport.length>0?<div className="tester-ultra-report-subject-wrap"><table className="tester-ultra-report-subjects"><thead><tr><th>SUBJECT</th><th>COURSE CODE</th><th>CREDITS</th><th>GRADE</th><th>GRADE POINT</th></tr></thead><tbody>{sem.gradeReport.map((subject,index)=><tr key={subject.courseCode+"-"+index}><td>{subject.courseName}</td><td>{subject.courseCode}</td><td>{subject.credits===null?"—":subject.credits}</td><td><strong className={/^D(?:[123])?$/.test(subject.grade)?"tester-ultra-d-grade-value":""}>{subject.grade||"—"}</strong></td><td>{subject.gradePoints===null?"—":subject.gradePoints.toFixed(1)}</td></tr>)}</tbody></table></div>:<p className="tester-ultra-report-empty">No subject-level grades were parsed for this semester.</p>}{sem.error&&<p className="tester-ultra-row-error">{sem.error}</p>}</section>)}{row.findings.length>0&&<section className="tester-ultra-report-findings"><strong>Catalogue findings</strong>{row.findings.map((item,index)=><p key={item.code+item.kind+index}>{item.kind.replace("_"," ")} · {item.name} ({item.code})</p>)}</section>}{row.errors.length>0&&<section className="tester-ultra-report-findings"><strong>Audit diagnostics</strong>{row.errors.map((item,index)=><p className="tester-ultra-row-error" key={index}>{item}</p>)}</section>}</div></details></td></tr>)}</tbody></table>{visibleRows.length===0&&<p className="tester-ultra-empty">No enrollments match this search.</p>}</div>}
           {activeTab==="subjects"&&<div className="tester-ultra-table-wrap"><div className="tester-ultra-table-toolbar"><strong>Newly detected subjects</strong><span>{globalFindings.filter(item=>item.kind==="NEW").length} new · {globalFindings.length} total findings</span><div className="tester-ultra-subject-filter"><button type="button" className={newSubjectsOnly?"active":""} onClick={()=>setNewSubjectsOnly(true)}>New only</button><button type="button" className={!newSubjectsOnly?"active":""} onClick={()=>setNewSubjectsOnly(false)}>All findings</button></div></div><p className="tester-ultra-subject-hint">Scan official result PDFs to discover course codes missing from the catalogue. Review the source details before adding any subject.</p><table className="tester-ultra-table"><thead><tr><th>SUBJECT / CODE</th><th>FINDING</th><th>SEMESTERS</th><th>OCCURRENCES</th><th>BRANCHES</th><th>AFFECTED ENROLLMENTS</th><th>CATALOGUE</th></tr></thead><tbody>{globalFindings.filter(item=>!newSubjectsOnly||item.kind==="NEW").map((item,index)=>{const subjectKey=item.curriculumId+"|"+normalizeCode(item.code);const alreadyAdded=registeredSubjectKeys.includes(subjectKey);return <tr key={item.code+item.kind+item.semesters.join("-")+index}><td><strong>{item.name}</strong><small>{item.code}</small></td><td><span className={"tester-ultra-finding-kind "+item.kind.toLowerCase()}>{item.kind.replace("_"," ")}</span></td><td>{item.semesters.join(", ")}</td><td><strong>{item.occurrences}</strong></td><td>{item.branchNames.join(", ")||"—"}</td><td><small>{item.enrollments.join(", ")}</small></td><td>{item.kind!=="NEW"?"—":alreadyAdded?<span className="tester-ultra-added">Registered ✓</span>:<details className="tester-ultra-add-subject"><summary>Add subject</summary><form onSubmit={event=>void addDiscoveredSubject(event,item)}><label>Credits<input name="credits" type="number" min="0.5" max="30" step="0.5" required/></label><label>Semester<input name="semesterNumber" type="number" min="1" max="12" defaultValue={item.semesters[0]} required/></label><button type="submit">Confirm & add</button></form></details>}</td></tr>;})}</tbody></table>{globalFindings.filter(item=>!newSubjectsOnly||item.kind==="NEW").length===0&&<p className="tester-ultra-empty">{rows.length?"No newly detected subjects in this batch.":"Run a batch scan to identify subjects that are not in the catalogue yet."}</p>}</div>}
           {activeTab==="issues"&&<div className="tester-ultra-table-wrap"><div className="tester-ultra-table-toolbar"><strong>System issue explorer</strong><span>{issueRows.length} diagnostics across {new Set(issueRows.map(item=>item.enrollment)).size} enrollments</span></div><table className="tester-ultra-table"><thead><tr><th>SEVERITY</th><th>ENROLLMENT</th><th>BRANCH</th><th>SEMESTER</th><th>DIAGNOSTIC</th></tr></thead><tbody>{issueRows.map((item,index)=><tr key={item.enrollment+item.semester+index}><td><span className={"tester-ultra-severity "+item.severity.toLowerCase()}>{item.severity}</span></td><td><strong>{item.enrollment}</strong></td><td>{item.branch||"—"}</td><td>{item.semester}</td><td>{item.detail}</td></tr>)}</tbody></table>{!issueRows.length&&<p className="tester-ultra-empty">No system issues were reported for this batch.</p>}</div>}
           {activeTab==="branches"&&<div className="tester-ultra-branch-panel"><div className="tester-ultra-analytics-controls"><label>SCHEME<select value={analyticsScheme} onChange={event=>setAnalyticsScheme(event.target.value)}><option value="ALL">All schemes</option>{schemeOptions.map(value=><option key={value} value={value}>{value}</option>)}</select></label><label>ADMISSION TYPE<select value={analyticsAdmission} onChange={event=>setAnalyticsAdmission(event.target.value)}><option value="ALL">Regular + DSE</option><option value="REGULAR">Regular only</option><option value="DSE">DSE only</option></select></label><label>SEMESTER<select value={analyticsSemester} onChange={event=>setAnalyticsSemester(Number(event.target.value))}>{Array.from({length:8},(_,i)=>i+1).map(value=><option key={value} value={value}>Semester {value}</option>)}</select></label><label>METRIC<select value={analyticsMetric} onChange={event=>setAnalyticsMetric(event.target.value as "sgpa"|"cgpa")}><option value="sgpa">SGPA</option><option value="cgpa">Cumulative CGPA</option></select></label></div><div className="tester-ultra-table-toolbar"><strong>Batch-wide performance · all audited semesters</strong><span>{analyticsMetric.toUpperCase()} · verified results only</span></div><div className="tester-ultra-analytics-summary">{batchScoreStats?<><div><small>OVERALL AVERAGE</small><strong>{batchScoreStats.average.toFixed(2)}</strong></div><div><small>OVERALL MINIMUM</small><strong>{batchScoreStats.min.toFixed(2)}</strong></div><div><small>OVERALL MAXIMUM</small><strong>{batchScoreStats.max.toFixed(2)}</strong></div><div><small>VERIFIED SEMESTER RECORDS</small><strong>{batchScoreStats.count}</strong></div></>:<p className="tester-ultra-empty">No verified {analyticsMetric.toUpperCase()} values in this batch yet.</p>}</div><div className="tester-ultra-table-toolbar"><strong>Selected semester · {analyticsSemester}</strong><span>{analyticsMetric.toUpperCase()} distribution for the current filters</span></div><div className="tester-ultra-analytics-summary">{selectedSemesterStats?<><div><small>AVERAGE</small><strong>{selectedSemesterStats.average.toFixed(2)}</strong></div><div><small>MINIMUM</small><strong>{selectedSemesterStats.min.toFixed(2)}</strong></div><div><small>MAXIMUM</small><strong>{selectedSemesterStats.max.toFixed(2)}</strong></div><div><small>VALID STUDENTS</small><strong>{selectedSemesterStats.count}</strong></div></>:<p className="tester-ultra-empty">No verified {analyticsMetric.toUpperCase()} values for Semester {analyticsSemester} yet.</p>}</div><div className="tester-ultra-table-toolbar"><strong>Inter-branch comparison · {analyticsMetric.toUpperCase()}</strong><span>Branch average, minimum and maximum</span></div>{branchStats.length?branchStats.map(item=><div className="tester-ultra-branch-row" key={item.branch}><div><strong>{item.branch}</strong><small>{item.count} students · min {item.min.toFixed(2)} · max {item.max.toFixed(2)}</small></div><div className="tester-ultra-branch-track"><i style={{width:(item.average*10)+"%"}}/></div><b>{item.average.toFixed(2)}</b></div>):<p className="tester-ultra-empty">Branch analytics will appear as verified semester results arrive.</p>}<div className="tester-ultra-table-toolbar"><strong>All enrollment scorecards · Semester {analyticsSemester}</strong><button type="button" onClick={exportAnalyticsCsv}><Download size={14}/> Export student analytics CSV</button></div><div className="tester-ultra-table-wrap"><table className="tester-ultra-table"><thead><tr><th>ENROLLMENT</th><th>BRANCH / SCHEME</th><th>ADMISSION</th><th>SGPA</th><th>CGPA</th><th>CREDITS</th><th>SUBJECTS</th><th>STATUS / ISSUE</th></tr></thead><tbody>{studentScoreRows.map(item=><tr key={item.enrollment}><td><strong>{item.enrollment}</strong></td><td>{item.branch}<small>{item.scheme}</small></td><td>{item.admissionMode}</td><td>{item.sgpa===null?"—":item.sgpa.toFixed(2)}</td><td>{item.cgpa===null?"—":item.cgpa.toFixed(2)}</td><td>{item.credits}</td><td>{item.subjects}</td><td><span className={"tester-ultra-status "+(item.status==="VERIFIED"?"completed":item.status==="NOT FOUND"?"failed":"partial")}>{item.status}</span>{item.issue&&<small className="tester-ultra-row-error">{item.issue}</small>}</td></tr>)}</tbody></table>{!studentScoreRows.length&&<p className="tester-ultra-empty">No enrollments are available for the selected filters.</p>}</div><div className="tester-ultra-table-toolbar"><strong>Intra-branch student benchmark</strong><span>Score compared with own branch average</span></div><div className="tester-ultra-table-wrap"><table className="tester-ultra-table"><thead><tr><th>ENROLLMENT</th><th>BRANCH</th><th>{analyticsMetric.toUpperCase()}</th><th>BRANCH AVERAGE</th><th>DIFFERENCE</th></tr></thead><tbody>{intraRows.map(item=><tr key={item.enrollment}><td><strong>{item.enrollment}</strong></td><td>{item.branch}</td><td>{item.value.toFixed(2)}</td><td>{item.branchAverage.toFixed(2)}</td><td><strong className={item.delta>=0?"good":"bad"}>{item.delta>=0?"+":""}{item.delta.toFixed(2)}</strong></td></tr>)}</tbody></table>{!intraRows.length&&<p className="tester-ultra-empty">No students have verified scores for this cohort and semester.</p>}</div><p className="tester-ultra-branch-note">Intra-branch analysis compares each student with the average, minimum and maximum for their own branch. Inter-branch analysis compares branch averages for the selected semester and metric. Only verified results are included; missing results are never treated as zero.</p></div>}
