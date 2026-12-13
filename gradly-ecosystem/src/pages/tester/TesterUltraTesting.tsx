@@ -240,9 +240,38 @@ export default function TesterUltraTesting() {
                   signal:controller.signal,
                 });
                 const docs = Array.isArray(matchBody.matches) ? matchBody.matches as ResultDocument[] : [];
-                const match = docs.find(document => Number(document.semester) === semester && Array.isArray(document.grades) && document.grades.length > 0);
+                // GECA NEP publications can split one student's semester result
+                // across several official PDFs (often one subject per PDF).
+                // Never take only the first matching PDF: merge every matching
+                // document for this semester before calculating SGPA/reporting.
+                const semesterDocs = docs.filter(document =>
+                  Number(document.semester) === semester &&
+                  Array.isArray(document.grades) &&
+                  document.grades.length > 0
+                );
+                const mergedGrades = new Map<string, ResultGrade>();
+                for (const document of semesterDocs) {
+                  for (const gradeRow of document.grades) {
+                    const code = normalizeCode(gradeRow.courseCode);
+                    if (!code) continue;
+                    const previous = mergedGrades.get(code);
+                    const nextGrade = String(gradeRow.grade || "").trim();
+                    const previousGrade = String(previous?.grade || "").trim();
+                    if (!previous || (!previousGrade && nextGrade)) {
+                      mergedGrades.set(code, { ...gradeRow, courseCode: gradeRow.courseCode.trim() });
+                    } else if (!previous.courseName && gradeRow.courseName) {
+                      mergedGrades.set(code, { ...previous, courseName: gradeRow.courseName });
+                    }
+                  }
+                }
+                const match: ResultDocument | null = mergedGrades.size ? {
+                  title: [...new Set(semesterDocs.map(document => document.title))].join(" + "),
+                  url: semesterDocs[0].url,
+                  semester,
+                  grades: [...mergedGrades.values()],
+                } : null;
                 if (matchBody.scanIncomplete || Number(matchBody.parseFailures || 0) > 0) semesterError = "Result scan diagnostics: " + Number(matchBody.documentsScanned || 0) + " PDFs scanned, " + Number(matchBody.parseFailures || 0) + " parse failures, " + Number(matchBody.downloadFailures || 0) + " download failures.";
-                else if (Number(matchBody.enrollmentHits) > 0) semesterError = "Enrollment was found in a PDF, but its subject grades could not be parsed.";
+                else if (Number(matchBody.enrollmentHits) > 0 && !match) semesterError = "Enrollment was found in a PDF, but its subject grades could not be parsed.";
                 if (match) { found = match; break; }
               } catch (reason) {
                 const message = reason instanceof Error ? reason.message : "Result fetch failed.";
