@@ -155,20 +155,21 @@ export default function TesterUltraTesting() {
       if (callerSignal?.aborted) throw new DOMException("The audit was stopped.", "AbortError");
       const requestController = new AbortController();
       let timedOut = false;
+      let responseFailure = false;
+      let retryable = false;
       const timeoutId = window.setTimeout(() => {
         timedOut = true;
         requestController.abort();
       }, timeoutMs);
       const abortFromCaller = () => requestController.abort();
       callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
-      let retryable = false;
 
       try {
         const response = await fetch(url, { ...init, headers, signal: requestController.signal });
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
-          const message = body.message || "The audit request failed (HTTP " + response.status + ").";
-          lastError = new Error(message);
+          responseFailure = true;
+          lastError = new Error(body.message || "The audit request failed (HTTP " + response.status + ").");
           retryable = response.status === 408 || response.status === 425 ||
             response.status === 429 || response.status >= 500;
           if (!retryable || attempt === maxAttempts) throw lastError;
@@ -177,8 +178,8 @@ export default function TesterUltraTesting() {
         }
       } catch (reason) {
         if (callerSignal?.aborted) throw reason;
-        if (reason instanceof Error && reason.message === lastError.message && retryable) {
-          if (attempt === maxAttempts) throw lastError;
+        if (responseFailure) {
+          if (!retryable || attempt === maxAttempts) throw lastError;
         } else {
           lastError = timedOut
             ? new Error("The backend did not respond within 180 seconds.")
@@ -197,16 +198,19 @@ export default function TesterUltraTesting() {
           reject(new DOMException("The audit was stopped.", "AbortError"));
           return;
         }
-        const timer = window.setTimeout(resolve, delayMs);
-        callerSignal?.addEventListener("abort", () => {
+        const onAbort = () => {
           window.clearTimeout(timer);
           reject(new DOMException("The audit was stopped.", "AbortError"));
-        }, { once: true });
+        };
+        const timer = window.setTimeout(() => {
+          callerSignal?.removeEventListener("abort", onAbort);
+          resolve();
+        }, delayMs);
+        callerSignal?.addEventListener("abort", onAbort, { once: true });
       });
     }
     throw lastError;
   }
-
 
   async function runAudit() {
     if (!institution || !supportedInstitution || !token || !enrollmentList.length || enrollmentList.length > 100 || !selectedSessions.length || !selectedSemesters.length) {
