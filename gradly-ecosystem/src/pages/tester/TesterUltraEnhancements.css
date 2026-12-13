@@ -387,3 +387,13 @@
 
 .tester-ultra-auto-progress>div.current{border-color:#8db5da;background:#f2f8ff;box-shadow:0 0 0 1px rgba(57,125,183,.08)}
 .tester-ultra-auto-progress>div.current b{color:#1e5d91}
+
+/* Auto Scan semester picker */
+.tester-ultra-auto-semesters{margin:17px 0;padding:15px;border:1px solid #dce6f1;border-radius:12px;background:#fff}
+.tester-ultra-auto-semesters>div:first-child{display:grid;gap:5px}
+.tester-ultra-auto-semesters>div:first-child strong{font-size:10px;letter-spacing:.1em;color:#425b76}
+.tester-ultra-auto-semesters>div:first-child small{font-size:10px;line-height:1.5;color:#75869a}
+.tester-ultra-auto-semester-tools{display:flex;justify-content:flex-end;gap:7px;margin:9px 0}
+.tester-ultra-auto-semester-tools button{padding:5px 9px;border:1px solid #d6e1ec;border-radius:7px;background:#f7f9fc;color:#42617e;font-size:9px;font-weight:800;cursor:pointer}
+.tester-ultra-auto-semester-count{display:block;margin-top:9px;color:#55718e;font-size:9px;font-weight:700}
+.tester-ultra-auto-summary>span{display:flex;align-items:center;gap:4px}
