@@ -250,3 +250,24 @@
   .tester-ultra-hero{align-items:flex-start;flex-direction:column}
   .tester-ultra-header{padding:10px 12px}
 }
+
+
+/* Individual student grade report inside Ultra Testing. */
+.tester-ultra-student-report-content{min-width:min(720px,78vw);max-width:min(1100px,88vw);padding:4px}
+.tester-ultra-report-identity{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid #dbe5f1;border-radius:11px;background:linear-gradient(120deg,#f1f6ff,#f3fbfa);margin-bottom:12px}
+.tester-ultra-report-identity strong{font-size:13px;color:#1e3454}
+.tester-ultra-report-identity span,.tester-ultra-report-identity b{font-size:10px;color:#536781}
+.tester-ultra-report-semester{margin-top:12px;border:1px solid #dce5f1;border-radius:11px;background:#fff;overflow:hidden}
+.tester-ultra-report-semester>header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 13px;background:#f2f6fc;border-bottom:1px solid #e1e9f2}
+.tester-ultra-report-semester>header strong{font-size:12px;color:#203a5d}
+.tester-ultra-report-semester>header span,.tester-ultra-report-semester>header small{font-size:10px;color:#60728a}
+.tester-ultra-report-subject-wrap{overflow-x:auto}
+.tester-ultra-report-subjects{width:100%;min-width:620px;border-collapse:collapse}
+.tester-ultra-report-subjects th{padding:9px 11px;text-align:left;background:#fafcff;color:#6b7d94;font-size:9px;letter-spacing:.08em;border-bottom:1px solid #e7edf5}
+.tester-ultra-report-subjects td{padding:9px 11px;color:#394d68;font-size:10px;border-bottom:1px solid #eef2f7}
+.tester-ultra-report-subjects td strong{color:#1d4f8b}
+.tester-ultra-report-empty{padding:12px;color:#7a8799;font-size:10px}
+.tester-ultra-report-findings{margin-top:12px;padding:12px;border:1px solid #e1e8f1;border-radius:10px;background:#f9fbfe}
+.tester-ultra-report-findings>strong{font-size:11px;color:#314966}
+.tester-ultra-report-findings p{margin:7px 0;color:#586b83;font-size:10px}
+@media(max-width:760px){.tester-ultra-student-report-content{min-width:0;max-width:82vw}.tester-ultra-report-identity{align-items:flex-start;flex-direction:column}}
