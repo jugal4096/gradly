@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import "./LoginPage.css";
 
+const rotatingMessages = ["Make your academic journey count.","Every semester is a fresh opportunity.","Small steps today. Big achievements tomorrow.","Track your progress. Celebrate every win."];
 
 function GoogleGlyph() {
   return (
@@ -20,6 +21,12 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
+  const [messageIndex, setMessageIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setMessageIndex((index) => (index + 1) % rotatingMessages.length), 3600);
+    return () => window.clearInterval(timer);
+  }, []);
 
   async function handleGoogleLogin() {
     try {
@@ -62,6 +69,7 @@ export default function LoginPage() {
             </svg>
           </span><span className="wordmark-name">gradly<span className="wordmark-period">.</span></span>
         </Link>
+        <div className="fresh-header-note"><span className="online-dot" /> YOUR ACADEMIC WORLD, IN ONE PLACE</div>
         <nav className="fresh-nav" aria-label="Legal links">
           <Link to="/terms">Terms</Link>
           <Link to="/privacy">Privacy</Link>
@@ -69,23 +77,60 @@ export default function LoginPage() {
       </header>
 
       <section className="fresh-hero" aria-labelledby="fresh-title">
+        <div className="hero-sticker sticker-star" aria-hidden="true">✳</div>
+        <div className="hero-sticker sticker-smile" aria-hidden="true">☺</div>
+        <div className="hero-sticker sticker-spark" aria-hidden="true">✦</div>
+
         <div className="fresh-intro">
-          <h1 id="fresh-title"><span className="rainbow-words"><span className="better-word">Better</span> <span className="grades-word">grades.</span></span><br /><span className="scribble-word">Less stress.</span></h1>
+          <div className="fresh-kicker"><span>✦</span> THE STUDENT LIFE UPGRADE</div>
+          <h1 id="fresh-title">Big goals.<br /><span className="rainbow-words"><span className="better-word">Better</span> <span className="grades-word">grades.</span></span><br />Less <span className="scribble-word">stress.</span></h1>
+          <p className="fresh-rotating-tagline" key={messageIndex} aria-live="polite">{rotatingMessages[messageIndex]}</p><p>Keep your subjects, marks and semester progress together — and make every little win count.</p>
         </div>
 
         <div className="central-entry" aria-label="Choose how to enter Gradly">
+          <div className="entry-topline"><span className="entry-lock">✦</span><span>LET'S GET YOU STARTED</span><span className="entry-lock">✦</span></div>
           <button className="entry-google-button" type="button" onClick={handleGoogleLogin} disabled={loggingIn}>
             <GoogleGlyph /><span>{loggingIn ? "Connecting…" : "Continue with Google"}</span><b>↗</b>
           </button>
           <div className="entry-separator"><span>OR</span></div>
           <button className="entry-guest-button" type="button" onClick={handleGuest}>Continue as guest <span>→</span></button>
           {error && <p className="entry-error" role="alert">{error}</p>}
+          <p className="entry-privacy">Your academic space. Your pace. Your progress.</p>
         </div>
 
+        <div className="floating-scene" aria-label="A preview of Gradly's academic tools">
+          <div className="scene-confetti confetti-one" aria-hidden="true">✦</div>
+          <div className="scene-confetti confetti-two" aria-hidden="true">✧</div>
+          <div className="scene-confetti confetti-three" aria-hidden="true">●</div>
+          <article className="scene-tile tile-grades">
+            <div className="tile-icon grade-icon">A+</div>
+            <div className="tile-copy"><strong>Marks & grades</strong><span>Every result, organised</span></div>
+            <div className="grade-ribbon">NICE WORK!</div>
+          </article>
+          <article className="scene-tile tile-sgpa">
+            <div className="sgpa-heading"><span>SEMESTER SGPA</span><span>↗</span></div>
+            <div className="sgpa-value">8.6<span>/10</span></div>
+            <div className="sgpa-meter"><i /></div>
+            <div className="sgpa-foot">Keep that momentum going!</div>
+          </article>
+          <article className="scene-tile tile-progress">
+            <div className="progress-emoji">🚀</div>
+            <div className="tile-copy"><strong>Your progress</strong><span>One step at a time</span></div>
+            <div className="progress-spark">↗</div>
+          </article>
+          <div className="scene-platform" aria-hidden="true" />
+        </div>
+
+        <div className="fresh-benefits">
+          <span><i className="benefit-purple">✦</i> Stay organised</span>
+          <span><i className="benefit-coral">♥</i> Celebrate progress</span>
+          <span><i className="benefit-teal">↗</i> See the bigger picture</span>
+        </div>
       </section>
 
       <footer className="fresh-footer">
         <span>© 2026 GRADLY</span>
+        <span>MADE FOR YOUR NEXT BIG ACADEMIC WIN <b>✦</b></span>
       </footer>
     </main>
   );
