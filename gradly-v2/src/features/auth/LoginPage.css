@@ -303,3 +303,25 @@
   .wordmark-symbol { width:37px;height:37px;border-radius:13px; }
   .wordmark-symbol svg { width:27px;height:27px; }
 }
+
+
+/* High-contrast headline: use real coloured glyphs, not transparent text clipping. */
+.gradly-login .fresh-intro h1 .rainbow-words {
+  display:inline-block;
+  color:#7047d8 !important;
+  -webkit-text-fill-color:initial !important;
+  background:none !important;
+  -webkit-background-clip:border-box !important;
+  filter:none !important;
+  text-shadow:0 2px 0 rgba(255,255,255,.95),0 4px 10px rgba(101,73,180,.12);
+}
+.gradly-login .fresh-intro h1 .rainbow-words .better-word {
+  color:#6748d8 !important;
+  -webkit-text-fill-color:#6748d8 !important;
+  background:none !important;
+}
+.gradly-login .fresh-intro h1 .rainbow-words .grades-word {
+  color:#e34f91 !important;
+  -webkit-text-fill-color:#e34f91 !important;
+  background:none !important;
+}
