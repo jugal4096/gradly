@@ -33,7 +33,7 @@ function validateEnrollmentNumber(value: string): string | null {
   return null;
 }
 export default function AcademicSetupPage() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const searchTimer = useRef<number | undefined>(undefined);
@@ -75,6 +75,7 @@ export default function AcademicSetupPage() {
   const [requestSent, setRequestSent] = useState(false);
   const [supportModal, setSupportModal] = useState<"institution" | "appeal" | null>(null);
   const [appealSent, setAppealSent] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
 
   const programs = Array.from(new Map((selected?.branches || []).map(b => [b.program_id, { id: b.program_id, name: b.program_name }])).values());
   if (preview?.programId && preview.programme && !programs.some(p => p.id === preview.programId)) programs.push({ id: preview.programId, name: preview.programme });
@@ -151,6 +152,7 @@ export default function AcademicSetupPage() {
         const token = await user.getIdToken();
         const response = await fetch(API + "/api/student/profile", { headers: { Authorization: "Bearer " + token } });
         const data = await response.json();
+        if (!cancelled && response.ok && !data.profile) setWelcomeOpen(true);
         if (response.ok && data.profile && !cancelled) {
           const p = data.profile;
           localStorage.setItem("gradly_student_profile", JSON.stringify({
@@ -472,19 +474,36 @@ export default function AcademicSetupPage() {
     finally { setRequestBusy(false); }
   }
 
+  async function handleBackToLogin() {
+    try { await signOut(); } finally { navigate("/", { replace: true }); }
+  }
+
   function chooseInstitution(item: Institution) {
     previewSequence.current += 1; setPreviewBusy(false); setSelected(item); setQuery(item.name); setInstitutions([]);
     setProgramId(""); setBranchId(""); setCurricula([]); setCurriculumId(""); setAdmissionModes([]); setSelectedCurrentSemester(""); selectedCurrentSemesterRef.current = ""; setExpectedSemester(null); setGapAcademicYearFrom(""); setGapAcademicYearTo(""); hasManuallySelectedSemester.current = false; setPreview(null);
   }
 
-  return <main className={"academic-setup-page theme-" + theme}>
+  return <main className={"academic-setup-page academic-setup-redesign theme-" + theme}>
     <div className="academic-setup-wrap">
       <header className="academic-setup-header">
         <a href="/" className="academic-setup-brand" aria-label="Gradly home"><span className="academic-setup-logo">G</span><span>gradly</span></a>
-        <div className="academic-setup-header-actions"><span className="academic-setup-step">STEP 02 <i /> OF 03</span><button type="button" className="academic-setup-theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"} title={theme === "light" ? "Dark theme" : "Light theme"}>{theme === "light" ? "☾" : "☼"}</button></div>
+        <div className="academic-setup-header-actions"><span className="academic-setup-step"><i /> ACADEMIC PROFILE · STEP 1 OF 3</span><button type="button" className="academic-setup-back-login" onClick={() => void handleBackToLogin()}><span aria-hidden="true">←</span> Back to login</button></div>
       </header>
-      <div className="academic-setup-progress" aria-label="Step 2 of 3"><span /></div>
-
+      <div className="academic-setup-progress" aria-label="Academic setup progress"><span /></div>
+      <section className="academic-setup-redesign-hero">
+        <div className="academic-setup-hero-copy">
+          <span className="academic-setup-hero-kicker"><i /> YOUR GRADLY JOURNEY STARTS HERE</span>
+          <h1>Let's make your<br /><span>academic story shine.</span></h1>
+          <p>Tell Gradly where you study. We'll identify your academic details and bring your semester progress together in one happy place.</p>
+          <div className="academic-setup-hero-points"><span>✦ Personalised academic profile</span><span>✦ Smarter result tracking</span><span>✦ Your progress, beautifully organised</span></div>
+        </div>
+        <div className="academic-setup-hero-art" aria-hidden="true">
+          <div className="academic-setup-art-orbit orbit-one" /><div className="academic-setup-art-orbit orbit-two" />
+          <div className="academic-setup-art-spark spark-one">✦</div><div className="academic-setup-art-spark spark-two">✳</div>
+          <div className="academic-setup-art-card art-card-main"><span className="art-cap">✦</span><strong>YOUR ACADEMIC<br />UNIVERSE</strong><small>One step closer to your goals</small><div className="art-card-dots"><i/><i/><i/><i/><i/></div></div>
+          <div className="academic-setup-art-card art-card-grade"><b>A+</b><span>YOU'VE GOT THIS!</span></div><div className="academic-setup-art-card art-card-star">✧</div>
+        </div>
+      </section>
       <section className={"academic-setup-content" + (previewBusy ? " is-identifying" : "") + (preview?.recognized ? " has-identification" : "")}>
         <div className="academic-setup-flow">
         {error && <div className="academic-setup-error" role="alert"><span>!</span>{error}</div>}
@@ -648,5 +667,17 @@ export default function AcademicSetupPage() {
         </section>
       </div>}
     </div>
+    {welcomeOpen && <div className="academic-setup-welcome-backdrop" role="presentation">
+      <section className="academic-setup-welcome-card" role="dialog" aria-modal="true" aria-labelledby="academic-welcome-title">
+        <div className="academic-setup-welcome-confetti" aria-hidden="true"><i>✦</i><i>✧</i><i>✳</i><i>●</i><i>✦</i></div>
+        <div className="academic-setup-welcome-icon" aria-hidden="true"><span>G</span><i>✦</i></div>
+        <span className="academic-setup-welcome-eyebrow">A BIG, BRIGHT WELCOME</span>
+        <h2 id="academic-welcome-title">Welcome to <span>Gradly!</span></h2>
+        <p>Your academic journey starts right here. Set up your academic profile so Gradly can identify your institute, programme and semester — then help you track every achievement.</p>
+        <div className="academic-setup-welcome-perks"><span>🎓 Personalised profile</span><span>📊 Academic insights</span><span>🚀 Progress tracking</span></div>
+        <button type="button" onClick={() => setWelcomeOpen(false)}>Set up my academic profile <span>→</span></button>
+        <small>It only takes a few moments to get started.</small>
+      </section>
+    </div>}
   </main>;
 }
