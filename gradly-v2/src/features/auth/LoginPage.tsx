@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import "./LoginPage.css";
 
-function GoogleGlyph() {
+const rotatingMessages = ["Make your academic journey count.","Every semester is a fresh opportunity.","Small steps today. Big achievements tomorrow.","Track your progress. Celebrate every win."];\n\nfunction GoogleGlyph() {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" className="entry-google-glyph">
       <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.27 5.47-4.78 7.16l7.73 6C44.35 38.01 46.98 31.91 46.98 24.55Z"/>
@@ -18,7 +18,7 @@ export default function LoginPage() {
   const { loginWithGoogle, continueAsGuest } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
-  const [loggingIn, setLoggingIn] = useState(false);
+  const [loggingIn, setLoggingIn] = useState(false);\n  const [messageIndex, setMessageIndex] = useState(0);\n\n  useEffect(() => {\n    const timer = window.setInterval(() => setMessageIndex((index) => (index + 1) % rotatingMessages.length), 3600);\n    return () => window.clearInterval(timer);\n  }, []);
 
   async function handleGoogleLogin() {
     try {
@@ -68,7 +68,7 @@ export default function LoginPage() {
         <div className="fresh-intro">
           <div className="fresh-kicker"><span>✦</span> THE STUDENT LIFE UPGRADE</div>
           <h1 id="fresh-title">Big goals.<br /><span className="rainbow-words">Better grades.</span><br />Less <span className="scribble-word">stress.</span></h1>
-          <p>Meet your new favourite academic space. Keep your subjects, marks and semester progress together — and make every little win count.</p>
+          <p className="fresh-rotating-tagline" key={messageIndex} aria-live="polite">{rotatingMessages[messageIndex]}</p><p>Keep your subjects, marks and semester progress together — and make every little win count.</p>
         </div>
 
         <div className="central-entry" aria-label="Choose how to enter Gradly">
@@ -77,7 +77,7 @@ export default function LoginPage() {
             <GoogleGlyph /><span>{loggingIn ? "Connecting…" : "Continue with Google"}</span><b>↗</b>
           </button>
           <div className="entry-separator"><span>OR</span></div>
-          <button className="entry-guest-button" type="button" onClick={handleGuest}>Take a quick look around <span>→</span></button>
+          <button className="entry-guest-button" type="button" onClick={handleGuest}>Continue as guest <span>→</span></button>
           {error && <p className="entry-error" role="alert">{error}</p>}
           <p className="entry-privacy">Your academic space. Your pace. Your progress.</p>
         </div>
