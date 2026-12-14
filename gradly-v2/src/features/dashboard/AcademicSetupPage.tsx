@@ -41,6 +41,7 @@ export default function AcademicSetupPage() {
   const previewSequence = useRef(0);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [selected, setSelected] = useState<Institution | null>(null);
+  const [institutionPickerTouched, setInstitutionPickerTouched] = useState(false);
   const [programId, setProgramId] = useState("");
   const [branchId, setBranchId] = useState("");
   const [curricula, setCurricula] = useState<Curriculum[]>([]);
@@ -106,7 +107,7 @@ export default function AcademicSetupPage() {
   // GECA is the primary institute for the current Gradly launch. Resolve it from
   // the live institution directory so the selected record always carries its real branches.
   useEffect(() => {
-    if (selected || query) return;
+    if (selected || query || institutionPickerTouched) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -126,7 +127,7 @@ export default function AcademicSetupPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [selected, query]);
+  }, [selected, query, institutionPickerTouched]);
 
 
   useEffect(() => {
@@ -478,36 +479,57 @@ export default function AcademicSetupPage() {
   }
 
   function chooseInstitution(item: Institution) {
+    setInstitutionPickerTouched(true);
     previewSequence.current += 1; setPreviewBusy(false); setSelected(item); setQuery(item.name); setInstitutions([]);
     setProgramId(""); setBranchId(""); setCurricula([]); setCurriculumId(""); setAdmissionModes([]); setSelectedCurrentSemester(""); selectedCurrentSemesterRef.current = ""; setExpectedSemester(null); setGapAcademicYearFrom(""); setGapAcademicYearTo(""); hasManuallySelectedSemester.current = false; setPreview(null);
   }
 
-  return <main className={"academic-setup-page academic-setup-redesign theme-" + theme}>
-    <div className="academic-setup-wrap">
-      <header className="academic-setup-header">
-        <a href="/" className="academic-setup-brand" aria-label="Gradly home"><span className="academic-setup-logo">G</span><span>gradly</span></a>
-        <div className="academic-setup-header-actions"><span className="academic-setup-step"><i /> ACADEMIC PROFILE · {preview?.recognized ? "STEP 3 OF 3" : selected ? "STEP 2 OF 3" : "STEP 1 OF 3"}</span><button type="button" className="academic-setup-back-login" onClick={() => void handleBackToLogin()}><span aria-hidden="true">←</span> Back to login</button></div>
+  return <main className="gradly-academic-onboarding">
+    <div className="setup-page-glow setup-glow-peach" />
+    <div className="setup-page-glow setup-glow-lilac" />
+    <div className="setup-page-glow setup-glow-mint" />
+    <div className="setup-shell">
+      <header className="setup-topbar">
+        <a href="/" className="setup-brand" aria-label="Gradly home"><span className="setup-brand-mark">G<span>✦</span></span><span>gradly<span className="setup-brand-dot">.</span></span></a>
+        <div className="setup-topbar-right"><span className="setup-secure-pill"><i /> YOUR ACADEMIC SPACE</span><button type="button" className="setup-back-button" onClick={() => void handleBackToLogin()}><span>←</span> Back to login</button></div>
       </header>
-      <div className="academic-setup-progress" aria-label="Academic setup progress"><span style={{ width: preview?.recognized ? "100%" : selected ? "66%" : "34%" }} /></div>
-      <section className="academic-setup-redesign-hero">
-        <div className="academic-setup-hero-copy">
-          <span className="academic-setup-hero-kicker"><i /> YOUR GRADLY JOURNEY STARTS HERE</span>
-          <h1>Let's make your<br /><span>academic story shine.</span></h1>
-          <p>Tell Gradly where you study. We'll identify your academic details and bring your semester progress together in one happy place.</p>
-          <div className="academic-setup-hero-points"><span>✦ Personalised academic profile</span><span>✦ Smarter result tracking</span><span>✦ Your progress, beautifully organised</span></div>
+
+      <section className="setup-intro">
+        <div className="setup-intro-copy">
+          <div className="setup-eyebrow"><span>✦</span> LET'S BUILD YOUR GRADLY PROFILE</div>
+          <h1>Your journey.<br /><span>Your achievements.</span><br />Your Gradly.</h1>
+          <p>A few details are all it takes. We'll use your enrollment number to find your academic programme, branch and semester — so your progress starts on the right foot.</p>
+          <div className="setup-intro-benefits"><span><b>01</b> Find your institute</span><span><b>02</b> Identify your academics</span><span><b>03</b> Start tracking wins</span></div>
         </div>
-        <div className="academic-setup-hero-art" aria-hidden="true">
-          <div className="academic-setup-art-orbit orbit-one" /><div className="academic-setup-art-orbit orbit-two" />
-          <div className="academic-setup-art-spark spark-one">✦</div><div className="academic-setup-art-spark spark-two">✳</div>
-          <div className="academic-setup-art-card art-card-main"><span className="art-cap">✦</span><strong>YOUR ACADEMIC<br />UNIVERSE</strong><small>One step closer to your goals</small><div className="art-card-dots"><i/><i/><i/><i/><i/></div></div>
-          <div className="academic-setup-art-card art-card-grade"><b>A+</b><span>YOU'VE GOT THIS!</span></div><div className="academic-setup-art-card art-card-star">✧</div>
+        <div className="setup-visual" aria-label="Gradly academic progress illustration">
+          <div className="setup-visual-halo" />
+          <div className="setup-visual-star setup-star-a">✦</div><div className="setup-visual-star setup-star-b">✧</div><div className="setup-visual-star setup-star-c">✳</div>
+          <div className="setup-visual-main"><div className="setup-visual-cap">✦</div><span className="setup-visual-label">YOUR NEXT CHAPTER</span><strong>Make progress<br /><em>feel rewarding.</em></strong><div className="setup-visual-progress"><i /><i /><i /><i /><i /></div><small>One step at a time ✨</small></div>
+          <div className="setup-float-card setup-float-grade"><b>A+</b><span>Every win counts</span></div>
+          <div className="setup-float-card setup-float-check"><b>✓</b><span>Profile setup</span></div>
         </div>
       </section>
-      <section className={"academic-setup-content" + (previewBusy ? " is-identifying" : "") + (preview?.recognized ? " has-identification" : "")}>
-        <div className="academic-setup-flow">
-        {error && <div className="academic-setup-error" role="alert"><span>!</span>{error}</div>}
 
-        <form className="academic-setup-form" onSubmit={saveProfile}>
+      <section className="setup-workspace">
+        <aside className="setup-side-note">
+          <div className="setup-side-number">01 <span>/ 03</span></div>
+          <h2>Let's get to<br /><span>know you.</span></h2>
+          <p>We'll personalise your academic dashboard around your real institute and university records.</p>
+          <div className="setup-step-list">
+            <div className="setup-step-item is-active"><i>1</i><span><strong>Institute & identity</strong><small>Where you study</small></span></div>
+            <div className={"setup-step-item" + (preview?.recognized ? " is-active" : "")}><i>2</i><span><strong>Academic details</strong><small>Programme & branch</small></span></div>
+            <div className={"setup-step-item" + (predictionConfirmed === true && selectedCurrentSemester ? " is-active" : "")}><i>3</i><span><strong>Your semester</strong><small>Confirm your journey</small></span></div>
+          </div>
+          <div className="setup-side-quote"><span>“</span><p>Small steps today become big achievements tomorrow.</p></div>
+        </aside>
+
+        <div className="setup-card-column">
+          <div className="setup-card">
+            <div className="setup-card-topline"><div><span className="setup-card-kicker">ACADEMIC PROFILE SETUP</span><h2>Start with the basics<span>.</span></h2><p>Enter your details below. Gradly will take it from there.</p></div><div className="setup-card-emoji">🎓</div></div>
+            <div className="setup-progress-track"><span style={{width: preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "100%" : "72%") : selected ? "42%" : "16%"}} /></div>
+            <div className={"setup-form-area" + (previewBusy ? " is-busy" : "")}>
+              {error && <div className="academic-setup-error" role="alert"><span>!</span>{error}</div>}
+              <form className="setup-form" onSubmit={saveProfile}>
           <section className="academic-setup-field-section">
             <label>Your institution</label>
             {selected ? <div className="academic-setup-institution-choice">
@@ -516,13 +538,14 @@ export default function AcademicSetupPage() {
                 <span className="academic-setup-institution-selected-copy"><strong>{selected.name}</strong><small>{selected.id === "0072cf6d-55a1-54e1-9a8c-767d8058f60a" ? "Default institution · GECA" : "Selected institution"}</small></span>
                 <span className="academic-setup-institution-check">✓</span>
                 <button type="button" className="academic-setup-institution-change" onClick={() => {
-                  previewSequence.current += 1; setPreviewBusy(false); setSelected(null); setQuery(""); setInstitutions([]); setProgramId(""); setBranchId(""); setCurricula([]); setCurriculumId(""); setSelectedCurrentSemester(""); selectedCurrentSemesterRef.current = ""; setExpectedSemester(null); hasManuallySelectedSemester.current = false; setPreview(null); setPredictionConfirmed(null); setEditingPrediction(false);
+                  setInstitutionPickerTouched(true); previewSequence.current += 1; setPreviewBusy(false); setSelected(null); setQuery(""); setInstitutions([]); setProgramId(""); setBranchId(""); setCurricula([]); setCurriculumId(""); setSelectedCurrentSemester(""); selectedCurrentSemesterRef.current = ""; setExpectedSemester(null); hasManuallySelectedSemester.current = false; setPreview(null); setPredictionConfirmed(null); setEditingPrediction(false);
                 }}>Change</button>
               </div>
             </div> : <>
               <div className="academic-setup-input-wrap">
                 <input id="institution-search" value={query} onChange={e => {
                   const value = e.target.value;
+                  setInstitutionPickerTouched(true);
                   previewSequence.current += 1; setPreviewBusy(false); setQuery(value); setSelected(null); setProgramId(""); setBranchId(""); setCurricula([]); setCurriculumId(""); setSelectedCurrentSemester(""); selectedCurrentSemesterRef.current = ""; setExpectedSemester(null); hasManuallySelectedSemester.current = false; setPreview(null); setPredictionConfirmed(null); setEditingPrediction(false);
                   window.clearTimeout(searchTimer.current);
                   searchTimer.current = window.setTimeout(() => void searchInstitutions(value), 250);
@@ -621,11 +644,14 @@ export default function AcademicSetupPage() {
             </button>
           </>}
         </form>
-
-
-
+            </div>
+            <div className="setup-card-foot"><span>🔒 Your details are securely linked to your Gradly account.</span><span>STEP {preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "3" : "2") : "1"} OF 3</span></div>
+          </div>
+          <div className="setup-help-row"><span>Need a hand?</span><span>We're here to help you get set up smoothly.</span><b>✦</b></div>
         </div>
       </section>
+
+      <footer className="setup-footer"><span>© 2026 GRADLY</span><span>YOUR ACADEMIC STORY STARTS HERE <b>✦</b></span></footer>
       {supportModal && <div className="academic-setup-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSupportModal(null); }}>
         <section className="academic-setup-dialog" role="dialog" aria-modal="true" aria-labelledby="academic-support-title">
           <button type="button" className="academic-setup-dialog-close" aria-label="Close dialog" onClick={() => setSupportModal(null)}>×</button>
@@ -679,4 +705,3 @@ export default function AcademicSetupPage() {
       </section>
     </div>}
   </main>;
-}
