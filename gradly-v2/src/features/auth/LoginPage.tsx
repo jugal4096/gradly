@@ -3,19 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import "./LoginPage.css";
 
-function GradlyMark() {
-  return (
-    <svg className="gradly-mark" viewBox="0 0 40 40" role="img" aria-label="Gradly">
-      <defs>
-        <linearGradient id="gradly-mark-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#b6a6ff" />
-          <stop offset="100%" stopColor="#67e8d2" />
-        </linearGradient>
-      </defs>
-      <path d="M32.1 12.2A15.5 15.5 0 1 0 35.4 22H20.2v-5.3h20v7.1A20.2 20.2 0 1 1 35.4 9.8" />
-      <circle cx="29.5" cy="29.5" r="3.1" />
-    </svg>
-  );
+function Arrow() {
+  return <span aria-hidden="true" className="arrow-glyph">↗</span>;
 }
 
 function GoogleMark() {
@@ -27,20 +16,6 @@ function GoogleMark() {
       <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" />
     </svg>
   );
-}
-
-function ArrowIcon() {
-  return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 4l6 6-6 6" /></svg>;
-}
-
-function FeatureIcon({ type }: { type: "grades" | "insights" | "results" | "planning" }) {
-  const icons = {
-    grades: <><path d="M4 18.5V5.5" /><path d="M4 18.5h16" /><path d="m7 14 3-3 2.5 2 5-6" /><path d="M14.5 7H18v3.5" /></>,
-    insights: <><path d="M12 3v3" /><path d="M12 18v3" /><path d="m4.2 4.2 2.1 2.1" /><path d="m17.7 17.7 2.1 2.1" /><path d="M3 12h3" /><path d="M18 12h3" /><path d="m4.2 19.8 2.1-2.1" /><path d="m17.7 6.3 2.1-2.1" /><circle cx="12" cy="12" r="4.2" /></>,
-    results: <><path d="M7 3.5h7l4 4v13H7z" /><path d="M14 3.5v4h4" /><path d="m9.5 14 2 2 4-4" /></>,
-    planning: <><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" /><path d="m8 14 2 2 5-4" /></>,
-  };
-  return <svg viewBox="0 0 24 24" aria-hidden="true" className="feature-icon">{icons[type]}</svg>;
 }
 
 export default function LoginPage() {
@@ -73,153 +48,122 @@ export default function LoginPage() {
 
   return (
     <main className="gradly-landing">
-      <div className="landing-noise" aria-hidden="true" />
-      <div className="landing-glow landing-glow-one" aria-hidden="true" />
-      <div className="landing-glow landing-glow-two" aria-hidden="true" />
-
-      <header className="landing-header">
-        <Link to="/" className="landing-brand" aria-label="Gradly home">
-          <GradlyMark />
-          <span>gradly<span className="brand-period">.</span></span>
-        </Link>
-        <nav className="landing-nav" aria-label="Main navigation">
-          <a href="#features">Explore</a>
-          <a href="#how-it-works">How it works</a>
-        </nav>
-        <a className="header-cta" href="#sign-in">Get started <ArrowIcon /></a>
+      <header className="editorial-header">
+        <Link to="/" className="wordmark" aria-label="Gradly home">gradly<span>®</span></Link>
+        <span className="header-edition">THE STUDENT EDITION <i>—</i> 2026/27</span>
+        <a className="header-enter" href="#enter">ENTER GRADLY <b>↘</b></a>
       </header>
 
-      <section className="landing-hero">
-        <div className="hero-content">
-          <div className="hero-eyebrow"><span className="eyebrow-sparkle">✳</span> YOUR ACADEMIC ERA STARTS HERE</div>
-          <h1>Make every<br />semester <span className="gradient-word">count.</span></h1>
-          <p className="hero-description">
-            Your academics have a story. Gradly helps you read the numbers,
-            spot your next move, and turn progress into momentum.
-          </p>
-          <div className="hero-actions" id="sign-in">
-            <button className="google-signin" type="button" onClick={handleGoogleLogin} disabled={loggingIn}>
-              <GoogleMark />
-              <span>{loggingIn ? "Connecting…" : "Continue with Google"}</span>
-              {!loggingIn && <ArrowIcon />}
-            </button>
-            <button className="guest-signin" type="button" onClick={handleGuest}>
-              Explore as guest <span aria-hidden="true">↗</span>
-            </button>
+      <section className="cover-section" aria-labelledby="cover-title">
+        <div className="cover-topline"><span>YOUR WORK. YOUR NUMBERS. YOUR NEXT MOVE.</span><span>INDEPENDENT THINKING FOR YOUR ACADEMIC LIFE / 001</span></div>
+        <div className="cover-title-wrap">
+          <p className="cover-pretitle"><span className="pretitle-dot" /> ACADEMICS, WITHOUT THE STATIC.</p>
+          <h1 id="cover-title" className="cover-title">
+            MAKE<br />
+            <span className="title-outline">YOUR</span><br />
+            <span className="title-highlight">MARK.</span>
+          </h1>
+          <div className="cover-aside">
+            <span className="aside-number">01—04</span>
+            <p>Not just marks on a page. A clearer view of where you are, what you've done and where you can go next.</p>
+            <a href="#inside" className="text-link">TAKE A LOOK <Arrow /></a>
           </div>
+          <span className="cover-sticker" aria-hidden="true">MAKE<br />IT<br />COUNT<span>✳</span></span>
+        </div>
+        <div className="cover-bottomline">
+          <span>LESS TAB-SWITCHING. MORE GETTING-THERE.</span>
+          <a href="#inside" aria-label="Scroll to explore Gradly">SCROLL TO EXPLORE <span>↓</span></a>
+          <span>BUILT FOR THE NEXT SEMESTER.</span>
+        </div>
+      </section>
+
+      <div className="ticker-band" aria-label="Track, understand, improve, repeat">
+        <div className="ticker-track">
+          {Array.from({ length: 2 }, (_, index) => (
+            <span className="ticker-set" key={index}>
+              TRACK YOUR PROGRESS <b>✳</b> KNOW YOUR NUMBERS <b>✳</b> OWN YOUR NEXT MOVE <b>✳</b> REPEAT WITH PURPOSE <b>✳</b>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <section className="manifesto-section" id="inside">
+        <div className="section-index"><span>02 / THE IDEA</span><span>KEEP IT CLEAR. KEEP IT MOVING.</span></div>
+        <div className="manifesto-copy">
+          <p className="manifesto-label">A LITTLE LESS CHAOS, PLEASE.</p>
+          <h2>Your academic life has enough <em>plot twists.</em> Your progress shouldn't be one of them.</h2>
+          <p className="manifesto-foot">Gradly brings the important bits together, so you can spend less time figuring out the numbers and more time deciding what to do with them.</p>
+        </div>
+        <div className="manifesto-side-note">GOOD<br />THINGS<br /><span>ADD UP.</span></div>
+      </section>
+
+      <section className="services-section" aria-labelledby="services-title">
+        <div className="services-heading">
+          <span>03 / WHAT'S IN YOUR CORNER</span>
+          <h2 id="services-title">THE TOOLKIT.<br /><i>NO FLUFF.</i></h2>
+          <p>Four ways to make the academic admin feel a little less like admin.</p>
+        </div>
+        <div className="service-list">
+          <article className="service-row service-one">
+            <span className="service-no">01</span>
+            <div className="service-name"><h3>Track<br />the grade.</h3><p>SGPA / CGPA</p></div>
+            <p className="service-description">Keep semester grades and academic records in one organised place. Know where you stand without doing the spreadsheet shuffle.</p>
+            <span className="service-mark">↗</span>
+          </article>
+          <article className="service-row service-two">
+            <span className="service-no">02</span>
+            <div className="service-name"><h3>Read<br />the room.</h3><p>PERFORMANCE INSIGHTS</p></div>
+            <p className="service-description">Make sense of your results, understand your academic picture and see how the little numbers contribute to the bigger one.</p>
+            <span className="service-mark">↗</span>
+          </article>
+          <article className="service-row service-three">
+            <span className="service-no">03</span>
+            <div className="service-name"><h3>Keep it<br />together.</h3><p>RESULT MANAGEMENT</p></div>
+            <p className="service-description">Bring course and result information together, so the details you need aren't scattered across a dozen places.</p>
+            <span className="service-mark">↗</span>
+          </article>
+          <article className="service-row service-four">
+            <span className="service-no">04</span>
+            <div className="service-name"><h3>Think<br />ahead.</h3><p>ACADEMIC OVERVIEW</p></div>
+            <p className="service-description">Use a clearer view of your academic journey to make more informed decisions about the semesters ahead.</p>
+            <span className="service-mark">↗</span>
+          </article>
+        </div>
+      </section>
+
+      <section className="big-quote">
+        <span className="quote-index">A NOTE TO YOUR FUTURE SELF / 04</span>
+        <p>You don't need to have it all figured out.<br /><em>You just need a better place to start.</em></p>
+        <span className="quote-scribble" aria-hidden="true">✳</span>
+      </section>
+
+      <section className="entry-section" id="enter">
+        <div className="entry-copy">
+          <span className="entry-kicker">05 / YOUR TURN</span>
+          <h2>OKAY.<br />LET'S <i>GO.</i></h2>
+          <p>Sign in, step inside and make your academic progress a little easier to see.</p>
+          <div className="entry-footnote">YOUR NEXT CHAPTER ISN'T GOING TO WRITE ITSELF.</div>
+        </div>
+        <div className="entry-panel">
+          <span className="entry-panel-label">WELCOME TO YOUR SPACE</span>
+          <div className="entry-brand">gradly<span>®</span></div>
+          <p className="entry-panel-copy">A clearer picture starts with one small step.</p>
+          <button className="google-entry" type="button" onClick={handleGoogleLogin} disabled={loggingIn}>
+            <GoogleMark />
+            <span>{loggingIn ? "Connecting…" : "Continue with Google"}</span>
+            <b>↗</b>
+          </button>
+          <button className="guest-entry" type="button" onClick={handleGuest}>Or explore as a guest <span>→</span></button>
           {error && <p className="login-error" role="alert">{error}</p>}
-          <div className="hero-assurance">
-            <span className="assurance-check">✓</span>
-            <span>One space for your academic journey</span>
-            <i />
-            <span>No setup fee</span>
-          </div>
-        </div>
-
-        <div className="hero-art" aria-label="Sample preview of the Gradly academic dashboard">
-          <div className="art-orbit orbit-one" />
-          <div className="art-orbit orbit-two" />
-          <div className="art-spark spark-one">✳</div>
-          <div className="art-spark spark-two">✦</div>
-          <div className="dashboard-preview">
-            <div className="preview-topline">
-              <div className="preview-brand"><span className="preview-mark">g.</span><span>your overview</span></div>
-              <span className="preview-tag">SAMPLE PREVIEW</span>
-            </div>
-            <div className="preview-heading">
-              <div><span className="preview-overline">ACADEMIC SNAPSHOT</span><h2>Your progress,<br />at a glance.</h2></div>
-              <span className="preview-avatar">✦</span>
-            </div>
-            <div className="preview-stat-grid">
-              <div className="preview-stat primary-stat"><span>SEMESTER SGPA</span><strong>8.42</strong><small><b>↗</b> A snapshot of progress</small></div>
-              <div className="preview-stat"><span>COURSES</span><strong>06</strong><small>In this semester</small></div>
-            </div>
-            <div className="preview-chart-card">
-              <div className="chart-heading"><span>Performance trend</span><span className="chart-period">OVERVIEW</span></div>
-              <div className="chart-area">
-                <div className="chart-grid-lines"><i /><i /><i /></div>
-                <svg viewBox="0 0 360 112" preserveAspectRatio="none" role="img" aria-label="Illustrative upward performance trend">
-                  <defs><linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#9d8cff" stopOpacity=".32" /><stop offset="100%" stopColor="#9d8cff" stopOpacity="0" /></linearGradient></defs>
-                  <path d="M0 89 C28 82 36 68 66 73 S103 84 132 58 S178 66 202 45 S244 52 268 29 S322 36 360 10 V112 H0Z" fill="url(#chart-fill)" />
-                  <path d="M0 89 C28 82 36 68 66 73 S103 84 132 58 S178 66 202 45 S244 52 268 29 S322 36 360 10" fill="none" stroke="#aa9aff" strokeWidth="3" strokeLinecap="round" />
-                  <circle cx="268" cy="29" r="4.5" fill="#d8d0ff" stroke="#8f7cff" strokeWidth="2" />
-                </svg>
-              </div>
-              <div className="chart-labels"><span>SEM 1</span><span>SEM 2</span><span>SEM 3</span><span>SEM 4</span></div>
-            </div>
-            <div className="preview-bottom"><span><i /> Your journey, organised</span><span>gradly.app</span></div>
-          </div>
-          <div className="floating-note note-top"><span className="note-icon">✧</span><span><b>Know your numbers</b><small>Clarity starts here</small></span></div>
-          <div className="floating-note note-bottom"><span className="note-icon note-icon-mint">↗</span><span><b>Keep moving forward</b><small>Progress, made visible</small></span></div>
-        </div>
-        <a href="#features" className="scroll-cue"><span className="scroll-line" /> SCROLL TO EXPLORE</a>
-      </section>
-
-      <section className="landing-marquee" aria-label="Gradly journey">
-        <div className="marquee-track"><span>EXPLORE</span><b>✳</b><span>UNDERSTAND</span><b>✳</b><span>TRACK</span><b>✳</b><span>IMPROVE</span><b>✳</b><span>ACHIEVE</span><b>✳</b><span>EXPLORE</span><b>✳</b><span>UNDERSTAND</span><b>✳</b><span>TRACK</span><b>✳</b><span>IMPROVE</span><b>✳</b><span>ACHIEVE</span><b>✳</b></div>
-      </section>
-
-      <section className="landing-section features-section" id="features">
-        <div className="section-heading">
-          <div><span className="section-kicker">THE GRADLY TOOLKIT / 01</span><h2>Less guesswork.<br /><span>More growth.</span></h2></div>
-          <p>Everything you need to make sense of your academic journey, thoughtfully brought together in one place.</p>
-        </div>
-        <div className="feature-grid">
-          <article className="feature-card feature-card-violet">
-            <div className="feature-card-top"><span className="feature-icon-wrap"><FeatureIcon type="grades" /></span><span className="feature-index">01 / TRACK</span></div>
-            <h3>Know where<br />you stand.</h3>
-            <p>Keep your semester grades and academic records organised, with a clearer view of your progress.</p>
-            <span className="feature-arrow">↗</span>
-          </article>
-          <article className="feature-card feature-card-mint">
-            <div className="feature-card-top"><span className="feature-icon-wrap"><FeatureIcon type="insights" /></span><span className="feature-index">02 / UNDERSTAND</span></div>
-            <h3>Turn marks<br />into meaning.</h3>
-            <p>Explore SGPA and CGPA calculations and understand how each result shapes your bigger picture.</p>
-            <span className="feature-arrow">↗</span>
-          </article>
-          <article className="feature-card feature-card-peach">
-            <div className="feature-card-top"><span className="feature-icon-wrap"><FeatureIcon type="results" /></span><span className="feature-index">03 / ORGANISE</span></div>
-            <h3>Your results.<br />One home.</h3>
-            <p>Bring your academic result information together and spend less time searching through scattered records.</p>
-            <span className="feature-arrow">↗</span>
-          </article>
-          <article className="feature-card feature-card-blue">
-            <div className="feature-card-top"><span className="feature-icon-wrap"><FeatureIcon type="planning" /></span><span className="feature-index">04 / PLAN</span></div>
-            <h3>Think beyond<br />this semester.</h3>
-            <p>Use your academic picture to make more informed decisions about the semesters ahead.</p>
-            <span className="feature-arrow">↗</span>
-          </article>
+          <div className="entry-privacy">YOUR SPACE. YOUR PACE. YOUR PROGRESS.</div>
         </div>
       </section>
 
-      <section className="journey-section" id="how-it-works">
-        <div className="journey-inner">
-          <div className="journey-copy">
-            <span className="section-kicker">A BETTER WAY TO MOVE FORWARD / 02</span>
-            <h2>Small steps.<br /><span>Big-picture clarity.</span></h2>
-            <p>Getting started is simple. Bring your academic journey into focus, then keep building from there.</p>
-            <a href="#sign-in" className="journey-cta">Start your journey <ArrowIcon /></a>
-          </div>
-          <div className="journey-list">
-            <article><span className="journey-number">01</span><div><h3>Step into Gradly</h3><p>Sign in with Google or explore the platform as a guest.</p></div><span className="journey-symbol">↗</span></article>
-            <article><span className="journey-number">02</span><div><h3>Set your academic context</h3><p>Choose your institution and add the details that shape your workspace.</p></div><span className="journey-symbol">✳</span></article>
-            <article><span className="journey-number">03</span><div><h3>Make progress visible</h3><p>Explore your dashboard, track results and understand your academic picture.</p></div><span className="journey-symbol">✦</span></article>
-          </div>
-        </div>
-      </section>
-
-      <section className="final-cta">
-        <div className="final-cta-glow" aria-hidden="true" />
-        <span className="section-kicker">YOUR NEXT CHAPTER STARTS NOW</span>
-        <h2>Make your next<br /><span>move count.</span></h2>
-        <p>Your academic journey deserves more than scattered spreadsheets.</p>
-        <a href="#sign-in" className="final-cta-button">Discover Gradly <ArrowIcon /></a>
-      </section>
-
-      <footer className="landing-footer">
-        <Link to="/" className="landing-brand footer-brand"><GradlyMark /><span>gradly<span className="brand-period">.</span></span></Link>
-        <span className="footer-note">A little more clarity. A lot more possibility.</span>
-        <div className="footer-links"><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><a href="#sign-in">Get started ↑</a></div>
+      <footer className="editorial-footer">
+        <Link to="/" className="footer-wordmark">gradly<span>®</span></Link>
+        <span className="footer-line">MAKE YOUR MARK. THEN MAKE ANOTHER.</span>
+        <div className="footer-nav"><Link to="/terms">TERMS</Link><Link to="/privacy">PRIVACY</Link><a href="#enter">BACK TO TOP ↑</a></div>
+        <span className="footer-year">© GRADLY 2026</span>
       </footer>
     </main>
   );
