@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito+Sans:wght@400;500;600;700;800;900;1000&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900;1000&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 .gradly-login{
@@ -95,7 +96,6 @@
 
 
 /* Viewport-first login polish: keep the sign-in actions visible without page scrolling. */
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito+Sans:wght@400;500;600;700;800;900;1000&display=swap');
 
 .gradly-login {
   height: 100svh;
