@@ -1,14 +1,30 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import "./LoginPage.css";
 
+const taglines = [
+  "Your grades. Your game. Your glow-up.",
+  "Turn semester stress into progress.",
+  "Every subject. One power-up dashboard.",
+  "Make your next academic move count.",
+];
+
 function GradlyMark({ compact = false }: { compact?: boolean }) {
   return (
-    <svg className={compact ? "gradly-mark gradly-mark-small" : "gradly-mark"} viewBox="0 0 48 48" role="img" aria-label="Gradly">
-      <rect width="48" height="48" rx="15" fill="currentColor" />
-      <path d="M31.7 15.8a12.8 12.8 0 1 0 2.1 16.1h-8.2v-6.1h15v3.1c0 8.3-6.8 15-15.1 15A19.9 19.9 0 1 1 39.7 13l-8 2.8Z" fill="#DDF56A" transform="translate(-2 -2) scale(.96)" />
-      <path d="m35.5 5.5 1.7 5.3 5.3 1.7-5.3 1.7-1.7 5.3-1.7-5.3-5.3-1.7 5.3-1.7 1.7-5.3Z" fill="#FF735D" />
+    <svg className={compact ? "gradly-mark gradly-mark-small" : "gradly-mark"} viewBox="0 0 64 64" role="img" aria-label="Gradly">
+      <defs>
+        <linearGradient id="gradly-g" x1="8" y1="4" x2="57" y2="60" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#D8FF79"/><stop offset=".52" stopColor="#79F3E2"/><stop offset="1" stopColor="#B58BFF"/>
+        </linearGradient>
+        <linearGradient id="gradly-edge" x1="8" y1="8" x2="55" y2="57" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FFFFFF" stopOpacity=".9"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".12"/>
+        </linearGradient>
+      </defs>
+      <path d="M32 3 56 17v30L32 61 8 47V17L32 3Z" fill="#11152D" stroke="url(#gradly-edge)" strokeWidth="2"/>
+      <path d="M43.8 21.2a18.5 18.5 0 1 0 3.1 22.1H34.7v-8.1h21v4.2A23.8 23.8 0 1 1 49.2 14l-5.4 7.2Z" fill="url(#gradly-g)" transform="translate(-1 -1)"/>
+      <path d="m47 7 2.8 7.2 7.2 2.8-7.2 2.8L47 27l-2.8-7.2L37 17l7.2-2.8L47 7Z" fill="#FF8AC8"/>
+      <circle cx="16" cy="47" r="3" fill="#FFB86B"/>
     </svg>
   );
 }
@@ -27,6 +43,12 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
+  const [taglineIndex, setTaglineIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setTaglineIndex((current) => (current + 1) % taglines.length), 3200);
+    return () => window.clearInterval(timer);
+  }, []);
 
   async function handleGoogleLogin() {
     try {
@@ -52,50 +74,56 @@ export default function LoginPage() {
 
   return (
     <main className="gradly-login">
+      <div className="ambient ambient-one" aria-hidden="true" />
+      <div className="ambient ambient-two" aria-hidden="true" />
+      <div className="ambient ambient-three" aria-hidden="true" />
       <header className="login-header">
         <Link to="/" className="brand-lockup" aria-label="Gradly home">
           <GradlyMark compact />
           <span>gradly<span className="brand-dot">.</span></span>
         </Link>
-        <div className="header-right"><span className="header-status"><i /> MADE FOR STUDENTS</span><span className="header-index">01 — WELCOME</span></div>
+        <div className="header-status"><i /> YOUR ACADEMIC POWER-UP</div>
       </header>
 
       <section className="login-stage" aria-labelledby="login-title">
-        <div className="hero-panel">
-          <div className="hero-kicker"><span className="kicker-line" /> YOUR ACADEMIC LIFE, UPGRADED</div>
-          <h1 id="login-title">GOOD GRADES.<br /><span>GOOD VIBES.</span><br />GREAT YOU.</h1>
-          <p className="hero-description">All your marks, semesters and academic progress — finally in one place. Less figuring things out. More moving forward.</p>
-          <div className="hero-bottom">
-            <div className="hero-pill"><span className="pill-spark">✳</span> YOUR STUDENT ERA STARTS HERE</div>
-            <div className="hero-orbit" aria-hidden="true">
-              <div className="orbit-ring orbit-ring-one" /><div className="orbit-ring orbit-ring-two" />
-              <div className="orbit-core"><GradlyMark /></div>
-              <span className="orbit-star orbit-star-one">✳</span><span className="orbit-star orbit-star-two">✦</span>
-            </div>
+        <div className="center-content">
+          <div className="hero-kicker"><span>✦</span> THE STUDENT PROGRESS PLATFORM <span>✦</span></div>
+          <div className="logo-emblem" aria-hidden="true">
+            <div className="emblem-orbit emblem-orbit-a" />
+            <div className="emblem-orbit emblem-orbit-b" />
+            <div className="emblem-glow" />
+            <div className="emblem-core"><GradlyMark /></div>
+            <span className="emblem-spark spark-a">✦</span><span className="emblem-spark spark-b">✧</span>
           </div>
-          <div className="hero-stamp" aria-hidden="true"><span>STUDY</span><b>SMARTER</b><i>↗</i></div>
-        </div>
+          <div className="hero-wordmark">GRADLY<span>.</span></div>
+          <h1 id="login-title">LEVEL UP YOUR <span>ACADEMIC GAME.</span></h1>
+          <div className="tagline-window" aria-live="polite"><p key={taglineIndex} className="rotating-tagline">{taglines[taglineIndex]}</p></div>
+          <p className="hero-description">Your marks, semesters, subjects and progress — all in one place. Track your journey, spot your wins and plan your next move.</p>
 
-        <aside className="login-side">
-          <div className="side-topline"><span>THE NEXT CHAPTER</span><span>✳</span></div>
+          <div className="feature-chips" aria-label="Gradly features">
+            <span><i>✦</i> MARKS & GRADES</span>
+            <span><i>◈</i> SGPA TRACKER</span>
+            <span><i>⌁</i> ACADEMIC INSIGHTS</span>
+          </div>
+
           <div className="login-card">
-            <div className="card-welcome">HEY THERE <span>✌</span></div>
-            <h2>Let's get<br /><em>you in.</em></h2>
-            <p className="card-description">Your academic dashboard is one sign-in away.</p>
+            <div className="card-heading"><span className="card-level">PLAYER 01 <b>● ONLINE</b></span><span className="card-spark">✳</span></div>
+            <h2>Ready to <em>begin?</em></h2>
+            <p className="card-description">Sign in to unlock your personal academic dashboard.</p>
             <button className="google-login-button" type="button" onClick={handleGoogleLogin} disabled={loggingIn}>
               <GoogleMark /><span>{loggingIn ? "Connecting…" : "Continue with Google"}</span><b>↗</b>
             </button>
-            <div className="login-divider"><span>OR KEEP IT CASUAL</span></div>
+            <div className="login-divider"><span>OR JUMP RIGHT IN</span></div>
             <button className="guest-login-button" type="button" onClick={handleGuest}>Explore as a guest <span>→</span></button>
             {error && <p className="login-error" role="alert">{error}</p>}
-            <div className="card-footnote"><span><i /> QUICK. SIMPLE. STUDENT-FIRST.</span><span>✳</span></div>
+            <div className="card-footnote"><span><i /> FREE TO EXPLORE</span><span>NO FUSS. JUST PROGRESS.</span></div>
           </div>
-          <div className="login-side-note">NO COMPLICATED SETUP. JUST GRADLY.</div>
-        </aside>
+          <div className="trust-line"><span>✧</span> BUILT FOR STUDENTS, MADE FOR YOUR NEXT BIG WIN <span>✧</span></div>
+        </div>
       </section>
 
       <footer className="login-footer">
-        <span>MAKE YOUR SEMESTER MAKE SENSE.</span>
+        <span>YOUR JOURNEY. YOUR PACE. YOUR GRADLY.</span>
         <div><Link to="/terms">TERMS</Link><Link to="/privacy">PRIVACY</Link></div>
         <span>© GRADLY 2026</span>
       </footer>
