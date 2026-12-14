@@ -325,3 +325,26 @@
   -webkit-text-fill-color:#e34f91 !important;
   background:none !important;
 }
+
+
+/* Hero headline refresh: use the reclaimed kicker space and a friendlier display face. */
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap');
+.gradly-login .fresh-intro h1 {
+  font-family: "Baloo 2", "Fredoka", "Nunito Sans", sans-serif;
+  font-weight: 800;
+  font-size: clamp(50px, 6.8vw, 76px);
+  line-height: .94;
+  letter-spacing: -.045em;
+}
+.gradly-login .fresh-intro {
+  transform: translateY(-2px);
+}
+@media (max-width:760px) {
+  .gradly-login .fresh-intro h1 { font-size: clamp(46px, 9vw, 66px); }
+}
+@media (max-width:500px) {
+  .gradly-login .fresh-intro h1 { font-size: clamp(43px, 10.5vw, 53px); }
+}
+@media (max-height:760px) {
+  .gradly-login .fresh-intro h1 { font-size: clamp(44px, 5.8vw, 63px); }
+}
