@@ -348,3 +348,100 @@
 @media (max-height:760px) {
   .gradly-login .fresh-intro h1 { font-size: clamp(44px, 5.8vw, 63px); }
 }
+
+
+/* Playful, tactile sign-in buttons: glossy sweep, lift and responsive press feedback. */
+.gradly-login .entry-google-button,
+.gradly-login .entry-guest-button {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  transform:translateY(0);
+  transition:
+    transform .22s cubic-bezier(.2,.8,.2,1),
+    box-shadow .22s ease,
+    border-color .22s ease,
+    filter .22s ease;
+}
+.gradly-login .entry-google-button::before,
+.gradly-login .entry-guest-button::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  top:-70%;
+  left:-45%;
+  width:34%;
+  height:240%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.78),transparent);
+  transform:skewX(-22deg);
+  transition:left .55s cubic-bezier(.2,.8,.2,1);
+  pointer-events:none;
+}
+.gradly-login .entry-google-button:hover:not(:disabled) {
+  transform:translateY(-4px) scale(1.012);
+  border-color:#b9a6ff;
+  box-shadow:0 8px 0 #ded4ff,0 15px 25px rgba(105,78,196,.18),inset 0 1px 0 #fff;
+  filter:saturate(1.08);
+}
+.gradly-login .entry-google-button:hover:not(:disabled)::before,
+.gradly-login .entry-guest-button:hover::before {
+  left:125%;
+}
+.gradly-login .entry-google-button .entry-google-glyph {
+  transition:transform .28s cubic-bezier(.2,.8,.2,1);
+}
+.gradly-login .entry-google-button:hover:not(:disabled) .entry-google-glyph {
+  transform:rotate(-8deg) scale(1.13);
+}
+.gradly-login .entry-google-button b {
+  transition:transform .22s ease,color .22s ease;
+}
+.gradly-login .entry-google-button:hover:not(:disabled) b {
+  transform:translate(3px,-3px);
+  color:#6849dc;
+}
+.gradly-login .entry-guest-button {
+  position:relative;
+  background:linear-gradient(105deg,#e8fbf3 0%,#f0edff 48%,#fff0f5 100%);
+  box-shadow:0 5px 0 #d9e9ec,0 8px 16px rgba(91,157,146,.08),inset 0 1px 0 #fff;
+}
+.gradly-login .entry-guest-button:hover {
+  transform:translateY(-4px) scale(1.012);
+  border-color:#bfe9dc;
+  background:linear-gradient(105deg,#d9f8eb 0%,#e7e2ff 48%,#ffe3ed 100%);
+  box-shadow:0 8px 0 #d1e6e1,0 15px 24px rgba(91,157,146,.15),inset 0 1px 0 #fff;
+  filter:saturate(1.1);
+}
+.gradly-login .entry-guest-button span {
+  display:inline-block;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1);
+}
+.gradly-login .entry-guest-button:hover span {
+  transform:translateX(5px);
+}
+.gradly-login .entry-google-button:active:not(:disabled),
+.gradly-login .entry-guest-button:active {
+  transform:translateY(2px) scale(.99);
+  box-shadow:0 2px 0 rgba(110,91,160,.18),inset 0 2px 5px rgba(76,58,130,.08);
+  filter:saturate(.96);
+}
+.gradly-login .entry-google-button:focus-visible,
+.gradly-login .entry-guest-button:focus-visible {
+  outline:3px solid rgba(137,108,239,.48);
+  outline-offset:4px;
+}
+.gradly-login .entry-google-button:disabled {
+  transform:none;
+  box-shadow:0 3px 0 #e5ddf8;
+}
+@media(prefers-reduced-motion:reduce) {
+  .gradly-login .entry-google-button,
+  .gradly-login .entry-guest-button,
+  .gradly-login .entry-google-button::before,
+  .gradly-login .entry-guest-button::before,
+  .gradly-login .entry-google-glyph,
+  .gradly-login .entry-google-button b,
+  .gradly-login .entry-guest-button span {
+    transition:none!important;
+  }
+}
