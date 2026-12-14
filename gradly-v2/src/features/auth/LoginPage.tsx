@@ -59,7 +59,15 @@ export default function LoginPage() {
 
       <header className="fresh-header">
         <Link to="/" className="fresh-wordmark" aria-label="Gradly home">
-          <span className="wordmark-symbol">g</span><span>gradly<span className="wordmark-period">.</span></span>
+          <span className="wordmark-symbol" aria-hidden="true">
+            <svg viewBox="0 0 48 48" role="presentation">
+              <path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="#fff" opacity=".98"/>
+              <path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="#fff" opacity=".92"/>
+              <path d="M39.5 19v10" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round"/>
+              <circle cx="39.5" cy="32.5" r="3" fill="#FFE58A"/>
+              <path d="m30.5 8.5 1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6 1.9-3.7Z" fill="#FFD66F"/>
+            </svg>
+          </span><span className="wordmark-name">gradly<span className="wordmark-period">.</span></span>
         </Link>
         <div className="fresh-header-note"><span className="online-dot" /> YOUR ACADEMIC WORLD, IN ONE PLACE</div>
         <nav className="fresh-nav" aria-label="Legal links">
