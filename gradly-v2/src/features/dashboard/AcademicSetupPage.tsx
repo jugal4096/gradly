@@ -151,10 +151,13 @@ export default function AcademicSetupPage() {
       try {
         const token = await user.getIdToken();
         const response = await fetch(API + "/api/student/profile", { headers: { Authorization: "Bearer " + token } });
-        const data = await response.json();
-        if (!cancelled && response.ok && !data.profile) setWelcomeOpen(true);
-        if (response.ok && data.profile && !cancelled) {
-          const p = data.profile;
+        const data = await response.json().catch(() => ({}));
+        const existingProfile = data.profile ?? data.data?.profile ?? null;
+        // A new Firebase identity has no academic profile yet. A 404 is also a
+        // valid first-run response from deployments that don't return profile:null.
+        if (!cancelled && (response.status === 404 || (response.ok && !existingProfile))) setWelcomeOpen(true);
+        if (response.ok && existingProfile && !cancelled) {
+          const p = existingProfile;
           localStorage.setItem("gradly_student_profile", JSON.stringify({
             institutionId: p.institution_id || "", institutionName: p.institution_name || "",
             programId: p.program_id || "", programName: p.program_name || "",
