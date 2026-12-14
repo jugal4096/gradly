@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 .gradly-login{--ink:#171923;--blue:#3449e8;--blue-deep:#2639c9;--lime:#ddf56a;--coral:#ff735d;--paper:#f8f7f1;min-height:100vh;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);color:var(--ink);font-family:'DM Sans',sans-serif}
 .gradly-login *{box-sizing:border-box}.gradly-login a{color:inherit;text-decoration:none}.gradly-login button{font:inherit}
@@ -48,3 +48,74 @@
 @media(max-width:700px){.login-header{height:68px;padding:0 20px}.brand-lockup{font-size:27px}.gradly-mark-small{width:32px;height:32px}.header-right{gap:0}.header-index{display:none}.header-status{font-size:8px}.login-stage{display:flex;flex-direction:column;gap:25px;min-height:auto;padding:20px 17px 36px}.hero-panel{min-height:450px;padding:31px 27px;border-radius:7px}.hero-kicker{font-size:8px}.hero-panel h1{margin:58px 0 19px;font-size:clamp(48px,11.5vw,72px)}.hero-description{max-width:390px;font-size:12px}.hero-bottom{left:27px;right:22px;bottom:23px}.hero-pill{font-size:7px;padding:9px 11px}.hero-orbit{width:95px;height:95px;margin-right:0}.orbit-core{width:58px;height:58px;border-radius:19px}.orbit-core .gradly-mark{width:44px;height:44px}.orbit-ring{inset:5px}.orbit-ring-two{inset:-4px}.orbit-star{font-size:18px}.hero-stamp{top:19px;right:18px;width:61px;height:61px}.hero-stamp span{font-size:7px}.hero-stamp b{font-size:8px}.hero-stamp i{font-size:13px}.login-side{padding:0 3px}.side-topline{margin:0 3px 12px}.login-card{padding:28px 24px}.login-card h2{font-size:54px;margin-top:19px}.card-description{margin-bottom:23px}.card-footnote{margin-top:26px}.login-footer{min-height:65px;flex-wrap:wrap;padding:14px 20px;font-size:7px}.login-footer>span:first-child{display:none}}
 @media(max-width:390px){.hero-panel{min-height:430px;padding:27px 22px}.hero-panel h1{font-size:47px}.hero-description{max-width:285px}.hero-bottom{left:22px;right:15px}.hero-pill{max-width:190px;font-size:6px}.hero-orbit{width:78px;height:78px}.orbit-core{width:50px;height:50px}.orbit-core .gradly-mark{width:38px;height:38px}}
 @media(prefers-reduced-motion:reduce){.gradly-login *, .gradly-login *:before,.gradly-login *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+
+/* Colour-pop + tactile depth refinement */
+.gradly-login{
+  --violet:#8c59f5;--pink:#ff78b8;--aqua:#75e5e2;--orange:#ffb15f;
+  background:
+    radial-gradient(ellipse at 7% 82%,rgba(140,89,245,.10),transparent 27rem),
+    radial-gradient(ellipse at 95% 13%,rgba(255,120,184,.12),transparent 25rem),
+    var(--paper);
+}
+.hero-panel{
+  background:
+    radial-gradient(ellipse at 88% 12%,rgba(255,120,184,.62),transparent 30%),
+    radial-gradient(ellipse at 8% 100%,rgba(117,229,226,.24),transparent 42%),
+    linear-gradient(138deg,#3549e9 0%,#5141d7 55%,#7548d8 100%);
+  box-shadow:0 24px 55px rgba(61,60,190,.22),inset 0 1px 0 rgba(255,255,255,.22);
+  transform-style:preserve-3d;
+  transition:box-shadow .35s ease,transform .35s ease;
+}
+.hero-panel:hover{transform:translateY(-3px);box-shadow:0 30px 65px rgba(61,60,190,.27),inset 0 1px 0 rgba(255,255,255,.25)}
+.hero-panel:after{
+  background:linear-gradient(135deg,var(--coral),var(--pink) 52%,var(--orange));
+  box-shadow:0 0 55px rgba(255,120,184,.24);
+  animation:colour-drift 11s ease-in-out infinite alternate;
+}
+.hero-panel:before{border-color:rgba(117,229,226,.32);box-shadow:0 0 0 35px rgba(255,120,184,.055),0 0 0 75px rgba(117,229,226,.045),0 0 0 120px rgba(255,255,255,.025)}
+.hero-panel h1,.login-card h2{font-family:'Outfit','Space Grotesk',sans-serif}
+.hero-panel h1 span{text-shadow:0 5px 22px rgba(221,245,106,.12)}
+.hero-description{color:rgba(255,255,255,.86)}
+.hero-pill{background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.orbit-core{
+  background:linear-gradient(145deg,#efff9b,var(--lime) 58%,#bff0a1);
+  box-shadow:0 15px 0 rgba(23,25,35,.10),0 22px 38px rgba(10,17,83,.28),inset 0 2px 0 rgba(255,255,255,.7);
+}
+.orbit-ring-one{border-color:rgba(117,229,226,.65);box-shadow:0 0 22px rgba(117,229,226,.13)}
+.hero-stamp{background:linear-gradient(145deg,#f2ffad,var(--lime));box-shadow:0 6px 0 rgba(20,26,100,.2),0 12px 25px rgba(20,26,100,.13),inset 0 2px 0 rgba(255,255,255,.75)}
+.login-card{
+  position:relative;
+  border:1px solid rgba(255,255,255,.9);
+  background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(255,253,246,.96));
+  box-shadow:0 24px 55px rgba(37,42,91,.10),0 5px 0 rgba(140,89,245,.09),inset 0 1px 0 #fff;
+  transform:perspective(1100px) rotateY(-1.2deg) rotateX(.5deg);
+  transition:transform .35s cubic-bezier(.2,.75,.2,1),box-shadow .35s ease;
+}
+.login-card:hover{transform:perspective(1100px) rotateY(0) rotateX(0) translateY(-4px);box-shadow:0 31px 65px rgba(37,42,91,.14),0 7px 0 rgba(140,89,245,.12),inset 0 1px 0 #fff}
+.card-welcome{color:#7048df}
+.card-welcome span{color:var(--coral)}
+.login-card h2 em{background:linear-gradient(100deg,#3449e8 0%,#8c59f5 55%,#ed67a7 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.google-login-button{
+  background:linear-gradient(105deg,#e5fa83 0%,#d9f879 48%,#bdf0c7 100%);
+  box-shadow:0 4px 0 rgba(43,65,28,.12),inset 0 1px 0 rgba(255,255,255,.75);
+}
+.google-login-button:hover:not(:disabled){background:linear-gradient(105deg,#edff9c,#c5f7a1 55%,#a8eee2);box-shadow:0 8px 0 rgba(43,65,28,.12),0 13px 25px rgba(115,165,57,.15)}
+.google-login-button b,.guest-login-button span{color:#7548d8}
+.card-footnote span:last-child,.side-topline span:last-child{color:#ed67a7}
+.login-footer a{transition:color .2s ease,transform .2s ease}
+.login-footer a:hover{color:#7548d8;transform:translateY(-2px)}
+.brand-dot{color:#ed67a7}
+@keyframes colour-drift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-18px,22px,0) scale(1.08)}}
+@media(max-width:700px){
+  .login-card{transform:none}
+  .login-card:hover{transform:translateY(-2px)}
+  .hero-panel:hover{transform:none}
+}
+@media(hover:none){
+  .hero-panel:hover,.login-card:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-panel:after{animation:none}
+  .hero-panel,.login-card,.google-login-button,.guest-login-button,.login-footer a{transition:none}
+}
