@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";\nimport { useNavigate } from "react-router-dom";\nimport { useAuth } from "../auth/AuthContext";
 import "./GuestOnboarding.css";
 
 const API=(import.meta.env.VITE_API_BASE_URL||"https://gradly-backend-1q7s.onrender.com").replace(/\/+$/,"");
@@ -18,7 +18,7 @@ function loadInstitutions(){
   return institutionRequest;
 }
 
-export default function GuestOnboarding({onComplete}:{onComplete:()=>void}){
+export default function GuestOnboarding({onComplete}:{onComplete:()=>void}){\n const navigate=useNavigate();\n const {returnToLogin}=useAuth();\n const backToLogin=()=>{returnToLogin();navigate("/",{replace:true});};
  const [guestId,setGuestId]=useState(()=>localStorage.getItem(ID_KEY)||"");
  const [institutions,setInstitutions]=useState<Institution[]>([]);
  const [institutionsLoading,setInstitutionsLoading]=useState(false);
@@ -105,7 +105,7 @@ export default function GuestOnboarding({onComplete}:{onComplete:()=>void}){
  const progress=step==="identity"?33:step==="institution"?72:100;
 
  if(step==="pending")return <main className="guest-onboard guest-pending-screen">
-   <div className="guest-topline"><a className="guest-brand" href="#"><span className="guest-brand-mark">G</span><span>gradly<small>STUDENT SPACE</small></span></a><span className="guest-secure"><i/> PRIVATE GUEST ACCESS</span></div>
+   <div className="guest-topline"><a className="guest-brand" href="#"><span className="guest-brand-mark">G</span><span>gradly<small>STUDENT SPACE</small></span></a><div className="guest-header-actions"><button type="button" className="guest-back-login" onClick={backToLogin}>← Back to login</button><span className="guest-secure"><i/> PRIVATE GUEST ACCESS</span></div></div>
    <section className="guest-panel guest-status-panel">
      <div className="guest-status-icon">⌛</div><span className="guest-eyebrow">INSTITUTION REVIEW</span>
      <h1>Your college is<br/><em>under review.</em></h1>
@@ -117,7 +117,7 @@ export default function GuestOnboarding({onComplete}:{onComplete:()=>void}){
  </main>;
 
  return <main className="guest-onboard">
-   <div className="guest-topline"><a className="guest-brand" href="#"><span className="guest-brand-mark">G</span><span>gradly<small>STUDENT SPACE</small></span></a><span className="guest-secure"><i/> PRIVATE GUEST ACCESS</span></div>
+   <div className="guest-topline"><a className="guest-brand" href="#"><span className="guest-brand-mark">G</span><span>gradly<small>STUDENT SPACE</small></span></a><div className="guest-header-actions"><button type="button" className="guest-back-login" onClick={backToLogin}>← Back to login</button><span className="guest-secure"><i/> PRIVATE GUEST ACCESS</span></div></div>
    <div className="guest-layout">
      <section className="guest-story">
        <div className="guest-story-content">
