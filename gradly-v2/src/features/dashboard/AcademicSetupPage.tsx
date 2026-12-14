@@ -46,7 +46,7 @@ export default function AcademicSetupPage() {
   const [curricula, setCurricula] = useState<Curriculum[]>([]);
   const [curriculumId, setCurriculumId] = useState("");
   const [admissionModes, setAdmissionModes] = useState<AdmissionMode[]>([]);
-  const [theme] = useState<"light" | "dark">(() => typeof window !== "undefined" && window.localStorage.getItem("gradly-academic-theme") === "dark" ? "dark" : "light");
+  const theme = "light" as const;
   const [expectedSemester, setExpectedSemester] = useState<number | null>(null);
   const [expectedDurationEnded, setExpectedDurationEnded] = useState(false);
   const [selectedCurrentSemester, setSelectedCurrentSemester] = useState("");
@@ -103,7 +103,6 @@ export default function AcademicSetupPage() {
     .filter(year => year <= currentAcademicYearStart)
     .map(year => ({ value: String(year), label: year + "-" + String(year + 1).slice(-2) }));
 
-  useEffect(() => { window.localStorage.setItem("gradly-academic-theme", theme); }, [theme]);
   // GECA is the primary institute for the current Gradly launch. Resolve it from
   // the live institution directory so the selected record always carries its real branches.
   useEffect(() => {
