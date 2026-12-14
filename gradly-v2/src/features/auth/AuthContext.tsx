@@ -23,7 +23,7 @@ interface AuthContextType {
   isGuest: boolean;
   loginWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
-  continueAsGuest: () => void;
+  continueAsGuest: () => void;\n  returnToLogin: () => void;
   logout: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -101,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  function continueAsGuest() {
+  function returnToLogin() {\n    sessionStorage.removeItem(GUEST_SESSION_KEY);\n    localStorage.removeItem(GUEST_REMEMBER_KEY);\n    setIsGuest(false);\n  }\n\n  function continueAsGuest() {
     sessionStorage.setItem(GUEST_SESSION_KEY, "true");
     // Reuse a completed guest workspace on this browser instead of asking for its ID again.
     if (hasRememberedGuestSession()) localStorage.setItem(GUEST_REMEMBER_KEY, "true");
@@ -126,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isGuest,
         loginWithGoogle,
         loginWithEmail,
-        continueAsGuest,
+        continueAsGuest,\n        returnToLogin,
         logout,
         signOut: logout,
       }}
