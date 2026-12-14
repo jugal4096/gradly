@@ -82,7 +82,6 @@ export default function LoginPage() {
         <div className="hero-sticker sticker-spark" aria-hidden="true">✦</div>
 
         <div className="fresh-intro">
-          <div className="fresh-kicker"><span>✦</span> THE STUDENT LIFE UPGRADE</div>
           <h1 id="fresh-title">Big goals.<br /><span className="rainbow-words"><span className="better-word">Better</span> <span className="grades-word">grades.</span></span><br />Less <span className="scribble-word">stress.</span></h1>
           <p className="fresh-rotating-tagline" key={messageIndex} aria-live="polite">{rotatingMessages[messageIndex]}</p><p>Keep your subjects, marks and semester progress together — and make every little win count.</p>
         </div>
