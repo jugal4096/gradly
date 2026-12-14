@@ -1,4 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";\nimport { useNavigate } from "react-router-dom";\nimport { useAuth } from "../auth/AuthContext";
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 import "./GuestOnboarding.css";
 
 const API=(import.meta.env.VITE_API_BASE_URL||"https://gradly-backend-1q7s.onrender.com").replace(/\/+$/,"");
@@ -18,7 +20,10 @@ function loadInstitutions(){
   return institutionRequest;
 }
 
-export default function GuestOnboarding({onComplete}:{onComplete:()=>void}){\n const navigate=useNavigate();\n const {returnToLogin}=useAuth();\n const backToLogin=()=>{returnToLogin();navigate("/",{replace:true});};
+export default function GuestOnboarding({onComplete}:{onComplete:()=>void}){
+ const navigate=useNavigate();
+ const {returnToLogin}=useAuth();
+ const backToLogin=()=>{returnToLogin();navigate("/",{replace:true});};
  const [guestId,setGuestId]=useState(()=>localStorage.getItem(ID_KEY)||"");
  const [institutions,setInstitutions]=useState<Institution[]>([]);
  const [institutionsLoading,setInstitutionsLoading]=useState(false);
