@@ -1,30 +1,20 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import "./LoginPage.css";
-
-const taglines = [
-  "Your grades. Your game. Your glow-up.",
-  "Turn semester stress into progress.",
-  "Every subject. One power-up dashboard.",
-  "Make your next academic move count.",
-];
 
 function GradlyMark({ compact = false }: { compact?: boolean }) {
   return (
     <svg className={compact ? "gradly-mark gradly-mark-small" : "gradly-mark"} viewBox="0 0 64 64" role="img" aria-label="Gradly">
       <defs>
         <linearGradient id="gradly-g" x1="8" y1="4" x2="57" y2="60" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#D8FF79"/><stop offset=".52" stopColor="#79F3E2"/><stop offset="1" stopColor="#B58BFF"/>
-        </linearGradient>
-        <linearGradient id="gradly-edge" x1="8" y1="8" x2="55" y2="57" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FFFFFF" stopOpacity=".9"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".12"/>
+          <stop stopColor="#FF9B72"/><stop offset=".52" stopColor="#8B78F6"/><stop offset="1" stopColor="#54CDBD"/>
         </linearGradient>
       </defs>
-      <path d="M32 3 56 17v30L32 61 8 47V17L32 3Z" fill="#11152D" stroke="url(#gradly-edge)" strokeWidth="2"/>
+      <path d="M32 3 56 17v30L32 61 8 47V17L32 3Z" fill="#fff" stroke="#e9e5f7" strokeWidth="2"/>
       <path d="M43.8 21.2a18.5 18.5 0 1 0 3.1 22.1H34.7v-8.1h21v4.2A23.8 23.8 0 1 1 49.2 14l-5.4 7.2Z" fill="url(#gradly-g)" transform="translate(-1 -1)"/>
-      <path d="m47 7 2.8 7.2 7.2 2.8-7.2 2.8L47 27l-2.8-7.2L37 17l7.2-2.8L47 7Z" fill="#FF8AC8"/>
-      <circle cx="16" cy="47" r="3" fill="#FFB86B"/>
+      <path d="m47 7 2.8 7.2 7.2 2.8-7.2 2.8L47 27l-2.8-7.2L37 17l7.2-2.8L47 7Z" fill="#FF9B72"/>
+      <circle cx="16" cy="47" r="3" fill="#54CDBD"/>
     </svg>
   );
 }
@@ -43,12 +33,6 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
-  const [taglineIndex, setTaglineIndex] = useState(0);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setTaglineIndex((current) => (current + 1) % taglines.length), 3200);
-    return () => window.clearInterval(timer);
-  }, []);
 
   async function handleGoogleLogin() {
     try {
@@ -76,7 +60,6 @@ export default function LoginPage() {
     <main className="gradly-login">
       <div className="ambient ambient-one" aria-hidden="true" />
       <div className="ambient ambient-two" aria-hidden="true" />
-      <div className="ambient ambient-three" aria-hidden="true" />
       <header className="login-header">
         <Link to="/" className="brand-lockup" aria-label="Gradly home">
           <GradlyMark compact />
@@ -89,16 +72,14 @@ export default function LoginPage() {
         <div className="center-content">
           <div className="hero-kicker"><span>✦</span> THE STUDENT PROGRESS PLATFORM <span>✦</span></div>
           <div className="logo-emblem" aria-hidden="true">
-            <div className="emblem-orbit emblem-orbit-a" />
-            <div className="emblem-orbit emblem-orbit-b" />
-            <div className="emblem-glow" />
+            <div className="emblem-orbit" />
             <div className="emblem-core"><GradlyMark /></div>
-            <span className="emblem-spark spark-a">✦</span><span className="emblem-spark spark-b">✧</span>
+            <span className="emblem-spark">✦</span>
           </div>
           <div className="hero-wordmark">GRADLY<span>.</span></div>
-          <h1 id="login-title">LEVEL UP YOUR <span>ACADEMIC GAME.</span></h1>
-          <div className="tagline-window" aria-live="polite"><p key={taglineIndex} className="rotating-tagline">{taglines[taglineIndex]}</p></div>
-          <p className="hero-description">Your marks, semesters, subjects and progress — all in one place. Track your journey, spot your wins and plan your next move.</p>
+          <h1 id="login-title">MAKE EVERY SEMESTER <span>YOUR BEST ONE.</span></h1>
+          <p className="rotating-tagline">Your grades. Your game plan. Your next big win.</p>
+          <p className="hero-description">Track marks, calculate SGPA, organise subjects and understand your academic progress — all from one simple dashboard.</p>
 
           <div className="feature-chips" aria-label="Gradly features">
             <span><i>✦</i> MARKS & GRADES</span>
@@ -107,18 +88,18 @@ export default function LoginPage() {
           </div>
 
           <div className="login-card">
-            <div className="card-heading"><span className="card-level">PLAYER 01 <b>● ONLINE</b></span><span className="card-spark">✳</span></div>
-            <h2>Ready to <em>begin?</em></h2>
-            <p className="card-description">Sign in to unlock your personal academic dashboard.</p>
+            <div className="card-heading"><span className="card-level">YOUR SPACE <b>● READY</b></span><span className="card-spark">✳</span></div>
+            <h2>Let’s get <em>started.</em></h2>
+            <p className="card-description">Sign in to open your personal academic dashboard.</p>
             <button className="google-login-button" type="button" onClick={handleGoogleLogin} disabled={loggingIn}>
               <GoogleMark /><span>{loggingIn ? "Connecting…" : "Continue with Google"}</span><b>↗</b>
             </button>
-            <div className="login-divider"><span>OR JUMP RIGHT IN</span></div>
+            <div className="login-divider"><span>OR</span></div>
             <button className="guest-login-button" type="button" onClick={handleGuest}>Explore as a guest <span>→</span></button>
             {error && <p className="login-error" role="alert">{error}</p>}
-            <div className="card-footnote"><span><i /> FREE TO EXPLORE</span><span>NO FUSS. JUST PROGRESS.</span></div>
+            <div className="card-footnote"><span><i /> FREE TO EXPLORE</span><span>MADE FOR STUDENT LIFE</span></div>
           </div>
-          <div className="trust-line"><span>✧</span> BUILT FOR STUDENTS, MADE FOR YOUR NEXT BIG WIN <span>✧</span></div>
+          <div className="trust-line"><span>✧</span> LESS GUESSWORK. MORE PROGRESS. <span>✧</span></div>
         </div>
       </section>
 
