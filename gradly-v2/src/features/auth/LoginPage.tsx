@@ -33,7 +33,7 @@ export default function LoginPage() {
       setError("");
       setLoggingIn(true);
       await loginWithGoogle();
-      navigate("/dashboard", { replace: true });
+      navigate("/academic-setup", { replace: true });
     } catch (loginError) {
       console.error(loginError);
       const message = loginError instanceof Error ? loginError.message : "";
