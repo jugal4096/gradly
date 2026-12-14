@@ -486,9 +486,9 @@ export default function AcademicSetupPage() {
     <div className="academic-setup-wrap">
       <header className="academic-setup-header">
         <a href="/" className="academic-setup-brand" aria-label="Gradly home"><span className="academic-setup-logo">G</span><span>gradly</span></a>
-        <div className="academic-setup-header-actions"><span className="academic-setup-step"><i /> ACADEMIC PROFILE · STEP 1 OF 3</span><button type="button" className="academic-setup-back-login" onClick={() => void handleBackToLogin()}><span aria-hidden="true">←</span> Back to login</button></div>
+        <div className="academic-setup-header-actions"><span className="academic-setup-step"><i /> ACADEMIC PROFILE · {preview?.recognized ? "STEP 3 OF 3" : selected ? "STEP 2 OF 3" : "STEP 1 OF 3"}</span><button type="button" className="academic-setup-back-login" onClick={() => void handleBackToLogin()}><span aria-hidden="true">←</span> Back to login</button></div>
       </header>
-      <div className="academic-setup-progress" aria-label="Academic setup progress"><span /></div>
+      <div className="academic-setup-progress" aria-label="Academic setup progress"><span style={{ width: preview?.recognized ? "100%" : selected ? "66%" : "34%" }} /></div>
       <section className="academic-setup-redesign-hero">
         <div className="academic-setup-hero-copy">
           <span className="academic-setup-hero-kicker"><i /> YOUR GRADLY JOURNEY STARTS HERE</span>
