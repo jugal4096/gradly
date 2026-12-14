@@ -3,7 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import "./LoginPage.css";
 
-const rotatingMessages = ["Make your academic journey count.","Every semester is a fresh opportunity.","Small steps today. Big achievements tomorrow.","Track your progress. Celebrate every win."];\n\nfunction GoogleGlyph() {
+const rotatingMessages = ["Make your academic journey count.","Every semester is a fresh opportunity.","Small steps today. Big achievements tomorrow.","Track your progress. Celebrate every win."];
+
+function GoogleGlyph() {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" className="entry-google-glyph">
       <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.27 5.47-4.78 7.16l7.73 6C44.35 38.01 46.98 31.91 46.98 24.55Z"/>
@@ -18,7 +20,13 @@ export default function LoginPage() {
   const { loginWithGoogle, continueAsGuest } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
-  const [loggingIn, setLoggingIn] = useState(false);\n  const [messageIndex, setMessageIndex] = useState(0);\n\n  useEffect(() => {\n    const timer = window.setInterval(() => setMessageIndex((index) => (index + 1) % rotatingMessages.length), 3600);\n    return () => window.clearInterval(timer);\n  }, []);
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [messageIndex, setMessageIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setMessageIndex((index) => (index + 1) % rotatingMessages.length), 3600);
+    return () => window.clearInterval(timer);
+  }, []);
 
   async function handleGoogleLogin() {
     try {
