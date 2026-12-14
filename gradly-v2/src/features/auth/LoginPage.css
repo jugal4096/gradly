@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito+Sans:wght@400;500;600;700;800;900;1000&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900;1000&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
@@ -328,7 +329,6 @@
 
 
 /* Hero headline refresh: use the reclaimed kicker space and a friendlier display face. */
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap');
 .gradly-login .fresh-intro h1 {
   font-family: "Baloo 2", "Fredoka", "Nunito Sans", sans-serif;
   font-weight: 800;
