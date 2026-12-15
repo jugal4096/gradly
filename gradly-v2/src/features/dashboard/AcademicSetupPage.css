@@ -156,3 +156,68 @@
 @media(max-width:800px){.gsetup-hero{grid-template-columns:1fr;gap:24px;padding:39px 0 27px}.gsetup-hero-copy{max-width:650px}.gsetup-steps{max-width:620px;width:100%;margin:0 auto}.gsetup-form-panel{padding:24px 22px 18px}}
 @media(max-width:600px){.gsetup-shell{width:calc(100% - 28px)}.gsetup-header{height:68px}.gsetup-header-actions{gap:12px}.gsetup-secure{display:none}.gsetup-page .fresh-wordmark{font-size:22px}.gsetup-page .wordmark-symbol{width:34px;height:34px}.gsetup-hero{padding:32px 0 22px}.gsetup-hero h1{font-size:34px;letter-spacing:-1.3px}.gsetup-hero-copy>p{font-size:12px}.gsetup-form-panel{padding:21px 16px 17px;border-radius:16px}.gsetup-panel-heading h2{font-size:19px}.gsetup-page .academic-setup-enrollment-control{grid-template-columns:1fr}.gsetup-page .academic-setup-enrollment-control button{width:100%}.gsetup-page .academic-setup-predicted-grid,.gsetup-page .academic-setup-journey-grid,.gsetup-page .academic-setup-edit-fields,.gsetup-page .academic-setup-gap-period-fields,.gsetup-page .academic-setup-support-context{grid-template-columns:1fr}.gsetup-page .academic-setup-edit-wide,.gsetup-page .academic-setup-edit-actions{grid-column:auto}.gsetup-page .academic-setup-choice-row{grid-template-columns:1fr}.gsetup-page .academic-setup-auto-tag{display:none}.gsetup-panel-footer,.gsetup-footer{font-size:8px;flex-wrap:wrap}.gsetup-page .academic-setup-dialog{padding:23px 18px}.gsetup-page .academic-setup-welcome-card{padding:27px 21px}}
 @media(prefers-reduced-motion:reduce){.gsetup-page *,.gsetup-page *:before,.gsetup-page *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Dimensional polish: layered surfaces, tactile controls and restrained motion. */
+.gsetup-page{
+  background-image:
+    radial-gradient(ellipse at 12% 18%,rgba(153,126,255,.13),transparent 34%),
+    radial-gradient(ellipse at 88% 42%,rgba(255,174,145,.14),transparent 32%),
+    linear-gradient(135deg,#f8f7fc 0%,#f3f3fb 52%,#fff8f4 100%);
+  perspective:1400px;
+}
+.gsetup-page:before{animation:gsetupAmbient 13s ease-in-out infinite alternate}
+.gsetup-page:after{animation:gsetupAmbient 16s ease-in-out infinite alternate-reverse}
+.gsetup-header{position:relative}
+.gsetup-header:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(128,103,220,.35),transparent)}
+.gsetup-page .fresh-wordmark{transition:transform .28s ease,text-shadow .28s ease}
+.gsetup-page .fresh-wordmark:hover{transform:translateY(-2px);text-shadow:0 8px 22px rgba(104,72,216,.16)}
+.gsetup-page .wordmark-symbol{position:relative;transform:translateZ(0);transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease}
+.gsetup-page .fresh-wordmark:hover .wordmark-symbol{transform:translateY(-3px) rotate(-5deg);box-shadow:0 6px 0 #5339c0,0 15px 25px rgba(113,81,233,.3)}
+.gsetup-hero-copy{animation:gsetupRise .7s .04s both}
+.gsetup-steps{position:relative;transform:perspective(1000px) rotateY(-3deg) rotateX(1deg);transform-style:preserve-3d;box-shadow:0 2px 0 rgba(255,255,255,.95) inset,0 5px 0 rgba(107,83,177,.045),0 24px 55px rgba(48,41,89,.10);transition:transform .35s ease,box-shadow .35s ease}
+.gsetup-steps:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.72),transparent 42%);opacity:.8}
+.gsetup-steps:hover{transform:perspective(1000px) rotateY(0) rotateX(0) translateY(-5px);box-shadow:0 2px 0 #fff inset,0 7px 0 rgba(107,83,177,.04),0 30px 65px rgba(48,41,89,.14)}
+.gsetup-step{position:relative;transition:transform .22s ease,padding .22s ease,background .22s ease;border-radius:10px}
+.gsetup-step:hover{padding-left:8px;padding-right:8px;transform:translateZ(12px);background:linear-gradient(90deg,rgba(244,241,255,.8),rgba(255,255,255,0))}
+.gsetup-step-number{box-shadow:0 3px 0 rgba(105,78,199,.12),0 7px 14px rgba(105,78,199,.08);transition:transform .25s ease,box-shadow .25s ease}
+.gsetup-step:hover .gsetup-step-number{transform:translateY(-3px) rotate(-5deg);box-shadow:0 5px 0 rgba(105,78,199,.13),0 11px 18px rgba(105,78,199,.16)}
+.gsetup-institute-chip{position:relative;overflow:hidden;border:1px solid rgba(154,133,225,.16);box-shadow:0 4px 0 rgba(119,91,207,.045),0 9px 20px rgba(119,91,207,.07);transition:transform .25s ease,box-shadow .25s ease}
+.gsetup-institute-chip:after{content:"";position:absolute;top:-70%;left:-35%;width:25%;height:240%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transition:left .65s ease}
+.gsetup-institute-chip:hover{transform:translateY(-3px);box-shadow:0 6px 0 rgba(119,91,207,.05),0 15px 28px rgba(119,91,207,.13)}
+.gsetup-institute-chip:hover:after{left:120%}
+.gsetup-form-panel{position:relative;transform:translateZ(0);border-color:rgba(224,218,241,.95);box-shadow:0 2px 0 rgba(255,255,255,.95) inset,0 5px 0 rgba(65,54,115,.035),0 24px 65px rgba(43,37,81,.095);transition:box-shadow .3s ease,transform .3s ease}
+.gsetup-form-panel:before{content:"";position:absolute;left:10%;right:10%;top:-1px;height:2px;border-radius:50%;background:linear-gradient(90deg,transparent,#a995f1,#ffc1a9,transparent);opacity:.8}
+.gsetup-form-panel:hover{box-shadow:0 2px 0 #fff inset,0 6px 0 rgba(65,54,115,.035),0 30px 76px rgba(43,37,81,.12)}
+.gsetup-progress{height:6px;background:#eeebf5;box-shadow:inset 0 2px 3px rgba(54,44,91,.06)}
+.gsetup-progress>span{position:relative;box-shadow:0 0 13px rgba(139,112,238,.36)}
+.gsetup-progress>span:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:gsetupShimmer 2.4s linear infinite}
+.gsetup-page .academic-setup-institution-selected{position:relative;overflow:hidden;box-shadow:0 3px 0 rgba(112,82,205,.055),0 9px 20px rgba(112,82,205,.06);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.gsetup-page .academic-setup-institution-selected:hover{transform:translateY(-2px);border-color:#c9bdf1;box-shadow:0 5px 0 rgba(112,82,205,.06),0 14px 25px rgba(112,82,205,.11)}
+.gsetup-page .academic-setup-institution-mark{box-shadow:0 4px 0 #583cc4,0 8px 16px rgba(113,81,233,.2)}
+.gsetup-page .setup-form input:not([type=file]),.gsetup-page .setup-form select,.gsetup-page .setup-form textarea,.gsetup-page .academic-setup-dialog input,.gsetup-page .academic-setup-dialog select,.gsetup-page .academic-setup-dialog textarea{box-shadow:0 2px 0 rgba(52,43,91,.025);transition:border-color .2s,box-shadow .2s,transform .2s}
+.gsetup-page .setup-form input:not([type=file]):hover,.gsetup-page .setup-form select:hover,.gsetup-page .setup-form textarea:hover{border-color:#d2c9ee;box-shadow:0 4px 12px rgba(68,53,129,.055)}
+.gsetup-page .setup-form input:focus,.gsetup-page .setup-form select:focus,.gsetup-page .setup-form textarea:focus{transform:translateY(-1px);box-shadow:0 0 0 4px rgba(117,88,223,.10),0 7px 18px rgba(68,53,129,.08)}
+.gsetup-page .academic-setup-enrollment-control button,.gsetup-page .academic-setup-continue,.gsetup-page .academic-setup-dialog form button{position:relative;overflow:hidden;box-shadow:0 4px 0 #5338b7,0 9px 18px rgba(109,75,216,.22);transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}
+.gsetup-page .academic-setup-enrollment-control button:before,.gsetup-page .academic-setup-continue:before,.gsetup-page .academic-setup-dialog form button:before{content:"";position:absolute;inset:1px 1px auto;height:48%;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent);pointer-events:none}
+.gsetup-page .academic-setup-enrollment-control button:hover:not(:disabled),.gsetup-page .academic-setup-continue:hover:not(:disabled),.gsetup-page .academic-setup-dialog form button:hover:not(:disabled){transform:translateY(-3px);filter:saturate(1.08);box-shadow:0 7px 0 #5338b7,0 16px 25px rgba(109,75,216,.28)}
+.gsetup-page .academic-setup-enrollment-control button:active:not(:disabled),.gsetup-page .academic-setup-continue:active:not(:disabled),.gsetup-page .academic-setup-dialog form button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #5338b7,0 4px 9px rgba(109,75,216,.2)}
+.gsetup-page .academic-setup-predicted-grid>div,.gsetup-page .academic-setup-prediction-reference,.gsetup-page .academic-setup-delay,.gsetup-page .academic-setup-gap-period{box-shadow:0 2px 0 rgba(53,44,90,.025),0 7px 17px rgba(53,44,90,.035);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.gsetup-page .academic-setup-predicted-grid>div:hover,.gsetup-page .academic-setup-prediction-reference:hover,.gsetup-page .academic-setup-delay:hover,.gsetup-page .academic-setup-gap-period:hover{transform:translateY(-3px);border-color:#d9d0f2;box-shadow:0 5px 0 rgba(53,44,90,.025),0 13px 24px rgba(53,44,90,.075)}
+.gsetup-page .academic-setup-confirmation,.gsetup-page .academic-setup-predicted{box-shadow:0 3px 0 rgba(75,61,130,.035),0 12px 25px rgba(75,61,130,.045)}
+.gsetup-page .academic-setup-choice{box-shadow:0 3px 0 rgba(64,53,108,.045);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background .2s ease}
+.gsetup-page .academic-setup-choice:hover{transform:translateY(-2px);border-color:#c9bdf0;box-shadow:0 6px 13px rgba(81,62,145,.09)}
+.gsetup-page .academic-setup-choice.primary-choice{box-shadow:0 4px 0 #5338b7,0 8px 16px rgba(109,75,216,.18)}
+.gsetup-page .academic-setup-results button{transition:background .18s ease,padding .18s ease}
+.gsetup-page .academic-setup-results button:hover{padding-left:17px;background:#f5f2ff}
+.gsetup-page .academic-setup-dialog,.gsetup-page .academic-setup-welcome-card{box-shadow:0 3px 0 rgba(255,255,255,.85) inset,0 8px 0 rgba(34,29,68,.035),0 28px 85px rgba(35,29,72,.25)}
+.gsetup-page .academic-setup-welcome-card{transform-style:preserve-3d}
+.gsetup-page .academic-setup-welcome-card .welcome-wordmark .wordmark-symbol{box-shadow:0 5px 0 #5339c0,0 14px 24px rgba(113,81,233,.24)}
+.gsetup-page .academic-setup-welcome-card>button{box-shadow:0 5px 0 #5338b7,0 12px 22px rgba(109,75,216,.22);transition:transform .2s ease,box-shadow .2s ease}
+.gsetup-page .academic-setup-welcome-card>button:hover{transform:translateY(-3px);box-shadow:0 8px 0 #5338b7,0 17px 28px rgba(109,75,216,.28)}
+@keyframes gsetupRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes gsetupAmbient{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(28px,18px,0) scale(1.08)}}
+@keyframes gsetupShimmer{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+@media(max-width:800px){.gsetup-steps{transform:none}.gsetup-steps:hover{transform:translateY(-3px)}}
+@media(max-width:600px){.gsetup-steps,.gsetup-form-panel{transform:none}.gsetup-steps:hover,.gsetup-form-panel:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.gsetup-page:before,.gsetup-page:after,.gsetup-hero-copy,.gsetup-progress>span:after{animation:none!important}.gsetup-page *{scroll-behavior:auto!important}}
