@@ -292,3 +292,186 @@
 .gsetup-page .welcome-art-core{transform:rotate(-9deg) rotateX(12deg)}
 .gsetup-page .welcome-art-orbit-one{transform:rotate(-24deg)}
 .gsetup-page .welcome-art-orbit-two{transform:rotate(48deg)}
+
+
+/* Responsive identified-details workspace and refreshed student-support experience. */
+.gsetup-page .gsetup-form-panel.has-identified-details-panel{
+  width:min(1040px,100%);
+  padding:34px clamp(22px,3vw,38px) 24px;
+  transition:width .45s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease;
+}
+.gsetup-page .setup-form.has-identified-details{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(340px,.96fr);
+  align-items:start;
+  column-gap:clamp(20px,2.6vw,32px);
+  row-gap:20px;
+}
+.gsetup-page .setup-form.has-identified-details>.academic-setup-field-section,
+.gsetup-page .setup-form.has-identified-details>.academic-setup-manual-scheme{grid-column:1;min-width:0}
+.gsetup-page .setup-form.has-identified-details>.academic-setup-predicted{
+  grid-column:2;
+  grid-row:1 / span 3;
+  align-self:start;
+  position:sticky;
+  top:18px;
+  min-width:0;
+  margin:0;
+  padding:23px;
+  overflow:hidden;
+  border:1px solid rgba(103,190,177,.28);
+  border-radius:22px;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(91,190,228,.13),transparent 39%),
+    radial-gradient(ellipse at 0% 100%,rgba(72,206,174,.11),transparent 43%),
+    linear-gradient(150deg,#ffffff 0%,#f7fffc 55%,#f5f9ff 100%);
+  box-shadow:0 2px 0 rgba(255,255,255,.95) inset,0 5px 0 rgba(16,125,125,.045),0 22px 48px rgba(30,111,119,.105);
+  animation:identifiedPanelEnter .62s cubic-bezier(.2,.8,.2,1) both;
+}
+.gsetup-page .academic-setup-predicted:before{
+  content:"";position:absolute;inset:0 12% auto;height:3px;border-radius:0 0 10px 10px;
+  background:linear-gradient(90deg,#1db99f,#6c9ce9,#ff9b82);
+}
+.gsetup-page .academic-setup-predicted:after{
+  content:"";position:absolute;right:-70px;top:78px;width:170px;height:170px;border:1px solid rgba(56,174,164,.09);border-radius:50%;pointer-events:none;
+  box-shadow:0 0 0 18px rgba(56,174,164,.025),0 0 0 38px rgba(56,174,164,.018);
+}
+.gsetup-page .academic-setup-predicted-heading{position:relative;z-index:1;align-items:flex-start;gap:13px;margin-bottom:14px}
+.gsetup-page .academic-setup-identified-icon{
+  position:relative;display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:16px;
+  background:linear-gradient(145deg,#31d1b0,#278eb3);color:#fff;font-size:24px;
+  box-shadow:0 5px 0 #167c82,0 12px 22px rgba(25,151,151,.2),inset 0 1px 0 rgba(255,255,255,.55);
+  transform:rotate(-5deg);
+}
+.gsetup-page .academic-setup-identified-icon i{position:absolute;right:-4px;top:-4px;width:12px;height:12px;border:3px solid #fff;border-radius:50%;background:#ff987e}
+.gsetup-page .academic-setup-identified-title{min-width:0;flex:1}
+.gsetup-page .academic-setup-identified-kicker{display:block;margin:0 0 5px;color:#159b91;font-size:8px;font-weight:1000;letter-spacing:.16em}
+.gsetup-page .academic-setup-predicted-heading h2{margin:0;color:#183f50;font:800 clamp(17px,1.8vw,21px)/1.2 "Nunito",sans-serif;letter-spacing:-.45px}
+.gsetup-page .academic-setup-predicted-heading p{margin:6px 0 0;color:#6c8490;font-size:10px;line-height:1.55}
+.gsetup-page .academic-setup-auto-tag{display:inline-flex;align-items:center;gap:5px;flex:none;margin:2px 0 0;padding:7px 9px;border:1px solid #ccefe5;border-radius:99px;background:linear-gradient(120deg,#e9fff5,#effaff);color:#168b78;font-size:7px;letter-spacing:.08em;white-space:nowrap}
+.gsetup-page .academic-setup-auto-tag i{width:6px;height:6px;margin:0;border-radius:50%;background:#26bd94;box-shadow:0 0 0 3px rgba(38,189,148,.13)}
+.gsetup-page .academic-setup-identified-progress{position:relative;z-index:1;display:flex;align-items:center;gap:9px;margin:16px 0 14px}
+.gsetup-page .academic-setup-identified-progress:before{content:"";height:4px;flex:1;border-radius:9px;background:linear-gradient(90deg,#24c3a3,#5a9fe9 65%,#ff9c80)}
+.gsetup-page .academic-setup-identified-progress small{color:#78939a;font-size:7px;font-weight:1000;letter-spacing:.11em;white-space:nowrap}
+.gsetup-page .academic-setup-predicted-grid{position:relative;z-index:1;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0}
+.gsetup-page .academic-setup-predicted-grid>div{min-height:72px;padding:12px;border-color:#e2efec;border-radius:13px;background:rgba(255,255,255,.88);box-shadow:0 2px 0 rgba(25,100,105,.025),0 7px 16px rgba(34,100,112,.035)}
+.gsetup-page .academic-setup-predicted-grid>div:hover{transform:translateY(-2px);border-color:#bde4db;box-shadow:0 5px 13px rgba(34,100,112,.075)}
+.gsetup-page .academic-setup-predicted-grid dt{margin-bottom:6px;color:#82999e;font-size:8px;letter-spacing:.1em}
+.gsetup-page .academic-setup-predicted-grid dd{color:#1e5360;font-size:11px;font-weight:850;line-height:1.4}
+.gsetup-page .academic-setup-appeal-link{position:relative;z-index:1;display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin:15px 0 0;padding:11px 12px;border:1px solid #d7eee9;border-radius:12px;background:linear-gradient(100deg,#f0fff9,#f2f8ff);color:#087f83;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.gsetup-page .academic-setup-appeal-link:hover{transform:translateY(-2px);border-color:#a8ddd2;box-shadow:0 6px 15px rgba(24,137,135,.09)}
+.gsetup-page .academic-setup-appeal-link .academic-setup-support-icon{width:28px;height:28px;border-radius:9px;background:#dcf8ed;color:#078b83}
+.gsetup-page .academic-setup-appeal-link .academic-setup-support-arrow{margin-left:auto;color:#e68b72;transition:transform .2s ease}
+.gsetup-page .academic-setup-appeal-link:hover .academic-setup-support-arrow{transform:translateX(3px)}
+.gsetup-page .academic-setup-predicted .academic-setup-data-question{margin:17px 0 9px;color:#365d68;font-size:11px;font-weight:900}
+.gsetup-page .academic-setup-predicted .academic-setup-choice-row{grid-template-columns:1fr;gap:8px}
+.gsetup-page .academic-setup-predicted .academic-setup-choice{min-height:42px;border-radius:11px;font-size:10px}
+.gsetup-page .academic-setup-predicted .academic-setup-choice.primary-choice{background:linear-gradient(105deg,#087f83,#19b89f 58%,#398fe2);box-shadow:0 4px 0 #086a70,0 8px 15px rgba(13,139,142,.15)}
+.gsetup-page .academic-setup-predicted .academic-setup-edit-fields{grid-template-columns:1fr;gap:10px}
+.gsetup-page .academic-setup-predicted .academic-setup-edit-wide,.gsetup-page .academic-setup-predicted .academic-setup-edit-actions{grid-column:auto}
+.gsetup-page .academic-setup-predicted .academic-setup-confirmed-state{background:linear-gradient(100deg,#e9fbf3,#f1fbff);border:1px solid #d6f0e7}
+.gsetup-page .setup-form.has-identified-details>.academic-setup-journey{grid-column:1;grid-row:auto;margin:0}
+.gsetup-page .setup-form.has-identified-details>.academic-setup-continue{grid-column:1/-1}
+@keyframes identifiedPanelEnter{from{opacity:0;transform:translateX(22px) translateY(8px)}to{opacity:1;transform:translateX(0) translateY(0)}}
+
+/* Student support dialog: clear hierarchy, compact context and friendly guided form. */
+.gsetup-page .academic-setup-dialog.is-appeal{
+  width:min(100%,760px);max-height:min(90vh,900px);padding:clamp(20px,3vw,32px);
+  border:1px solid rgba(255,255,255,.95);border-radius:25px;
+  background:radial-gradient(ellipse at 100% 0%,rgba(102,178,238,.12),transparent 35%),linear-gradient(145deg,#fff 0%,#f8fffc 60%,#f7f9ff 100%);
+  box-shadow:0 2px 0 #fff inset,0 8px 0 rgba(12,111,117,.045),0 30px 90px rgba(17,67,81,.28);
+  animation:supportDialogEnter .42s cubic-bezier(.2,.8,.2,1) both;
+}
+.gsetup-page .academic-setup-support-hero{display:flex;align-items:flex-start;gap:16px;padding:3px 34px 17px 0}
+.gsetup-page .academic-setup-support-hero-icon{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:17px;background:linear-gradient(145deg,#25c9a9,#398fe2);box-shadow:0 5px 0 #137d82,0 12px 22px rgba(32,145,157,.2);color:#fff;font-size:25px;font-weight:800;transform:rotate(-4deg)}
+.gsetup-page .academic-setup-support-heading{min-width:0}
+.gsetup-page .academic-setup-support-heading .academic-setup-dialog-eyebrow{display:inline-block;margin:0 0 6px;padding:6px 9px;border-radius:99px;background:#e7faf3;color:#0a8c83;font-size:8px;letter-spacing:.16em}
+.gsetup-page .academic-setup-support-heading h2{margin:0;color:#183b4b;font:850 clamp(21px,3vw,28px)/1.15 "Nunito",sans-serif;letter-spacing:-.8px}
+.gsetup-page .academic-setup-support-heading .academic-setup-dialog-description{max-width:590px;margin:8px 0 0;color:#68818c;font-size:11px;line-height:1.65}
+.gsetup-page .academic-setup-dialog-close{z-index:2;top:17px;right:17px;width:35px;height:35px;border:1px solid #dcece8;border-radius:11px;background:rgba(255,255,255,.9);color:#4c737c;box-shadow:0 3px 8px rgba(31,100,109,.07);transition:transform .2s ease,background .2s ease}
+.gsetup-page .academic-setup-dialog-close:hover{transform:rotate(90deg);background:#eafaf5}
+.gsetup-page .academic-setup-support-note{display:flex;align-items:flex-start;gap:10px;margin:0 0 17px;padding:11px 13px;border:1px solid #dcefe9;border-radius:12px;background:linear-gradient(100deg,#effcf7,#f3f8ff)}
+.gsetup-page .academic-setup-support-note>span{display:grid;place-items:center;flex:none;width:21px;height:21px;border-radius:7px;background:#d8f7ec;color:#078b83;font-size:12px}
+.gsetup-page .academic-setup-support-note p{margin:0;color:#587982;font-size:10px;line-height:1.55;font-weight:700}
+.gsetup-page .academic-setup-dialog.is-appeal form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 15px;margin-top:0}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-context{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gsetup-page .academic-setup-support-context-heading{grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:0 0 5px}
+.gsetup-page .academic-setup-support-context-heading>span{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:#e3f8f1;color:#0a9583;font-size:9px;font-weight:1000}
+.gsetup-page .academic-setup-support-context-heading>div{display:grid;gap:2px;flex:1}
+.gsetup-page .academic-setup-support-context-heading strong{color:#315d67;font-size:9px;letter-spacing:.1em}
+.gsetup-page .academic-setup-support-context-heading small{color:#8aa0a4;font-size:9px}
+.gsetup-page .academic-setup-support-context-heading>i{color:#21aa8b;font-style:normal;font-size:16px}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-context>span{min-width:0;min-height:59px;padding:10px 12px;border:1px solid #e0eeea;border-radius:12px;background:rgba(255,255,255,.88);box-shadow:0 2px 0 rgba(29,100,105,.025)}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-context>span:first-of-type{grid-column:1/-1}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-context>span small{color:#81999d;font-size:8px;letter-spacing:.09em}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-context>span strong{color:#24515e;font-size:10px;line-height:1.4}
+.gsetup-page .academic-setup-dialog.is-appeal form>label{min-width:0;align-content:start;gap:7px;color:#315762;font-size:10px;font-weight:900}
+.gsetup-page .academic-setup-dialog.is-appeal form>label:nth-of-type(2){grid-column:1/-1}
+.gsetup-page .academic-setup-dialog.is-appeal form>label span{color:#879da2;font-size:9px;font-weight:700}
+.gsetup-page .academic-setup-dialog.is-appeal form select,.gsetup-page .academic-setup-dialog.is-appeal form textarea,.gsetup-page .academic-setup-dialog.is-appeal form input[type=file]{
+  width:100%;min-width:0;border:1px solid #dcebe8;border-radius:11px;background:#fff;color:#315562;font:600 11px "Nunito",sans-serif;outline:none;
+  transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.gsetup-page .academic-setup-dialog.is-appeal form select{min-height:45px;padding:0 12px}
+.gsetup-page .academic-setup-dialog.is-appeal form textarea{min-height:90px;padding:11px 12px;resize:vertical;line-height:1.55}
+.gsetup-page .academic-setup-dialog.is-appeal form input[type=file]{min-height:43px;padding:9px}
+.gsetup-page .academic-setup-dialog.is-appeal form select:focus,.gsetup-page .academic-setup-dialog.is-appeal form textarea:focus,.gsetup-page .academic-setup-dialog.is-appeal form input[type=file]:focus{border-color:#39b9a7;box-shadow:0 0 0 4px rgba(39,184,160,.12)}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-upload-label{grid-column:1/-1}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-file-selected{grid-column:1/-1;border:1px solid #dcefe9;background:#f0fbf7;color:#365f68}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-submit{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:50px;border-radius:13px;background:linear-gradient(105deg,#087f83,#19b89f 58%,#398fe2);box-shadow:0 5px 0 #086a70,0 12px 23px rgba(13,139,142,.2);font-size:12px;letter-spacing:.01em}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-submit span{font-size:17px;transition:transform .2s ease}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-submit:hover:not(:disabled) span{transform:translateX(4px)}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-dialog-history{grid-column:1/-1}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-dialog-error{grid-column:1/-1;margin:0}
+.gsetup-page .academic-setup-dialog.is-appeal .academic-setup-request-success{grid-column:1/-1;padding:18px;border:1px solid #cdeee1;border-radius:13px;background:linear-gradient(100deg,#e9fbf3,#f1fbff)}
+.gsetup-page .academic-setup-dialog.is-institution-request{width:min(100%,540px)}
+.gsetup-page .academic-setup-dialog.is-institution-request .academic-setup-support-hero{padding-right:28px}
+@keyframes supportDialogEnter{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:900px){
+  .gsetup-page .gsetup-form-panel.has-identified-details-panel{width:min(100%,740px)}
+  .gsetup-page .setup-form.has-identified-details{grid-template-columns:minmax(0,1fr);row-gap:18px}
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-field-section,
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-manual-scheme,
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-predicted,
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-journey,
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-continue{grid-column:1;grid-row:auto}
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-predicted{position:relative;top:auto}
+}
+@media(max-width:620px){
+  .gsetup-page .gsetup-form-panel.has-identified-details-panel{padding:22px 16px 17px}
+  .gsetup-page .setup-form.has-identified-details{gap:16px}
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-predicted{padding:17px 14px;border-radius:18px}
+  .gsetup-page .academic-setup-predicted-heading{gap:10px}
+  .gsetup-page .academic-setup-identified-icon{width:40px;height:40px;border-radius:13px;font-size:20px}
+  .gsetup-page .academic-setup-predicted-heading h2{font-size:17px}
+  .gsetup-page .academic-setup-predicted-heading p{font-size:10px}
+  .gsetup-page .academic-setup-auto-tag{font-size:0;padding:7px;border-radius:50%}
+  .gsetup-page .academic-setup-auto-tag i{width:7px;height:7px}
+  .gsetup-page .academic-setup-predicted-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .gsetup-page .academic-setup-predicted-grid>div{min-height:67px;padding:10px}
+  .gsetup-page .academic-setup-predicted-grid dd{font-size:10px}
+  .gsetup-page .academic-setup-predicted .academic-setup-choice-row{grid-template-columns:1fr}
+  .gsetup-page .academic-setup-dialog.is-appeal{width:100%;max-height:92dvh;padding:19px 15px;border-radius:20px}
+  .gsetup-page .academic-setup-support-hero{gap:11px;padding:0 29px 13px 0}
+  .gsetup-page .academic-setup-support-hero-icon{width:42px;height:42px;border-radius:14px;font-size:21px}
+  .gsetup-page .academic-setup-support-heading h2{font-size:21px}
+  .gsetup-page .academic-setup-support-heading .academic-setup-dialog-description{font-size:10px}
+  .gsetup-page .academic-setup-support-note{margin-bottom:13px;padding:9px 10px}
+  .gsetup-page .academic-setup-dialog.is-appeal form{grid-template-columns:minmax(0,1fr);gap:12px}
+  .gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-context{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-context>span:first-of-type{grid-column:1/-1}
+  .gsetup-page .academic-setup-dialog.is-appeal form>label:nth-of-type(2),
+  .gsetup-page .academic-setup-dialog.is-appeal .academic-setup-upload-label,
+  .gsetup-page .academic-setup-dialog.is-appeal .academic-setup-file-selected,
+  .gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-submit{grid-column:1}
+}
+@media(max-width:380px){
+  .gsetup-page .academic-setup-predicted-grid{grid-template-columns:minmax(0,1fr)}
+  .gsetup-page .academic-setup-support-context{grid-template-columns:minmax(0,1fr)!important}
+  .gsetup-page .academic-setup-dialog.is-appeal .academic-setup-support-context>span:first-of-type{grid-column:1}
+  .gsetup-page .academic-setup-identified-progress small{font-size:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  .gsetup-page .academic-setup-predicted,.gsetup-page .academic-setup-dialog.is-appeal{animation:none!important}
+  .gsetup-page .academic-setup-predicted-grid>div,.gsetup-page .academic-setup-appeal-link,.gsetup-page .academic-setup-support-submit span{transition:none!important}
+}
