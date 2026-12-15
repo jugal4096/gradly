@@ -878,7 +878,7 @@ export default function StudentPlatform() {
     sgpaPointerStart.current={x:event.clientX,y:event.clientY,pointerId:event.pointerId};
     try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}
   }
-  function handleSgpaPointerUp(event:React.PointerEvent<HTMLDivElement>) {
+  function handleSgpaPointerUp(event:PointerEvent<HTMLDivElement>) {
     const start=sgpaPointerStart.current;sgpaPointerStart.current=null;
     if(!start||start.pointerId!==event.pointerId)return;
     const dx=event.clientX-start.x,dy=event.clientY-start.y;
