@@ -47,7 +47,6 @@ export default function AcademicSetupPage() {
   const [curricula, setCurricula] = useState<Curriculum[]>([]);
   const [curriculumId, setCurriculumId] = useState("");
   const [admissionModes, setAdmissionModes] = useState<AdmissionMode[]>([]);
-  const theme = "light" as const;
   const [expectedSemester, setExpectedSemester] = useState<number | null>(null);
   const [expectedDurationEnded, setExpectedDurationEnded] = useState(false);
   const [selectedCurrentSemester, setSelectedCurrentSemester] = useState("");
