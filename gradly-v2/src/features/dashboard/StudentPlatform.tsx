@@ -3,7 +3,6 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useAuth } from "../auth/AuthContext";
 import "./StudentPlatform.css";
-import "./HomeDashboard.css";
 import StudentHomeExperience from "./StudentHomeExperience";
 import StudentSoundEffects from "./StudentSoundEffects";
 import GuestOnboarding from "./GuestOnboarding";
