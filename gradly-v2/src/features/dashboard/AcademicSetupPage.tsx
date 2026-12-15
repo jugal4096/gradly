@@ -76,7 +76,7 @@ export default function AcademicSetupPage() {
   const [requestSent, setRequestSent] = useState(false);
   const [supportModal, setSupportModal] = useState<"institution" | "appeal" | null>(null);
   const [appealSent, setAppealSent] = useState(false);
-  const [welcomeOpen, setWelcomeOpen] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(() => !localStorage.getItem("gradly_student_profile"));
 
   const programs = Array.from(new Map((selected?.branches || []).map(b => [b.program_id, { id: b.program_id, name: b.program_name }])).values());
   if (preview?.programId && preview.programme && !programs.some(p => p.id === preview.programId)) programs.push({ id: preview.programId, name: preview.programme });
@@ -155,7 +155,7 @@ export default function AcademicSetupPage() {
         const existingProfile = data.profile ?? data.data?.profile ?? null;
         // A new Firebase identity has no academic profile yet. A 404 is also a
         // valid first-run response from deployments that don't return profile:null.
-        if (!cancelled && (response.status === 404 || (response.ok && !existingProfile))) setWelcomeOpen(true);
+        
         if (response.ok && existingProfile && !cancelled) {
           const p = existingProfile;
           localStorage.setItem("gradly_student_profile", JSON.stringify({
@@ -488,49 +488,26 @@ export default function AcademicSetupPage() {
   }
 
   return <main className="gradly-academic-onboarding">
-    <div className="setup-page-glow setup-glow-peach" />
-    <div className="setup-page-glow setup-glow-lilac" />
-    <div className="setup-page-glow setup-glow-mint" />
     <div className="setup-shell">
       <header className="setup-topbar">
-        <a href="/" className="setup-brand" aria-label="Gradly home"><span className="setup-brand-mark">G<span>✦</span></span><span>gradly<span className="setup-brand-dot">.</span></span></a>
-        <div className="setup-topbar-right"><span className="setup-secure-pill"><i /> YOUR ACADEMIC SPACE</span><button type="button" className="setup-back-button" onClick={() => void handleBackToLogin()}><span>←</span> Back to login</button></div>
+        <a href="/" className="fresh-wordmark setup-wordmark" aria-label="Gradly home">
+          <span className="wordmark-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="#fff" opacity=".98"/><path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="#fff" opacity=".92"/><path d="M39.5 19v10" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round"/><circle cx="39.5" cy="32.5" r="3" fill="#FFE58A"/><path d="m30.5 8.5 1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6 1.9-3.7Z" fill="#FFD66F"/></svg></span><span className="wordmark-name">gradly<span className="wordmark-period">.</span></span>
+        </a>
+        <div className="setup-topbar-right"><span className="setup-secure-pill"><i /> SECURE ACADEMIC SETUP</span><button type="button" className="setup-back-button" onClick={() => void handleBackToLogin()}>← Back to login</button></div>
       </header>
-
-      <section className="setup-intro">
-        <div className="setup-intro-copy">
-          <div className="setup-eyebrow"><span>✦</span> LET'S BUILD YOUR GRADLY PROFILE</div>
-          <h1>Your journey.<br /><span>Your achievements.</span><br />Your Gradly.</h1>
-          <p>A few details are all it takes. We'll use your enrollment number to find your academic programme, branch and semester — so your progress starts on the right foot.</p>
-          <div className="setup-intro-benefits"><span><b>01</b> Find your institute</span><span><b>02</b> Identify your academics</span><span><b>03</b> Start tracking wins</span></div>
-        </div>
-        <div className="setup-visual" aria-label="Gradly academic progress illustration">
-          <div className="setup-visual-halo" />
-          <div className="setup-visual-star setup-star-a">✦</div><div className="setup-visual-star setup-star-b">✧</div><div className="setup-visual-star setup-star-c">✳</div>
-          <div className="setup-visual-main"><div className="setup-visual-cap">✦</div><span className="setup-visual-label">YOUR NEXT CHAPTER</span><strong>Make progress<br /><em>feel rewarding.</em></strong><div className="setup-visual-progress"><i /><i /><i /><i /><i /></div><small>One step at a time ✨</small></div>
-          <div className="setup-float-card setup-float-grade"><b>A+</b><span>Every win counts</span></div>
-          <div className="setup-float-card setup-float-check"><b>✓</b><span>Profile setup</span></div>
-        </div>
+      <section className="setup-heading">
+        <div className="setup-eyebrow">ACADEMIC PROFILE</div>
+        <h1>Let's get your <span>academics</span> in place.</h1>
+        <p>Verify your institute and enrollment details to personalise your Gradly dashboard.</p>
       </section>
-
       <section className="setup-workspace">
-        <aside className="setup-side-note">
-          <div className="setup-side-number">01 <span>/ 03</span></div>
-          <h2>Let's get to<br /><span>know you.</span></h2>
-          <p>We'll personalise your academic dashboard around your real institute and university records.</p>
-          <div className="setup-step-list">
-            <div className="setup-step-item is-active"><i>1</i><span><strong>Institute & identity</strong><small>Where you study</small></span></div>
-            <div className={"setup-step-item" + (preview?.recognized ? " is-active" : "")}><i>2</i><span><strong>Academic details</strong><small>Programme & branch</small></span></div>
-            <div className={"setup-step-item" + (predictionConfirmed === true && selectedCurrentSemester ? " is-active" : "")}><i>3</i><span><strong>Your semester</strong><small>Confirm your journey</small></span></div>
+        <div className="setup-card">
+          <div className="setup-card-topline">
+            <div><span className="setup-card-kicker">PROFILE SETUP</span><h2>Academic information</h2><p>Start with your institution and enrollment number.</p></div>
+            <div className="setup-card-icon" aria-hidden="true">✦</div>
           </div>
-          <div className="setup-side-quote"><span>“</span><p>Small steps today become big achievements tomorrow.</p></div>
-        </aside>
-
-        <div className="setup-card-column">
-          <div className="setup-card">
-            <div className="setup-card-topline"><div><span className="setup-card-kicker">ACADEMIC PROFILE SETUP</span><h2>Start with the basics<span>.</span></h2><p>Enter your details below. Gradly will take it from there.</p></div><div className="setup-card-emoji">🎓</div></div>
-            <div className="setup-progress-track"><span style={{width: preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "100%" : "72%") : selected ? "42%" : "16%"}} /></div>
-            <div className={"setup-form-area" + (previewBusy ? " is-busy" : "")}>
+          <div className="setup-progress-track"><span style={{width: preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "100%" : "72%") : selected ? "42%" : "16%"}} /></div>
+                      <div className={"setup-form-area" + (previewBusy ? " is-busy" : "")}>
               {error && <div className="academic-setup-error" role="alert"><span>!</span>{error}</div>}
               <form className="setup-form" onSubmit={saveProfile}>
           <section className="academic-setup-field-section">
@@ -647,15 +624,11 @@ export default function AcademicSetupPage() {
             </button>
           </>}
         </form>
-            </div>
-            <div className="setup-card-foot"><span>🔒 Your details are securely linked to your Gradly account.</span><span>STEP {preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "3" : "2") : "1"} OF 3</span></div>
-          </div>
-          <div className="setup-help-row"><span>Need a hand?</span><span>We're here to help you get set up smoothly.</span><b>✦</b></div>
+          <div className="setup-card-foot"><span>🔒 Your details are securely linked to your Gradly account.</span><span>STEP {preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "3" : "2") : "1"} OF 3</span></div>
         </div>
       </section>
-
-      <footer className="setup-footer"><span>© 2026 GRADLY</span><span>YOUR ACADEMIC STORY STARTS HERE <b>✦</b></span></footer>
-      {supportModal && <div className="academic-setup-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSupportModal(null); }}>
+      <footer className="setup-footer"><span>© 2026 GRADLY</span><span>YOUR ACADEMIC JOURNEY, ORGANISED.</span></footer>
+            {supportModal && <div className="academic-setup-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSupportModal(null); }}>
         <section className="academic-setup-dialog" role="dialog" aria-modal="true" aria-labelledby="academic-support-title">
           <button type="button" className="academic-setup-dialog-close" aria-label="Close dialog" onClick={() => setSupportModal(null)}>×</button>
           <p className="academic-setup-dialog-eyebrow">{supportModal === "institution" ? "INSTITUTION DIRECTORY" : "STUDENT SUPPORT"}</p>
@@ -695,16 +668,16 @@ export default function AcademicSetupPage() {
         </section>
       </div>}
     </div>
+
     {welcomeOpen && <div className="academic-setup-welcome-backdrop" role="presentation">
       <section className="academic-setup-welcome-card" role="dialog" aria-modal="true" aria-labelledby="academic-welcome-title">
-        <div className="academic-setup-welcome-confetti" aria-hidden="true"><i>✦</i><i>✧</i><i>✳</i><i>●</i><i>✦</i></div>
-        <div className="academic-setup-welcome-icon" aria-hidden="true"><span>G</span><i>✦</i></div>
-        <span className="academic-setup-welcome-eyebrow">A BIG, BRIGHT WELCOME</span>
-        <h2 id="academic-welcome-title">Welcome to <span>Gradly!</span></h2>
-        <p>Your academic journey starts right here. Set up your academic profile so Gradly can identify your institute, programme and semester — then help you track every achievement.</p>
-        <div className="academic-setup-welcome-perks"><span>🎓 Personalised profile</span><span>📊 Academic insights</span><span>🚀 Progress tracking</span></div>
-        <button type="button" onClick={() => setWelcomeOpen(false)}>Set up my academic profile <span>→</span></button>
-        <small>It only takes a few moments to get started.</small>
+        <a href="/" className="fresh-wordmark welcome-wordmark" aria-label="Gradly home">
+          <span className="wordmark-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="#fff" opacity=".98"/><path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="#fff" opacity=".92"/><path d="M39.5 19v10" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round"/><circle cx="39.5" cy="32.5" r="3" fill="#FFE58A"/><path d="m30.5 8.5 1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6 1.9-3.7Z" fill="#FFD66F"/></svg></span><span className="wordmark-name">gradly<span className="wordmark-period">.</span></span>
+        </a>
+        <span className="academic-setup-welcome-eyebrow">LET'S GET STARTED</span>
+        <h2 id="academic-welcome-title">Welcome to Gradly</h2>
+        <p>Set up your academic profile to personalise your dashboard and start tracking your progress.</p>
+        <button type="button" onClick={() => setWelcomeOpen(false)}>Set up my profile <span>→</span></button>
       </section>
     </div>}
   </main>;
