@@ -509,7 +509,7 @@ export default function AcademicSetupPage() {
           <div className="gsetup-trust"><span>✓</span> Your academic information stays protected</div>
         </div>
       </section>
-      <section className="gsetup-form-panel">
+      <section className={"gsetup-form-panel" + (preview?.recognized && !preview.requiresConfirmation && preview.expected ? " has-identified-details-panel" : "")}>
         <div className="gsetup-panel-heading"><div><span className="gsetup-panel-kicker">ACADEMIC PROFILE</span><h2>Let's set up your details</h2><p>Start with the institute and enrollment number linked to your records.</p></div><span className="gsetup-panel-badge">01 <small>/ 03</small></span></div>
         <div className="gsetup-progress"><span style={{width: preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "100%" : "72%") : selected ? "42%" : "16%"}} /></div>
                               <div className={"setup-form-area" + (previewBusy ? " is-busy" : "")}>
