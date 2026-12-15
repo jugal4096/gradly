@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useAuth } from "../auth/AuthContext";
 import "./StudentPlatform.css";
 import "./HomeDashboard.css";
-import HomeDashboardBoost from "./HomeDashboardBoost";
+import "./HomeOverviewRedesign.css";
 import StudentSoundEffects from "./StudentSoundEffects";
 import GuestOnboarding from "./GuestOnboarding";
 import StudentOnlineResultSync from "./StudentOnlineResultSync";
@@ -1427,7 +1427,7 @@ export default function StudentPlatform() {
                   <button type="button" className="ov-primary-action" onClick={()=>navigate("sgpa")}>＋ Calculate SGPA <b>↗</b></button>
                   <button type="button" className="ov-quiet-action" onClick={()=>navigate("tracker")}>Explore progress <b>→</b></button>
                 </div>
-                <div className="ov-identity-line"><span>{profile.institutionName||"Your institution"}</span><i/ ><span>{profile.branchName||profile.programName||"Academic workspace"}</span>{profile.semester&&<><i/><span>Semester {profile.semester}</span></>}</div>
+                <div className="ov-identity-line"><span>{profile.institutionName||"Your institution"}</span><i/><span>{profile.branchName||profile.programName||"Academic workspace"}</span>{profile.semester&&<><i/><span>Semester {profile.semester}</span></>}</div>
               </div>
               <div className="ov-hero-art" aria-label="Your academic momentum illustration">
                 <div className="ov-art-orbit ov-orbit-a"/><div className="ov-art-orbit ov-orbit-b"/>
