@@ -211,3 +211,39 @@
 @media(prefers-reduced-motion:reduce){
   .atlas-home button,.atlas-home button:before,.atlas-home .atlas-snapshot,.atlas-home .atlas-record-row{transition:none!important}
 }
+
+
+/* Remove the redundant masthead spacing after the workspace top bar. */
+.atlas-masthead{display:none!important}
+.atlas-home{padding-top:0!important}
+.atlas-intro{margin-top:0!important}
+
+/* Keep the navigation drawer responsive: avoid expensive blur and long easing. */
+.sp-redesign-shell>.sp-sidebar{
+  will-change:transform!important;
+  transform:translate3d(-108%,0,0)!important;
+  transition:transform .16s ease-out!important;
+  backface-visibility:hidden!important;
+  contain:layout paint!important;
+  box-shadow:12px 0 28px #101d3230!important;
+}
+.sp-redesign-shell>.sp-sidebar.open{transform:translate3d(0,0,0)!important}
+.sp-redesign-shell .sp-backdrop{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  animation:none!important;
+  background:#09142666!important;
+  transition:opacity .12s linear!important;
+}
+.sp-redesign-shell .sp-menu{transition:background .12s ease,border-color .12s ease,transform .12s ease!important}
+.sp-redesign-shell .sp-menu span{transition:transform .14s ease,top .14s ease,opacity .1s ease!important}
+@media(max-width:760px){
+  .sp-redesign-shell>.sp-sidebar{
+    transform:translate3d(-108%,0,0)!important;
+    transition:transform .16s ease-out!important;
+  }
+  .sp-redesign-shell>.sp-sidebar.open{transform:translate3d(0,0,0)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .sp-redesign-shell>.sp-sidebar,.sp-redesign-shell .sp-menu,.sp-redesign-shell .sp-menu span{transition:none!important}
+}
