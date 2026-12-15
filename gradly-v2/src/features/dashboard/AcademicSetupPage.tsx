@@ -35,12 +35,13 @@ function validateEnrollmentNumber(value: string): string | null {
 export default function AcademicSetupPage() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState("Government College of Engineering, Chhatrapati Sambhajinagar");
   const searchTimer = useRef<number | undefined>(undefined);
   const searchSequence = useRef(0);
   const previewSequence = useRef(0);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
-  const [selected, setSelected] = useState<Institution | null>(null);
+  const [selected, setSelected] = useState<Institution | null>({ id: "0072cf6d-55a1-54e1-9a8c-767d8058f60a", name: "Government College of Engineering, Chhatrapati Sambhajinagar", branches: [] });
+  const gecaDirectoryLoaded = useRef(false);
   const [institutionPickerTouched, setInstitutionPickerTouched] = useState(false);
   const [programId, setProgramId] = useState("");
   const [branchId, setBranchId] = useState("");
@@ -107,27 +108,29 @@ export default function AcademicSetupPage() {
   // GECA is the primary institute for the current Gradly launch. Resolve it from
   // the live institution directory so the selected record always carries its real branches.
   useEffect(() => {
-    if (selected || query || institutionPickerTouched) return;
+    if (institutionPickerTouched || gecaDirectoryLoaded.current) return;
     let cancelled = false;
     void (async () => {
       try {
         const response = await fetch(API + "/api/academic/institutions/search?q=" + encodeURIComponent("GECA"));
         const payload = await response.json();
-        if (!response.ok || cancelled) return;
-        const matches = Array.isArray(payload.data) ? payload.data as Institution[] : [];
+        if (cancelled) return;
+        const matches = response.ok && Array.isArray(payload.data) ? payload.data as Institution[] : [];
         const geca = matches.find(item => item.id === "0072cf6d-55a1-54e1-9a8c-767d8058f60a")
           || matches.find(item => /government college of engineering.*(chhatrapati sambhajinagar|aurangabad)/i.test(item.name));
-        if (geca && !cancelled) {
+        if (geca) {
           setSelected(geca);
           setQuery(geca.name);
           setInstitutions([]);
         }
       } catch {
-        // Keep the institution picker usable if the directory is temporarily unavailable.
+        // The visible GECA default remains selected even if the directory is unavailable.
+      } finally {
+        gecaDirectoryLoaded.current = true;
       }
     })();
     return () => { cancelled = true; };
-  }, [selected, query, institutionPickerTouched]);
+  }, [institutionPickerTouched]);
 
 
   useEffect(() => {
@@ -487,27 +490,33 @@ export default function AcademicSetupPage() {
     setProgramId(""); setBranchId(""); setCurricula([]); setCurriculumId(""); setAdmissionModes([]); setSelectedCurrentSemester(""); selectedCurrentSemesterRef.current = ""; setExpectedSemester(null); setGapAcademicYearFrom(""); setGapAcademicYearTo(""); hasManuallySelectedSemester.current = false; setPreview(null);
   }
 
-  return <main className="gradly-academic-onboarding">
-    <div className="setup-shell">
-      <header className="setup-topbar">
-        <a href="/" className="fresh-wordmark setup-wordmark" aria-label="Gradly home">
+  return <main className="gradly-academic-onboarding gsetup-page">
+    <div className="gsetup-shell">
+      <header className="gsetup-header">
+        <a href="/" className="fresh-wordmark gsetup-wordmark" aria-label="Gradly home">
           <span className="wordmark-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="#fff" opacity=".98"/><path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="#fff" opacity=".92"/><path d="M39.5 19v10" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round"/><circle cx="39.5" cy="32.5" r="3" fill="#FFE58A"/><path d="m30.5 8.5 1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6 1.9-3.7Z" fill="#FFD66F"/></svg></span><span className="wordmark-name">gradly<span className="wordmark-period">.</span></span>
         </a>
-        <div className="setup-topbar-right"><span className="setup-secure-pill"><i /> SECURE ACADEMIC SETUP</span><button type="button" className="setup-back-button" onClick={() => void handleBackToLogin()}>← Back to login</button></div>
+        <div className="gsetup-header-actions"><span className="gsetup-secure"><i /> SECURE SETUP</span><button type="button" onClick={() => void handleBackToLogin()}>← Back to login</button></div>
       </header>
-      <section className="setup-heading">
-        <div className="setup-eyebrow">ACADEMIC PROFILE</div>
-        <h1>Let's get your <span>academics</span> in place.</h1>
-        <p>Verify your institute and enrollment details to personalise your Gradly dashboard.</p>
+      <section className="gsetup-hero">
+        <div className="gsetup-hero-copy">
+          <span className="gsetup-kicker">YOUR GRADLY JOURNEY STARTS HERE</span>
+          <h1>Make your academic progress <em>count.</em></h1>
+          <p>A few details are all we need to build your personalised academic dashboard.</p>
+          <div className="gsetup-trust"><span>✓</span> Your academic information stays protected</div>
+        </div>
+        <aside className="gsetup-steps" aria-label="Setup steps">
+          <div className="gsetup-steps-heading"><span>GETTING STARTED</span><strong>3 simple steps</strong></div>
+          <div className="gsetup-step"><span className="gsetup-step-number">01</span><div><strong>Identify your institute</strong><small>Choose your college and enter your ID</small></div><span className="gsetup-step-check">✓</span></div>
+          <div className="gsetup-step"><span className="gsetup-step-number">02</span><div><strong>Verify academic details</strong><small>Review the details detected by Gradly</small></div></div>
+          <div className="gsetup-step"><span className="gsetup-step-number">03</span><div><strong>Activate your dashboard</strong><small>Confirm and start tracking progress</small></div></div>
+          <div className="gsetup-institute-chip"><span className="gsetup-institute-icon">G</span><span><small>DEFAULT INSTITUTE</small><strong>Government College of Engineering, Chhatrapati Sambhajinagar</strong></span><i>✓</i></div>
+        </aside>
       </section>
-      <section className="setup-workspace">
-        <div className="setup-card">
-          <div className="setup-card-topline">
-            <div><span className="setup-card-kicker">PROFILE SETUP</span><h2>Academic information</h2><p>Start with your institution and enrollment number.</p></div>
-            <div className="setup-card-icon" aria-hidden="true">✦</div>
-          </div>
-          <div className="setup-progress-track"><span style={{width: preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "100%" : "72%") : selected ? "42%" : "16%"}} /></div>
-                      <div className={"setup-form-area" + (previewBusy ? " is-busy" : "")}>
+      <section className="gsetup-form-panel">
+        <div className="gsetup-panel-heading"><div><span className="gsetup-panel-kicker">ACADEMIC PROFILE</span><h2>Let's set up your details</h2><p>Start with the institute and enrollment number linked to your records.</p></div><span className="gsetup-panel-badge">01 <small>/ 03</small></span></div>
+        <div className="gsetup-progress"><span style={{width: preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "100%" : "72%") : selected ? "42%" : "16%"}} /></div>
+                              <div className={"setup-form-area" + (previewBusy ? " is-busy" : "")}>
               {error && <div className="academic-setup-error" role="alert"><span>!</span>{error}</div>}
               <form className="setup-form" onSubmit={saveProfile}>
           <section className="academic-setup-field-section">
@@ -623,12 +632,10 @@ export default function AcademicSetupPage() {
             </button>
           </>}
         </form>
-            </div>
-          <div className="setup-card-foot"><span>🔒 Your details are securely linked to your Gradly account.</span><span>STEP {preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "3" : "2") : "1"} OF 3</span></div>
-        </div>
+        <div className="gsetup-panel-footer"><span><i>✓</i> Secure profile verification</span><span>GRADLY · ACADEMIC SETUP</span></div>
       </section>
-      <footer className="setup-footer"><span>© 2026 GRADLY</span><span>YOUR ACADEMIC JOURNEY, ORGANISED.</span></footer>
-            {supportModal && <div className="academic-setup-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSupportModal(null); }}>
+      <footer className="gsetup-footer"><span>© 2026 Gradly</span><span>Built to make student progress clearer.</span></footer>
+                  {supportModal && <div className="academic-setup-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSupportModal(null); }}>
         <section className="academic-setup-dialog" role="dialog" aria-modal="true" aria-labelledby="academic-support-title">
           <button type="button" className="academic-setup-dialog-close" aria-label="Close dialog" onClick={() => setSupportModal(null)}>×</button>
           <p className="academic-setup-dialog-eyebrow">{supportModal === "institution" ? "INSTITUTION DIRECTORY" : "STUDENT SUPPORT"}</p>
@@ -669,7 +676,8 @@ export default function AcademicSetupPage() {
       </div>}
     </div>
 
-    {welcomeOpen && <div className="academic-setup-welcome-backdrop" role="presentation">
+
+          {welcomeOpen && <div className="academic-setup-welcome-backdrop" role="presentation">
       <section className="academic-setup-welcome-card" role="dialog" aria-modal="true" aria-labelledby="academic-welcome-title">
         <a href="/" className="fresh-wordmark welcome-wordmark" aria-label="Gradly home">
           <span className="wordmark-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="#fff" opacity=".98"/><path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="#fff" opacity=".92"/><path d="M39.5 19v10" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round"/><circle cx="39.5" cy="32.5" r="3" fill="#FFE58A"/><path d="m30.5 8.5 1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6 1.9-3.7Z" fill="#FFD66F"/></svg></span><span className="wordmark-name">gradly<span className="wordmark-period">.</span></span>
@@ -680,5 +688,6 @@ export default function AcademicSetupPage() {
         <button type="button" onClick={() => setWelcomeOpen(false)}>Set up my profile <span>→</span></button>
       </section>
     </div>}
+
   </main>;
 }
