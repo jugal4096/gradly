@@ -1,3 +1,34 @@
+/** Resolve the expected graduation year from the academic session, or infer it from admission and programme duration. */
+export function getExpectedGraduationYear(
+  graduationSession: string | null | undefined,
+  admissionYear: number | null | undefined,
+  totalSemesters: number,
+  entrySemester = 1,
+): number | null {
+  const sessionYear = String(graduationSession || "").match(/(?:19|20)\\d{2}/);
+  if (sessionYear) return Number(sessionYear[0]);
+  const admitted = Number(admissionYear);
+  if (!Number.isInteger(admitted) || admitted < 1900 || admitted > 2200 || !Number.isInteger(totalSemesters) || totalSemesters < 1) return null;
+  const entry = Number.isInteger(entrySemester) && entrySemester >= 1 && entrySemester <= totalSemesters ? entrySemester : 1;
+  return admitted + Math.ceil((totalSemesters - entry + 1) / 2);
+}
+
+/** Estimate delay in months; use semester distance when available, otherwise compare graduation year with the current year. */
+export function calculateAcademicDelayMonths(
+  predictedSemester: number | null,
+  selectedSemester: string,
+  expectedGraduationYear: number | null,
+  currentYear: number,
+): number | null {
+  if (!selectedSemester || selectedSemester === "COMPLETED") return null;
+  const selected = Number(selectedSemester);
+  if (predictedSemester !== null && Number.isInteger(selected) && selected >= 1) {
+    return Math.max(0, (predictedSemester - selected) * 6);
+  }
+  if (expectedGraduationYear === null || !Number.isInteger(expectedGraduationYear)) return null;
+  return Math.max(0, (currentYear - expectedGraduationYear) * 12);
+}
+
 /** Full academic-year gaps inferred from the distance below the predicted semester. */
 export function calculateAcademicGapYears(predictedSemester: number | null, selectedSemester: string): number {
   if (predictedSemester === null || !selectedSemester || selectedSemester === "COMPLETED") return 0;
