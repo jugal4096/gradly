@@ -55,7 +55,7 @@ export default function StudentDashboardHome({ firstName, isGuest, results, prof
           <button className="nx-cta" onClick={()=>onNavigate("sgpa")}>{isGuest ? "Run a calculation" : "Open SGPA workspace"}<span>↗</span></button>
           {isGuest ? <button className="nx-quiet-cta" onClick={onLogin}>Sign in to unlock Gradly <span>→</span></button> : <button className="nx-quiet-cta" onClick={()=>onNavigate("tracker")}>View my journey <span>→</span></button>}
         </div>
-        <div className="nx-hero-foot"><span>{isGuest ? "GUEST ID" : "INSTITUTION"}</span><b>{isGuest ? guestId || "LOCAL GUEST" : profile.institutionName || "Academic workspace"}</b><i/ ><span>{isGuest ? "LOCAL SESSION" : profile.branchName || profile.programName || "STUDENT"}</span></div>
+        <div className="nx-hero-foot"><span>{isGuest ? "GUEST ID" : "INSTITUTION"}</span><b>{isGuest ? guestId || "LOCAL GUEST" : profile.institutionName || "Academic workspace"}</b><i/><span>{isGuest ? "LOCAL SESSION" : profile.branchName || profile.programName || "STUDENT"}</span></div>
       </div>
       <div className="nx-object" aria-hidden="true">
         <div className="nx-object-orbit nx-orbit-1"/><div className="nx-object-orbit nx-orbit-2"/><div className="nx-object-orbit nx-orbit-3"/>
