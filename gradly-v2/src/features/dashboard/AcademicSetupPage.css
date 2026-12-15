@@ -268,3 +268,16 @@
 @media(max-width:800px){.gsetup-hero{padding:48px 0 22px}.gsetup-hero:after{top:325px}.gsetup-form-panel{width:min(740px,100%);padding:29px 25px 21px}}
 @media(max-width:600px){.gsetup-shell{width:calc(100% - 30px)}.gsetup-header{height:68px}.gsetup-hero{padding:43px 0 20px}.gsetup-hero h1{font-size:clamp(35px,9vw,46px);letter-spacing:-1.8px}.gsetup-hero-copy>p{font-size:13px}.gsetup-hero:after{top:320px;width:75vw}.gsetup-form-panel{margin-top:23px;padding:24px 17px 17px;border-radius:21px}.gsetup-panel-heading h2{font-size:21px}.gsetup-page .academic-setup-welcome-card{padding:26px 21px 28px;border-radius:24px}}
 @media(prefers-reduced-motion:reduce){.gsetup-header:after,.gsetup-hero:after,.gsetup-hero-copy,.gsetup-form-panel,.gsetup-page .academic-setup-welcome-card,.gsetup-page .welcome-art-core,.gsetup-page .welcome-art-orbit,.gsetup-page .welcome-art-spark{animation:none!important}}
+
+
+/* Refined return-to-login action */
+.gsetup-page .gsetup-header-actions{display:flex;align-items:center;justify-content:flex-end}
+.gsetup-page .gsetup-back-login{position:relative;display:inline-flex;align-items:center;gap:10px;padding:10px 15px 10px 11px;border:1px solid rgba(31,153,145,.24);border-radius:999px;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(232,250,246,.94));color:#176d70;font-size:12px;font-weight:750;letter-spacing:.01em;box-shadow:0 3px 0 rgba(20,133,128,.12),0 8px 20px rgba(26,120,123,.09);cursor:pointer;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,background .22s ease}
+.gsetup-page .gsetup-back-login:hover{transform:translateY(-2px);border-color:rgba(31,153,145,.5);background:linear-gradient(135deg,#fff,#e1f8f1);box-shadow:0 5px 0 rgba(20,133,128,.13),0 13px 25px rgba(26,120,123,.15)}
+.gsetup-page .gsetup-back-login:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(20,133,128,.12),0 4px 10px rgba(26,120,123,.08)}
+.gsetup-page .gsetup-back-login:focus-visible{outline:3px solid rgba(54,164,213,.38);outline-offset:4px}
+.gsetup-page .gsetup-back-login-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:linear-gradient(145deg,#d9f8ef,#bcefe3);color:#087e7d;font-size:17px;line-height:1;box-shadow:inset 0 1px 2px rgba(255,255,255,.9)}
+.gsetup-page .gsetup-back-login-arrow{margin-left:2px;color:#e78a70;transition:transform .22s ease}
+.gsetup-page .gsetup-back-login:hover .gsetup-back-login-arrow{transform:translateX(3px)}
+@media(max-width:600px){.gsetup-page .gsetup-back-login{gap:7px;padding:8px 11px 8px 8px;font-size:11px}.gsetup-page .gsetup-back-login-icon{width:23px;height:23px}}
+@media(prefers-reduced-motion:reduce){.gsetup-page .gsetup-back-login,.gsetup-page .gsetup-back-login-arrow{transition:none}}
