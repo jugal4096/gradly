@@ -5,7 +5,7 @@ export function getExpectedGraduationYear(
   totalSemesters: number,
   entrySemester = 1,
 ): number | null {
-  const sessionYear = String(graduationSession || "").match(/(?:19|20)\\d{2}/);
+  const sessionYear = String(graduationSession || "").match(/(?:19|20)\d{2}/);
   if (sessionYear) return Number(sessionYear[0]);
   const admitted = Number(admissionYear);
   if (!Number.isInteger(admitted) || admitted < 1900 || admitted > 2200 || !Number.isInteger(totalSemesters) || totalSemesters < 1) return null;
