@@ -473,11 +473,6 @@ export default function AcademicSetupPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Your request could not be submitted.");
       setRequestSent(true);
-      try {
-        const trackingResponse = await fetch(API + "/api/student/institution-requests", { headers: { Authorization: "Bearer " + token } });
-        const trackingData = await trackingResponse.json();
-        // The request is accepted; no background tracking refresh is needed here.
-      } catch { /* The request was submitted; tracking can refresh on the next visit. */ }
     } catch (e) { setError(e instanceof Error ? e.message : "Your request could not be submitted."); }
     finally { setRequestBusy(false); }
   }
