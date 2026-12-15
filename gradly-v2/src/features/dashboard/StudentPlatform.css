@@ -5833,3 +5833,11 @@
   .sp-logout-confirm .sp-actions{flex-direction:column-reverse}
 }
 @media(prefers-reduced-motion:reduce){.sp-calculator-hero:after{animation:none!important}.sp-semester-swipe-controls button,.sp-subject-row{transition:none!important}}
+
+
+.sp-grade-options button{border:1px solid rgba(120,108,190,.17)!important;border-radius:9px!important;background:linear-gradient(145deg,#fff,#f7f6ff)!important;color:#504a70!important}
+.sp-grade-options button strong{font-weight:900}
+.sp-grade-options button small{color:#9690ad!important}
+.sp-grade-options button.selected{border-color:#7864e8!important;background:linear-gradient(145deg,#7663e8,#4b92b8)!important;color:#fff!important;box-shadow:0 5px 14px rgba(105,84,214,.24)!important}
+.sp-grade-options button.selected small{color:rgba(255,255,255,.82)!important}
+@media(max-width:760px){.sp-subject-table{zoom:1!important}.sp-curriculum-row .sp-grade-options{grid-template-columns:repeat(4,minmax(0,1fr))!important}.sp-curriculum-row .sp-grade-options button{min-height:43px!important}}
