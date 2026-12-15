@@ -281,3 +281,14 @@
 .gsetup-page .gsetup-back-login:hover .gsetup-back-login-arrow{transform:translateX(3px)}
 @media(max-width:600px){.gsetup-page .gsetup-back-login{gap:7px;padding:8px 11px 8px 8px;font-size:11px}.gsetup-page .gsetup-back-login-icon{width:23px;height:23px}}
 @media(prefers-reduced-motion:reduce){.gsetup-page .gsetup-back-login,.gsetup-page .gsetup-back-login-arrow{transition:none}}
+
+
+/* Runtime-friendly polish: preserve the visual identity while reducing continuous paint/compositing work. */
+.gsetup-page:before,.gsetup-page:after{animation:none!important}
+.gsetup-page .academic-setup-welcome-backdrop,.gsetup-page .academic-setup-dialog-backdrop{backdrop-filter:none!important}
+.gsetup-page .gsetup-form-panel{backdrop-filter:none}
+.gsetup-header:after,.gsetup-hero:after,.gsetup-page .academic-setup-welcome-card:before{animation:none!important;background-position:50% 0}
+.gsetup-page .welcome-art-core,.gsetup-page .welcome-art-orbit,.gsetup-page .welcome-art-spark{animation:none!important}
+.gsetup-page .welcome-art-core{transform:rotate(-9deg) rotateX(12deg)}
+.gsetup-page .welcome-art-orbit-one{transform:rotate(-24deg)}
+.gsetup-page .welcome-art-orbit-two{transform:rotate(48deg)}
