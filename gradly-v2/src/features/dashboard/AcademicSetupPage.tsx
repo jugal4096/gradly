@@ -502,13 +502,6 @@ export default function AcademicSetupPage() {
           <p>A few details are all we need to build your personalised academic dashboard.</p>
           <div className="gsetup-trust"><span>✓</span> Your academic information stays protected</div>
         </div>
-        <aside className="gsetup-steps" aria-label="Setup steps">
-          <div className="gsetup-steps-heading"><span>GETTING STARTED</span><strong>3 simple steps</strong></div>
-          <div className="gsetup-step"><span className="gsetup-step-number">01</span><div><strong>Identify your institute</strong><small>Choose your college and enter your ID</small></div><span className="gsetup-step-check">✓</span></div>
-          <div className="gsetup-step"><span className="gsetup-step-number">02</span><div><strong>Verify academic details</strong><small>Review the details detected by Gradly</small></div></div>
-          <div className="gsetup-step"><span className="gsetup-step-number">03</span><div><strong>Activate your dashboard</strong><small>Confirm and start tracking progress</small></div></div>
-          <div className="gsetup-institute-chip"><span className="gsetup-institute-icon">G</span><span><small>DEFAULT INSTITUTE</small><strong>Government College of Engineering, Chhatrapati Sambhajinagar</strong></span><i>✓</i></div>
-        </aside>
       </section>
       <section className="gsetup-form-panel">
         <div className="gsetup-panel-heading"><div><span className="gsetup-panel-kicker">ACADEMIC PROFILE</span><h2>Let's set up your details</h2><p>Start with the institute and enrollment number linked to your records.</p></div><span className="gsetup-panel-badge">01 <small>/ 03</small></span></div>
