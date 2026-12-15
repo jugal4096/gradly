@@ -11,7 +11,8 @@ import { useAuth } from "../features/auth/AuthContext";
 function HomePage() {
   const { user, isGuest, loading } = useAuth();
   if (loading) return <LoginPage />;
-  if (user || isGuest) return <Navigate to="/dashboard" replace />;
+  if (user) return <Navigate to="/academic-setup" replace />;
+  if (isGuest) return <Navigate to="/dashboard" replace />;
   return <LoginPage />;
 }
 

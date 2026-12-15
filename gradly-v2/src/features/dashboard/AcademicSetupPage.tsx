@@ -33,20 +33,21 @@ function validateEnrollmentNumber(value: string): string | null {
   return null;
 }
 export default function AcademicSetupPage() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState("Government College of Engineering, Chhatrapati Sambhajinagar");
   const searchTimer = useRef<number | undefined>(undefined);
   const searchSequence = useRef(0);
   const previewSequence = useRef(0);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
-  const [selected, setSelected] = useState<Institution | null>(null);
+  const [selected, setSelected] = useState<Institution | null>({ id: "0072cf6d-55a1-54e1-9a8c-767d8058f60a", name: "Government College of Engineering, Chhatrapati Sambhajinagar", branches: [] });
+  const [institutionPickerTouched, setInstitutionPickerTouched] = useState(false);
   const [programId, setProgramId] = useState("");
   const [branchId, setBranchId] = useState("");
   const [curricula, setCurricula] = useState<Curriculum[]>([]);
   const [curriculumId, setCurriculumId] = useState("");
   const [admissionModes, setAdmissionModes] = useState<AdmissionMode[]>([]);
-  const [theme, setTheme] = useState<"light" | "dark">(() => typeof window !== "undefined" && window.localStorage.getItem("gradly-academic-theme") === "dark" ? "dark" : "light");
+  const theme = "light" as const;
   const [expectedSemester, setExpectedSemester] = useState<number | null>(null);
   const [expectedDurationEnded, setExpectedDurationEnded] = useState(false);
   const [selectedCurrentSemester, setSelectedCurrentSemester] = useState("");
@@ -62,7 +63,6 @@ export default function AcademicSetupPage() {
   const [grievanceAttachment, setGrievanceAttachment] = useState<File | null>(null);
   const [grievanceBusy, setGrievanceBusy] = useState(false);
   const [grievances, setGrievances] = useState<Array<{id:string;category:string;description:string;status:string;adminNote?:string|null;createdAt:string}>>([]);
-  const [, setInstitutionRequests] = useState<Array<{id:string;collegeName:string;locality:string;status:string;createdAt:string;reviewedAt?:string|null}>>([]);
   const [preview, setPreview] = useState<EnrollmentPreview | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [enrollment, setEnrollment] = useState("");
@@ -75,6 +75,7 @@ export default function AcademicSetupPage() {
   const [requestSent, setRequestSent] = useState(false);
   const [supportModal, setSupportModal] = useState<"institution" | "appeal" | null>(null);
   const [appealSent, setAppealSent] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(() => !localStorage.getItem("gradly_student_profile"));
 
   const programs = Array.from(new Map((selected?.branches || []).map(b => [b.program_id, { id: b.program_id, name: b.program_name }])).values());
   if (preview?.programId && preview.programme && !programs.some(p => p.id === preview.programId)) programs.push({ id: preview.programId, name: preview.programme });
@@ -102,31 +103,30 @@ export default function AcademicSetupPage() {
     .filter(year => year <= currentAcademicYearStart)
     .map(year => ({ value: String(year), label: year + "-" + String(year + 1).slice(-2) }));
 
-  useEffect(() => { window.localStorage.setItem("gradly-academic-theme", theme); }, [theme]);
   // GECA is the primary institute for the current Gradly launch. Resolve it from
   // the live institution directory so the selected record always carries its real branches.
   useEffect(() => {
-    if (selected || query) return;
+    if (institutionPickerTouched) return;
     let cancelled = false;
     void (async () => {
       try {
         const response = await fetch(API + "/api/academic/institutions/search?q=" + encodeURIComponent("GECA"));
         const payload = await response.json();
-        if (!response.ok || cancelled) return;
-        const matches = Array.isArray(payload.data) ? payload.data as Institution[] : [];
+        if (cancelled) return;
+        const matches = response.ok && Array.isArray(payload.data) ? payload.data as Institution[] : [];
         const geca = matches.find(item => item.id === "0072cf6d-55a1-54e1-9a8c-767d8058f60a")
           || matches.find(item => /government college of engineering.*(chhatrapati sambhajinagar|aurangabad)/i.test(item.name));
-        if (geca && !cancelled) {
+        if (geca) {
           setSelected(geca);
           setQuery(geca.name);
           setInstitutions([]);
         }
       } catch {
-        // Keep the institution picker usable if the directory is temporarily unavailable.
+        // The visible GECA default remains selected even if the directory is unavailable.
       }
     })();
     return () => { cancelled = true; };
-  }, [selected, query]);
+  }, [institutionPickerTouched]);
 
 
   useEffect(() => {
@@ -150,9 +150,13 @@ export default function AcademicSetupPage() {
       try {
         const token = await user.getIdToken();
         const response = await fetch(API + "/api/student/profile", { headers: { Authorization: "Bearer " + token } });
-        const data = await response.json();
-        if (response.ok && data.profile && !cancelled) {
-          const p = data.profile;
+        const data = await response.json().catch(() => ({}));
+        const existingProfile = data.profile ?? data.data?.profile ?? null;
+        // A new Firebase identity has no academic profile yet. A 404 is also a
+        // valid first-run response from deployments that don't return profile:null.
+        
+        if (response.ok && existingProfile && !cancelled) {
+          const p = existingProfile;
           localStorage.setItem("gradly_student_profile", JSON.stringify({
             institutionId: p.institution_id || "", institutionName: p.institution_name || "",
             programId: p.program_id || "", programName: p.program_name || "",
@@ -172,23 +176,29 @@ export default function AcademicSetupPage() {
   }, [user, navigate]);
 
 
+  // Load support history only when the student opens the data-mismatch dialog.
+  // This keeps non-essential support APIs off the initial page-load critical path.
   useEffect(() => {
-    if (!user) return;
+    if (supportModal !== "appeal" || !user) return;
     let cancelled = false;
     void (async () => {
       try {
         const token = await user.getIdToken();
-        const [institutionResponse, grievanceResponse] = await Promise.all([
-          fetch(API + "/api/student/institution-requests", { headers: { Authorization: "Bearer " + token } }),
-          fetch(API + "/api/student/enrollment-grievances", { headers: { Authorization: "Bearer " + token } }),
-        ]);
-        const [institutionData, grievanceData] = await Promise.all([institutionResponse.json(), grievanceResponse.json()]);
-        if (!cancelled && institutionResponse.ok) setInstitutionRequests(Array.isArray(institutionData.requests) ? institutionData.requests : []);
-        if (!cancelled && grievanceResponse.ok) setGrievances(Array.isArray(grievanceData.grievances) ? grievanceData.grievances : []);
-      } catch { /* Tracking remains available when the API is reachable. */ }
+        const response = await fetch(API + "/api/student/enrollment-grievances", {
+          headers: { Authorization: "Bearer " + token },
+        });
+        const data = await response.json();
+        if (!cancelled && response.ok) setGrievances(Array.isArray(data.grievances) ? data.grievances : []);
+      } catch { /* Support history is optional; the appeal form remains usable. */ }
     })();
     return () => { cancelled = true; };
-  }, [user]);
+  }, [supportModal, user]);
+
+  useEffect(() => () => {
+    if (searchTimer.current !== undefined) window.clearTimeout(searchTimer.current);
+    searchSequence.current += 1;
+    previewSequence.current += 1;
+  }, []);
 
   async function fetchEnrollmentDetails(requestedCurriculumId?: string) {
     const sequence = ++previewSequence.current;
@@ -463,33 +473,48 @@ export default function AcademicSetupPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Your request could not be submitted.");
       setRequestSent(true);
-      try {
-        const trackingResponse = await fetch(API + "/api/student/institution-requests", { headers: { Authorization: "Bearer " + token } });
-        const trackingData = await trackingResponse.json();
-        if (trackingResponse.ok) setInstitutionRequests(Array.isArray(trackingData.requests) ? trackingData.requests : []);
-      } catch { /* The request was submitted; tracking can refresh on the next visit. */ }
     } catch (e) { setError(e instanceof Error ? e.message : "Your request could not be submitted."); }
     finally { setRequestBusy(false); }
   }
 
+  async function handleBackToLogin() {
+    try { await signOut(); } finally { navigate("/", { replace: true }); }
+  }
+
   function chooseInstitution(item: Institution) {
+    setInstitutionPickerTouched(true);
     previewSequence.current += 1; setPreviewBusy(false); setSelected(item); setQuery(item.name); setInstitutions([]);
     setProgramId(""); setBranchId(""); setCurricula([]); setCurriculumId(""); setAdmissionModes([]); setSelectedCurrentSemester(""); selectedCurrentSemesterRef.current = ""; setExpectedSemester(null); setGapAcademicYearFrom(""); setGapAcademicYearTo(""); hasManuallySelectedSemester.current = false; setPreview(null);
   }
 
-  return <main className={"academic-setup-page theme-" + theme}>
-    <div className="academic-setup-wrap">
-      <header className="academic-setup-header">
-        <a href="/" className="academic-setup-brand" aria-label="Gradly home"><span className="academic-setup-logo">G</span><span>gradly</span></a>
-        <div className="academic-setup-header-actions"><span className="academic-setup-step">STEP 02 <i /> OF 03</span><button type="button" className="academic-setup-theme-toggle" onClick={() => setTheme(current => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"} title={theme === "light" ? "Dark theme" : "Light theme"}>{theme === "light" ? "☾" : "☼"}</button></div>
+  return <main className="gradly-academic-onboarding gsetup-page">
+    <div className="gsetup-shell">
+      <header className="gsetup-header">
+        <a href="/" className="fresh-wordmark gsetup-wordmark" aria-label="Gradly home">
+          <span className="wordmark-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="#fff" opacity=".98"/><path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="#fff" opacity=".92"/><path d="M39.5 19v10" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round"/><circle cx="39.5" cy="32.5" r="3" fill="#FFE58A"/><path d="m30.5 8.5 1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6 1.9-3.7Z" fill="#FFD66F"/></svg></span><span className="wordmark-name">gradly<span className="wordmark-period">.</span></span>
+        </a>
+        <div className="gsetup-header-actions">
+          <button type="button" className="gsetup-back-login" onClick={() => void handleBackToLogin()}>
+            <span className="gsetup-back-login-icon" aria-hidden="true">↶</span>
+            <span>Back to login</span>
+            <span className="gsetup-back-login-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
       </header>
-      <div className="academic-setup-progress" aria-label="Step 2 of 3"><span /></div>
-
-      <section className={"academic-setup-content" + (previewBusy ? " is-identifying" : "") + (preview?.recognized ? " has-identification" : "")}>
-        <div className="academic-setup-flow">
-        {error && <div className="academic-setup-error" role="alert"><span>!</span>{error}</div>}
-
-        <form className="academic-setup-form" onSubmit={saveProfile}>
+      <section className="gsetup-hero">
+        <div className="gsetup-hero-copy">
+          <span className="gsetup-kicker">YOUR GRADLY JOURNEY STARTS HERE</span>
+          <h1>Make your academic progress <em>count.</em></h1>
+          <p>A few details are all we need to build your personalised academic dashboard.</p>
+          <div className="gsetup-trust"><span>✓</span> Your academic information stays protected</div>
+        </div>
+      </section>
+      <section className="gsetup-form-panel">
+        <div className="gsetup-panel-heading"><div><span className="gsetup-panel-kicker">ACADEMIC PROFILE</span><h2>Let's set up your details</h2><p>Start with the institute and enrollment number linked to your records.</p></div><span className="gsetup-panel-badge">01 <small>/ 03</small></span></div>
+        <div className="gsetup-progress"><span style={{width: preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "100%" : "72%") : selected ? "42%" : "16%"}} /></div>
+                              <div className={"setup-form-area" + (previewBusy ? " is-busy" : "")}>
+              {error && <div className="academic-setup-error" role="alert"><span>!</span>{error}</div>}
+              <form className="setup-form" onSubmit={saveProfile}>
           <section className="academic-setup-field-section">
             <label>Your institution</label>
             {selected ? <div className="academic-setup-institution-choice">
@@ -498,13 +523,14 @@ export default function AcademicSetupPage() {
                 <span className="academic-setup-institution-selected-copy"><strong>{selected.name}</strong><small>{selected.id === "0072cf6d-55a1-54e1-9a8c-767d8058f60a" ? "Default institution · GECA" : "Selected institution"}</small></span>
                 <span className="academic-setup-institution-check">✓</span>
                 <button type="button" className="academic-setup-institution-change" onClick={() => {
-                  previewSequence.current += 1; setPreviewBusy(false); setSelected(null); setQuery(""); setInstitutions([]); setProgramId(""); setBranchId(""); setCurricula([]); setCurriculumId(""); setSelectedCurrentSemester(""); selectedCurrentSemesterRef.current = ""; setExpectedSemester(null); hasManuallySelectedSemester.current = false; setPreview(null); setPredictionConfirmed(null); setEditingPrediction(false);
+                  setInstitutionPickerTouched(true); previewSequence.current += 1; setPreviewBusy(false); setSelected(null); setQuery(""); setInstitutions([]); setProgramId(""); setBranchId(""); setCurricula([]); setCurriculumId(""); setSelectedCurrentSemester(""); selectedCurrentSemesterRef.current = ""; setExpectedSemester(null); hasManuallySelectedSemester.current = false; setPreview(null); setPredictionConfirmed(null); setEditingPrediction(false);
                 }}>Change</button>
               </div>
             </div> : <>
               <div className="academic-setup-input-wrap">
                 <input id="institution-search" value={query} onChange={e => {
                   const value = e.target.value;
+                  setInstitutionPickerTouched(true);
                   previewSequence.current += 1; setPreviewBusy(false); setQuery(value); setSelected(null); setProgramId(""); setBranchId(""); setCurricula([]); setCurriculumId(""); setSelectedCurrentSemester(""); selectedCurrentSemesterRef.current = ""; setExpectedSemester(null); hasManuallySelectedSemester.current = false; setPreview(null); setPredictionConfirmed(null); setEditingPrediction(false);
                   window.clearTimeout(searchTimer.current);
                   searchTimer.current = window.setTimeout(() => void searchInstitutions(value), 250);
@@ -576,6 +602,7 @@ export default function AcademicSetupPage() {
                   <div className="academic-setup-edit-actions"><button type="button" className="academic-setup-choice" onClick={() => { setEditingPrediction(false); setPredictionConfirmed(null); }}>Cancel</button><button type="button" className="academic-setup-choice primary-choice" disabled={!programId || !branchId || !curriculumId || !confirmedAdmissionMode.trim()} onClick={() => { setPredictionConfirmed(true); setEditingPrediction(false); setError(""); }}>Confirm updated details</button></div>
                 </div>}
               </>}
+            </section>
             <section className="academic-setup-confirmation academic-setup-journey">
               <div className="academic-setup-confirmation-heading"><h2>Your Academic Journey</h2><p>Choose the semester you are actually in. The prediction is only a comparison reference.</p></div>
               <div className="academic-setup-journey-grid">
@@ -596,19 +623,16 @@ export default function AcademicSetupPage() {
               </div>}
             </section>
 
-  </section>
-
             <button className="academic-setup-continue" type="submit" disabled={saving || previewBusy || predictionConfirmed !== true || !selectedCurrentSemester || !curriculumId}>
               {saving ? <><span className="academic-setup-button-spinner" /> Saving your profile…</> : <>Confirm &amp; Continue <span>→</span></>}
             </button>
           </>}
         </form>
-
-
-
         </div>
+        <div className="gsetup-panel-footer"><span><i>✓</i> Secure profile verification</span><span>GRADLY · ACADEMIC SETUP</span></div>
       </section>
-      {supportModal && <div className="academic-setup-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSupportModal(null); }}>
+      <footer className="gsetup-footer"><span>© 2026 Gradly</span></footer>
+                  {supportModal && <div className="academic-setup-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSupportModal(null); }}>
         <section className="academic-setup-dialog" role="dialog" aria-modal="true" aria-labelledby="academic-support-title">
           <button type="button" className="academic-setup-dialog-close" aria-label="Close dialog" onClick={() => setSupportModal(null)}>×</button>
           <p className="academic-setup-dialog-eyebrow">{supportModal === "institution" ? "INSTITUTION DIRECTORY" : "STUDENT SUPPORT"}</p>
@@ -648,5 +672,20 @@ export default function AcademicSetupPage() {
         </section>
       </div>}
     </div>
+
+
+          {welcomeOpen && <div className="academic-setup-welcome-backdrop" role="presentation">
+      <section className="academic-setup-welcome-card" role="dialog" aria-modal="true" aria-labelledby="academic-welcome-title">
+        <a href="/" className="fresh-wordmark welcome-wordmark" aria-label="Gradly home">
+          <span className="wordmark-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="#fff" opacity=".98"/><path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="#fff" opacity=".92"/><path d="M39.5 19v10" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round"/><circle cx="39.5" cy="32.5" r="3" fill="#FFE58A"/><path d="m30.5 8.5 1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6 1.9-3.7Z" fill="#FFD66F"/></svg></span><span className="wordmark-name">gradly<span className="wordmark-period">.</span></span>
+        </a>
+        <div className="academic-setup-welcome-art" aria-hidden="true"><span className="welcome-art-orbit welcome-art-orbit-one"></span><span className="welcome-art-orbit welcome-art-orbit-two"></span><span className="welcome-art-core">g<span>.</span></span><i className="welcome-art-spark welcome-art-spark-one">✦</i><i className="welcome-art-spark welcome-art-spark-two">✧</i></div>
+        <span className="academic-setup-welcome-eyebrow">LET'S GET STARTED</span>
+        <h2 id="academic-welcome-title">Welcome to Gradly</h2>
+        <p>Set up your academic profile to personalise your dashboard and start tracking your progress.</p>
+        <button type="button" onClick={() => setWelcomeOpen(false)}>Set up my profile <span>→</span></button>
+      </section>
+    </div>}
+
   </main>;
 }
