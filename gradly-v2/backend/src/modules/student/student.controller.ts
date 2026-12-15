@@ -5,6 +5,7 @@ import { createProfile, getStudentProfile, updateProfile } from "./student.servi
 import { getGradlyUserByFirebaseUid } from "../auth/auth.service";
 import { StudentProfileValidationError, validateStudentProfileConfiguration } from "./student-profile-validation.service";
 import { hasConfirmedAcademicIdentityChanged } from "./student-profile-identity";
+import { firebaseAuth } from "../../config/firebase-admin";
 
 async function resolveStudentUser(req: AuthenticatedRequest, res: Response) {
   if (!req.firebaseUser) {
@@ -203,21 +204,19 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
   try {
     await client.query("BEGIN");
     const account = await client.query(
-      `SELECT id, role, deleted_at FROM public.users
-       WHERE firebase_uid = $1 FOR UPDATE`,
+      `SELECT id, role FROM public.users WHERE firebase_uid = $1 FOR UPDATE`,
       [firebaseUid]
     );
     if (!account.rowCount || account.rows[0].role !== "STUDENT") {
       await client.query("ROLLBACK");
       return res.status(404).json({ message: "Student account was not found." });
     }
-    if (account.rows[0].deleted_at) {
-      await client.query("ROLLBACK");
-      return res.status(410).json({ message: "This student account has already been deleted." });
-    }
     const userId = account.rows[0].id;
-    // Remove student-owned academic data before disabling the login. This is
-    // transactional: any foreign-key failure rolls back the entire deletion.
+
+    // Remove result details first, then all remaining rows directly owned by
+    // this user through a foreign key to public.users. This covers fetched
+    // results, manually saved grades, courses, notifications and future
+    // user-owned tables without relying on browser storage cleanup.
     await client.query(
       `DELETE FROM public.student_semester_courses
        WHERE student_semester_id IN (
@@ -231,31 +230,57 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
        WHERE student_profile_id IN (SELECT id FROM public.student_profiles WHERE user_id = $1)`,
       [userId]
     );
-    await client.query("DELETE FROM public.student_profiles WHERE user_id = $1", [userId]);
-    await client.query("DELETE FROM public.student_enrollment_grievances WHERE student_user_id = $1", [userId]);
+
+    const ownedReferences = await client.query<{
+      table_schema: string; table_name: string; column_name: string;
+    }>(
+      `SELECT DISTINCT kcu.table_schema, kcu.table_name, kcu.column_name
+       FROM information_schema.key_column_usage kcu
+       JOIN information_schema.table_constraints tc
+         ON tc.constraint_schema = kcu.constraint_schema
+        AND tc.constraint_name = kcu.constraint_name
+        AND tc.table_name = kcu.table_name
+       WHERE tc.constraint_type = 'FOREIGN KEY'
+         AND kcu.position_in_unique_constraint = 1
+         AND kcu.referenced_table_schema = 'public'
+         AND kcu.referenced_table_name = 'users'
+         AND NOT (kcu.table_schema = 'public' AND kcu.table_name = 'users')`
+    );
+    for (const reference of ownedReferences.rows) {
+      await client.query(
+        `DELETE FROM ${'"'}${reference.table_schema.replace(/"/g, '""')}${'"'}.${'"'}${reference.table_name.replace(/"/g, '""')}${'"'}
+         WHERE ${'"'}${reference.column_name.replace(/"/g, '""')}${'"'}::text = $1::text`,
+        [userId]
+      );
+    }
+
+    // Remove the user's audit trail as part of their account-data erasure.
     await client.query(
-      `UPDATE public.users
-       SET active = FALSE, deleted_at = NOW(), updated_at = NOW()
-       WHERE id = $1 AND deleted_at IS NULL`,
+      `DELETE FROM public.audit_logs
+       WHERE actor_id::text = $1::text OR entity_id::text = $1::text`,
       [userId]
     );
-    await client.query(
-      `INSERT INTO public.audit_logs
-       (actor_type, actor_id, actor_role, action, entity_table, entity_id, ip_address, metadata)
-       VALUES ('STUDENT', $1, 'STUDENT', 'STUDENT_SELF_DELETED_ACCOUNT',
-               'users', $1, $2, $3::jsonb)`,
-      [userId, req.ip || req.socket.remoteAddress || null,
-       JSON.stringify({ initiatedBy: "STUDENT", softDeleted: true, retainedAcademicRecords: false, freshOnboardingOnReturn: true })]
-    );
+    await client.query("DELETE FROM public.users WHERE id = $1", [userId]);
+
+    // Delete the identity provider record as well; otherwise the same Google
+    // identity could continue authenticating against a deleted Gradly account.
+    try {
+      await firebaseAuth.deleteUser(firebaseUid);
+    } catch (authError) {
+      const code = (authError as { code?: string }).code;
+      if (code !== "auth/user-not-found") throw authError;
+    }
+
     await client.query("COMMIT");
     return res.status(200).json({
-      message: "Your Gradly account has been deleted. Your saved academic profile and semester records were deleted. Signing in again starts fresh onboarding.",
+      message: "Your Gradly account and associated student data have been permanently deleted.",
       deleted: true,
+      permanentlyDeleted: true,
     });
   } catch (error) {
     await client.query("ROLLBACK");
-    console.error("Student self-service account deletion failed:", error);
-    return res.status(500).json({ message: "Unable to delete your Gradly account. Please try again." });
+    console.error("Student permanent account deletion failed:", error);
+    return res.status(500).json({ message: "Unable to permanently delete your account. Please try again." });
   } finally {
     client.release();
   }
