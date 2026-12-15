@@ -111,46 +111,6 @@
 .sp-redesign-shell .sp-profile-menu-wrap{flex:0 0 auto!important}
 .sp-redesign-shell .sp-content>.sp-notice{max-width:100%!important;box-sizing:border-box!important}
 
-/* Dashboard visual refresh — sharper type, richer surfaces and responsive rhythm. */
-.nx-home{font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.012em}
-.nx-home h1,.nx-home h2,.nx-home h3,.nx-home .nx-brandline,.nx-home .nx-stat strong,.nx-home .nx-tool strong{font-family:'Sora',sans-serif}
-.nx-page-intro{height:48px;margin-bottom:20px}
-.nx-brandline{font-size:24px;letter-spacing:-1.5px}
-.nx-glyph{width:35px;height:35px;border-radius:12px;box-shadow:0 5px 0 #514eb0,0 10px 22px #6c69ce35}
-.nx-hero{min-height:410px;border-radius:22px;box-shadow:0 24px 65px #17243824}
-.nx-hero:before{background:radial-gradient(ellipse at 78% 44%,#536b91 0%,transparent 44%),radial-gradient(ellipse at 4% 100%,#4354a84d,transparent 42%),linear-gradient(112deg,#111d31 0%,#1a2d49 58%,#263c5a 100%)}
-.nx-hero-copy{padding:clamp(30px,4vw,52px) 0 30px clamp(25px,4vw,52px)}
-.nx-hero h1{font-size:clamp(46px,5.4vw,74px);line-height:.98;letter-spacing:-.085em}
-.nx-hero-copy>p{font-size:13px;line-height:1.85}
-.nx-cta{border-radius:12px;padding:14px 18px;box-shadow:0 5px 0 #9dbd2e,0 12px 25px #d9ff5522}
-.nx-quiet-cta{font-size:11px}
-.nx-object-core{filter:drop-shadow(24px 32px 25px #080f1c90)}
-.nx-core-face{border-radius:14px}
-.nx-object-tag{border-radius:13px}
-.nx-section{margin-top:38px}
-.nx-section-head{align-items:end;margin-bottom:18px}
-.nx-section-head h2,.nx-journey-copy h2{font-size:clamp(23px,2.5vw,31px);letter-spacing:-.065em}
-.nx-stat-grid{gap:13px}
-.nx-stat{min-height:174px;border-radius:18px;padding:20px;transition:transform .22s ease,box-shadow .22s ease}
-.nx-stat:hover{transform:translateY(-5px);box-shadow:0 18px 38px #1d30451c}
-.nx-stat-main{background:radial-gradient(circle at 90% 5%,#7f8fff 0,transparent 42%),linear-gradient(145deg,#293c61,#172438 75%);box-shadow:0 12px 28px #24395b25}
-.nx-stat-white{border:1px solid #e8edf4;background:linear-gradient(145deg,#fff,#f8faff);box-shadow:0 8px 24px #263a5410}
-.nx-stat strong{font-size:clamp(32px,3vw,42px);letter-spacing:-.075em}
-.nx-journey{border-radius:22px;overflow:hidden;box-shadow:0 12px 34px #1b2e4710}
-.nx-journey-copy{padding:clamp(22px,3vw,36px);background:linear-gradient(145deg,#f0f2ff,#f8f9ff)}
-.nx-chart-panel{padding:clamp(22px,3vw,34px);background:linear-gradient(145deg,#172438,#243a57)}
-.nx-tool{min-height:190px;border-radius:18px;padding:21px;box-shadow:0 8px 24px #20344b0d;transition:transform .22s ease,box-shadow .22s ease}
-.nx-tool:hover{transform:translateY(-6px) scale(1.012);box-shadow:0 18px 35px #20344b1c}
-.nx-tool-symbol{border-radius:14px}
-.nx-record{border-radius:14px;padding:15px 17px;transition:background .2s ease,transform .2s ease}
-.nx-record:hover{background:#f3f5ff;transform:translateX(4px)}
-.nx-profile{border-radius:20px;padding:25px;background:linear-gradient(155deg,#243957,#172438)}
-.nx-support,.nx-guest-banner{border-radius:20px;padding:25px 28px}
-.nx-footer{padding-top:24px}
-@media(max-width:760px){.nx-page-intro{height:auto;min-height:40px}.nx-intro-right{font-size:7px}.nx-date-label{display:none}.nx-hero{grid-template-columns:1fr;min-height:0}.nx-hero-copy{padding:30px 24px 18px}.nx-object{min-height:290px}.nx-object-core{transform:translate(-50%,-54%) scale(.86) rotateX(-16deg) rotateY(-26deg)}.nx-tag-score{top:25px}.nx-tag-level{bottom:24px}.nx-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-stat{min-height:150px;padding:16px}.nx-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-tool{min-height:175px;padding:16px}.nx-bottom{grid-template-columns:1fr}.nx-profile{min-height:0}}
-@media(max-width:430px){.nx-brandline{font-size:21px}.nx-brandline small{display:none}.nx-intro-right{letter-spacing:.06em}.nx-hero h1{font-size:47px}.nx-hero-foot{flex-wrap:wrap}.nx-stat-grid{grid-template-columns:1fr}.nx-stat{min-height:140px}.nx-tools-grid{grid-template-columns:1fr}.nx-tool{min-height:150px}.nx-section-head{align-items:flex-start;gap:12px;flex-direction:column}}
-@media(prefers-reduced-motion:reduce){.nx-home *,.sp-redesign-shell *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-
 /* Optional navigation drawer: hidden until the three-line control is activated. */
 .sp-redesign-shell>.sp-sidebar{position:fixed!important;inset:0 auto 0 0!important;width:min(310px,88vw)!important;max-width:min(310px,88vw)!important;height:100dvh!important;transform:translateX(-108%)!important;transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s ease!important;z-index:60!important;box-shadow:20px 0 60px #101d3260!important}
 .sp-redesign-shell>.sp-sidebar.open{transform:translateX(0)!important}
