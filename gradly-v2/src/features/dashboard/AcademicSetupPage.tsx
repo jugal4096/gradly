@@ -63,7 +63,6 @@ export default function AcademicSetupPage() {
   const [grievanceAttachment, setGrievanceAttachment] = useState<File | null>(null);
   const [grievanceBusy, setGrievanceBusy] = useState(false);
   const [grievances, setGrievances] = useState<Array<{id:string;category:string;description:string;status:string;adminNote?:string|null;createdAt:string}>>([]);
-  const [, setInstitutionRequests] = useState<Array<{id:string;collegeName:string;locality:string;status:string;createdAt:string;reviewedAt?:string|null}>>([]);
   const [preview, setPreview] = useState<EnrollmentPreview | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [enrollment, setEnrollment] = useState("");
@@ -177,23 +176,29 @@ export default function AcademicSetupPage() {
   }, [user, navigate]);
 
 
+  // Load support history only when the student opens the data-mismatch dialog.
+  // This keeps non-essential support APIs off the initial page-load critical path.
   useEffect(() => {
-    if (!user) return;
+    if (supportModal !== "appeal" || !user) return;
     let cancelled = false;
     void (async () => {
       try {
         const token = await user.getIdToken();
-        const [institutionResponse, grievanceResponse] = await Promise.all([
-          fetch(API + "/api/student/institution-requests", { headers: { Authorization: "Bearer " + token } }),
-          fetch(API + "/api/student/enrollment-grievances", { headers: { Authorization: "Bearer " + token } }),
-        ]);
-        const [institutionData, grievanceData] = await Promise.all([institutionResponse.json(), grievanceResponse.json()]);
-        if (!cancelled && institutionResponse.ok) setInstitutionRequests(Array.isArray(institutionData.requests) ? institutionData.requests : []);
-        if (!cancelled && grievanceResponse.ok) setGrievances(Array.isArray(grievanceData.grievances) ? grievanceData.grievances : []);
-      } catch { /* Tracking remains available when the API is reachable. */ }
+        const response = await fetch(API + "/api/student/enrollment-grievances", {
+          headers: { Authorization: "Bearer " + token },
+        });
+        const data = await response.json();
+        if (!cancelled && response.ok) setGrievances(Array.isArray(data.grievances) ? data.grievances : []);
+      } catch { /* Support history is optional; the appeal form remains usable. */ }
     })();
     return () => { cancelled = true; };
-  }, [user]);
+  }, [supportModal, user]);
+
+  useEffect(() => () => {
+    if (searchTimer.current !== undefined) window.clearTimeout(searchTimer.current);
+    searchSequence.current += 1;
+    previewSequence.current += 1;
+  }, []);
 
   async function fetchEnrollmentDetails(requestedCurriculumId?: string) {
     const sequence = ++previewSequence.current;
@@ -471,7 +476,7 @@ export default function AcademicSetupPage() {
       try {
         const trackingResponse = await fetch(API + "/api/student/institution-requests", { headers: { Authorization: "Bearer " + token } });
         const trackingData = await trackingResponse.json();
-        if (trackingResponse.ok) setInstitutionRequests(Array.isArray(trackingData.requests) ? trackingData.requests : []);
+        // The request is accepted; no background tracking refresh is needed here.
       } catch { /* The request was submitted; tracking can refresh on the next visit. */ }
     } catch (e) { setError(e instanceof Error ? e.message : "Your request could not be submitted."); }
     finally { setRequestBusy(false); }
