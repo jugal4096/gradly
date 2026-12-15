@@ -624,6 +624,7 @@ export default function AcademicSetupPage() {
             </button>
           </>}
         </form>
+            </div>
           <div className="setup-card-foot"><span>🔒 Your details are securely linked to your Gradly account.</span><span>STEP {preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "3" : "2") : "1"} OF 3</span></div>
         </div>
       </section>
