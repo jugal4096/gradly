@@ -448,6 +448,7 @@ export default function StudentPlatform() {
   const currentSemester = Math.max(firstAvailableSemester,Math.min(12,Number(profile.semester)||firstAvailableSemester));
   const [selectedSemester,setSelectedSemester] = useState<number>(()=>Math.max(isDirectSecondYear?3:1,Number(profile.semester)|| (isDirectSecondYear?3:1)));
   const sgpaTouchStartX = useRef<number|null>(null);
+  const sgpaTouchStartY = useRef<number|null>(null);
   const previousSgpaValue = useRef<number|null>(null);
   const [loadingCurriculum,setLoadingCurriculum] = useState(false);
   const [savingSemester,setSavingSemester] = useState(false);
@@ -871,12 +872,12 @@ export default function StudentPlatform() {
     if(next===selectedSemester)return;
     setSelectedSemester(next);setSgpa(null);setNotice("");setSubjectSearch("");
   }
-  function handleSgpaTouchStart(event:TouchEvent<HTMLDivElement>) { sgpaTouchStartX.current=event.changedTouches[0]?.clientX??null; }
+  function handleSgpaTouchStart(event:TouchEvent<HTMLDivElement>) { sgpaTouchStartX.current=event.changedTouches[0]?.clientX??null;sgpaTouchStartY.current=event.changedTouches[0]?.clientY??null; }
   function handleSgpaTouchEnd(event:TouchEvent<HTMLDivElement>) {
-    const start=sgpaTouchStartX.current;sgpaTouchStartX.current=null;
-    if(start===null)return;
+    const startX=sgpaTouchStartX.current,startY=sgpaTouchStartY.current;sgpaTouchStartX.current=null;sgpaTouchStartY.current=null;
+    if(startX===null||startY===null)return;
     const touch=event.changedTouches[0];if(!touch)return;
-    const dx=touch.clientX-start,dy=touch.clientY-(event.currentTarget.getBoundingClientRect().top);
+    const dx=touch.clientX-startX,dy=touch.clientY-startY;
     if(Math.abs(dx)>64&&Math.abs(dx)>Math.abs(dy)*1.25)changeSgpaSemester(dx<0?1:-1);
   }
 
