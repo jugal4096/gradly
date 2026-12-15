@@ -56,7 +56,7 @@ export default function StudentDashboardHome(props: Props) {
           {!isGuest && <button className="nd-btn-ghost" onClick={() => onNavigate("tracker")}>Explore progress <span>→</span></button>}
           {isGuest && <button className="nd-btn-ghost" onClick={onLogin}>Unlock Gradly <span>→</span></button>}
         </div>
-        <div className="nd-hero-foot"><span>{isGuest ? "GUEST ID" : "YOUR INSTITUTION"}</span><b>{isGuest ? "@" + (guestId || "GUEST") : profile.institutionName || "Academic workspace"}</b><i/ ><span>{isGuest ? "DEVICE-SAVED" : profile.branchName || "STUDENT"}</span></div>
+        <div className="nd-hero-foot"><span>{isGuest ? "GUEST ID" : "YOUR INSTITUTION"}</span><b>{isGuest ? "@" + (guestId || "GUEST") : profile.institutionName || "Academic workspace"}</b><i/><span>{isGuest ? "DEVICE-SAVED" : profile.branchName || "STUDENT"}</span></div>
       </div>
       <div className="nd-stage" aria-hidden="true">
         <div className="nd-stage-halo nd-halo-one"/><div className="nd-stage-halo nd-halo-two"/>
