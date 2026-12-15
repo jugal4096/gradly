@@ -160,3 +160,39 @@
 
 /* Login-to-workspace identity lockup: the same Gradly graduation mark and lowercase wordmark. */
 .sp-brand{gap:11px!important}.sp-brand .sp-brand-mark{width:38px!important;height:38px!important;display:grid!important;place-items:center!important;border-radius:14px!important;background:linear-gradient(145deg,#ff9b77 0%,#ed75aa 35%,#9a75f2 72%,#66cfc0 100%)!important;box-shadow:0 5px 0 #7655c8,0 10px 20px #7151e938,inset 0 2px 4px #ffffff8c!important;transform:rotate(-5deg)}.sp-brand .sp-brand-mark svg{width:29px;height:29px;display:block}.sp-brand .sp-brand-word{font:700 23px/1 'Space Grotesk','DM Sans',sans-serif!important;letter-spacing:-1.3px!important;color:#5141b8!important;background:linear-gradient(95deg,#5141b8 0%,#8152d8 38%,#d45a9f 72%,#ef895d 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}.sp-brand .sp-brand-word>span{color:#ef895d}.sp-brand .sp-brand-word small{display:block;margin-top:5px;font:900 7px/1 'DM Sans',sans-serif!important;letter-spacing:.16em!important;color:#a29ab4!important;-webkit-text-fill-color:#a29ab4}
+
+/* Fresh home shell: the workspace chrome follows the same bright Gradly identity as its new overview. */
+.sp-shell:has(.nd-home){background:#f6f7fb!important;color:#1e2c43!important;font-family:'DM Sans',sans-serif!important}
+.sp-shell:has(.nd-home) .sp-sidebar{width:246px!important;background:linear-gradient(180deg,#fff 0%,#fbfbff 100%)!important;border-right:1px solid #e9edf3!important;box-shadow:8px 0 30px #293b5b08;padding:22px 15px 17px!important}
+.sp-shell:has(.nd-home) .sp-main{margin-left:246px!important;width:calc(100% - 246px)!important;background:#f6f7fb!important}
+.sp-shell:has(.nd-home) .sp-content{width:min(1450px,100%)!important;padding:27px 34px 48px!important}
+.sp-shell:has(.nd-home) .sp-brand{padding:0 8px 23px!important;color:#4d468a!important}
+.sp-shell:has(.nd-home) .sp-nav-label{color:#a0a9b7!important;font-size:8px!important;letter-spacing:.16em!important}
+.sp-shell:has(.nd-home) .sp-nav-count{color:#b5bdc9!important}
+.sp-shell:has(.nd-home) .sp-nav-group button{height:42px!important;border-radius:11px!important;color:#66738a!important;font-weight:700!important;transition:background .2s,color .2s,transform .2s!important}
+.sp-shell:has(.nd-home) .sp-nav-group button:hover{background:linear-gradient(90deg,#f1f1ff,#f3fbf8)!important;color:#4e56b7!important;transform:translateX(2px)}
+.sp-shell:has(.nd-home) .sp-nav-group button.active{background:linear-gradient(100deg,#eceeff,#f2edff)!important;color:#5759bd!important;box-shadow:inset 3px 0 #7472dd!important}
+.sp-shell:has(.nd-home) .sp-nav-group button i{color:#8b83d6!important}
+.sp-shell:has(.nd-home) .sp-nav-group button.active i{color:#5e62c9!important}
+.sp-shell:has(.nd-home) .sp-nav-group button b{background:#7774df!important}
+.sp-shell:has(.nd-home) .sp-sidebar-bottom{border-top:1px solid #edf0f5!important}
+.sp-shell:has(.nd-home) .sp-sidebar-tip{border:1px solid #e8e9f6!important;background:linear-gradient(140deg,#fff8eb,#f3f0ff)!important;border-radius:14px!important}
+.sp-shell:has(.nd-home) .sp-sidebar-tip span{color:#7d73ca!important}
+.sp-shell:has(.nd-home) .sp-sidebar-tip b{color:#39455d!important}
+.sp-shell:has(.nd-home) .sp-sidebar-tip small{color:#8792a2!important}
+.sp-shell:has(.nd-home) .sp-signout{color:#7b8798!important}
+.sp-shell:has(.nd-home) .sp-signout:hover{color:#d16e77!important}
+.sp-shell:has(.nd-home) .sp-topbar{height:70px!important;padding:0 34px!important;border-bottom:1px solid #e9edf3!important;background:#ffffffdc!important;box-shadow:0 5px 20px #26365108!important}
+.sp-shell:has(.nd-home) .sp-top-left small{color:#929bad!important;font-size:8px!important}
+.sp-shell:has(.nd-home) .sp-top-left strong{color:#26354d!important;font:700 14px 'Space Grotesk',sans-serif!important}
+.sp-shell:has(.nd-home) .sp-menu{color:#53617a!important}
+.sp-shell:has(.nd-home) .sp-status{border:1px solid #e6ebf0!important;background:#fff!important;color:#6f7c90!important}
+.sp-shell:has(.nd-home) .sp-status i{background:#50c4a3!important;box-shadow:0 0 0 4px #50c4a322!important}
+.sp-shell:has(.nd-home) .sp-avatar{background:linear-gradient(135deg,#6874e4,#a66bca 60%,#f18a79)!important;color:#fff!important;box-shadow:0 4px 12px #7673c63d!important}
+.sp-shell:has(.nd-home) .sp-profile-dropdown{background:#fff!important;border:1px solid #e8edf3!important;box-shadow:0 16px 38px #273b5a20!important;color:#26354d!important}
+.sp-shell:has(.nd-home) .sp-profile-dropdown button{color:#56647a!important}
+.sp-shell:has(.nd-home) .sp-profile-dropdown button:hover{background:#f3f3ff!important;color:#5b5ec4!important}
+.sp-shell:has(.nd-home) .sp-notice{background:#effaf6!important;color:#277d68!important;border-color:#d1eee4!important}
+.sp-shell:has(.nd-home) .sp-footer{background:#fff!important;border-color:#edf0f4!important;color:#99a3b2!important}
+@media(max-width:1100px){.sp-shell:has(.nd-home) .sp-sidebar{width:230px!important}.sp-shell:has(.nd-home) .sp-main{margin-left:230px!important;width:calc(100% - 230px)!important}.sp-shell:has(.nd-home) .sp-content{padding:24px 23px 40px!important}.sp-shell:has(.nd-home) .sp-topbar{padding-inline:23px!important}}
+@media(max-width:760px){.sp-shell:has(.nd-home) .sp-sidebar{width:270px!important;transform:translateX(-105%)}.sp-shell:has(.nd-home) .sp-sidebar.open{transform:translateX(0)}.sp-shell:has(.nd-home) .sp-main{margin-left:0!important;width:100%!important}.sp-shell:has(.nd-home) .sp-topbar{height:66px!important;padding:0 16px!important}.sp-shell:has(.nd-home) .sp-content{padding:20px 15px 34px!important}}
