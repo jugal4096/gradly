@@ -878,7 +878,7 @@ export default function StudentPlatform() {
     if(startX===null||startY===null)return;
     const touch=event.changedTouches[0];if(!touch)return;
     const dx=touch.clientX-startX,dy=touch.clientY-startY;
-    if(Math.abs(dx)>64&&Math.abs(dx)>Math.abs(dy)*1.25)changeSgpaSemester(dx<0?1:-1);
+    if(Math.abs(dx)>64&&Math.abs(dx)>Math.abs(dy)*1.25)changeSgpaSemester(dx<0?-1:1);
   }
 
   function updatePlannerCardSubject(cardId:number,subjectId:number,patch:Partial<Subject>) {
