@@ -475,3 +475,12 @@
   .gsetup-page .academic-setup-predicted,.gsetup-page .academic-setup-dialog.is-appeal{animation:none!important}
   .gsetup-page .academic-setup-predicted-grid>div,.gsetup-page .academic-setup-appeal-link,.gsetup-page .academic-setup-support-submit span{transition:none!important}
 }
+
+/* Keep the desktop composition intentional: identity inputs left, detected profile right. */
+@media(min-width:901px){
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-field-section:not(.enrollment-section){grid-column:1;grid-row:1}
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-field-section.enrollment-section{grid-column:1;grid-row:2}
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-predicted{grid-column:2;grid-row:1 / span 2}
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-journey{grid-column:1;grid-row:3}
+  .gsetup-page .setup-form.has-identified-details>.academic-setup-continue{grid-column:1 / -1;grid-row:4}
+}
