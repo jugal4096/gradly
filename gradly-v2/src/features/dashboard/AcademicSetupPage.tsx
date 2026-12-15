@@ -493,7 +493,7 @@ export default function AcademicSetupPage() {
         <a href="/" className="fresh-wordmark gsetup-wordmark" aria-label="Gradly home">
           <span className="wordmark-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="#fff" opacity=".98"/><path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="#fff" opacity=".92"/><path d="M39.5 19v10" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round"/><circle cx="39.5" cy="32.5" r="3" fill="#FFE58A"/><path d="m30.5 8.5 1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6 1.9-3.7Z" fill="#FFD66F"/></svg></span><span className="wordmark-name">gradly<span className="wordmark-period">.</span></span>
         </a>
-        <div className="gsetup-header-actions"><span className="gsetup-secure"><i /> SECURE SETUP</span><button type="button" onClick={() => void handleBackToLogin()}>← Back to login</button></div>
+        
       </header>
       <section className="gsetup-hero">
         <div className="gsetup-hero-copy">
@@ -625,7 +625,7 @@ export default function AcademicSetupPage() {
         </div>
         <div className="gsetup-panel-footer"><span><i>✓</i> Secure profile verification</span><span>GRADLY · ACADEMIC SETUP</span></div>
       </section>
-      <footer className="gsetup-footer"><span>© 2026 Gradly</span><span>Built to make student progress clearer.</span></footer>
+      <footer className="gsetup-footer"><span>© 2026 Gradly</span></footer>
                   {supportModal && <div className="academic-setup-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSupportModal(null); }}>
         <section className="academic-setup-dialog" role="dialog" aria-modal="true" aria-labelledby="academic-support-title">
           <button type="button" className="academic-setup-dialog-close" aria-label="Close dialog" onClick={() => setSupportModal(null)}>×</button>
