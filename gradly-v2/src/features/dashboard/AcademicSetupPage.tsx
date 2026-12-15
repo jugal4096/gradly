@@ -514,7 +514,7 @@ export default function AcademicSetupPage() {
         <div className="gsetup-progress"><span style={{width: preview?.recognized ? (predictionConfirmed === true && selectedCurrentSemester ? "100%" : "72%") : selected ? "42%" : "16%"}} /></div>
                               <div className={"setup-form-area" + (previewBusy ? " is-busy" : "")}>
               {error && <div className="academic-setup-error" role="alert"><span>!</span>{error}</div>}
-              <form className="setup-form" onSubmit={saveProfile}>
+              <form className={"setup-form" + (preview?.recognized && !preview.requiresConfirmation && preview.expected ? " has-identified-details" : "")} onSubmit={saveProfile}>
           <section className="academic-setup-field-section">
             <label>Your institution</label>
             {selected ? <div className="academic-setup-institution-choice">
@@ -568,10 +568,11 @@ export default function AcademicSetupPage() {
           {preview?.recognized && !preview.requiresConfirmation && preview.expected && <>
             <section className="academic-setup-predicted" aria-live="polite">
               <div className="academic-setup-predicted-heading">
-                <span className="academic-setup-predicted-sparkle">✦</span>
-                <div><h2>Academic details identified</h2><p>Review the information Gradly identified from your enrollment.</p></div>
-                <span className="academic-setup-auto-tag"><i /> AUTO-DETECTED</span>
+                <div className="academic-setup-identified-icon" aria-hidden="true"><span>✦</span><i></i></div>
+                <div className="academic-setup-identified-title"><span className="academic-setup-identified-kicker">YOUR ENROLLMENT, DECODED</span><h2>We found your academic details</h2><p>Take a quick look. These details were matched from your enrollment record.</p></div>
+                <span className="academic-setup-auto-tag"><i /> VERIFIED MATCH</span>
               </div>
+              <div className="academic-setup-identified-progress"><span></span><small>IDENTIFICATION COMPLETE</small></div>
               <dl className="academic-setup-predicted-grid">
                 <div><dt>Programme</dt><dd>{programs.find(item => item.id === programId)?.name || preview.programme || "—"}</dd></div>
                 <div><dt>Branch</dt><dd>{branches.find(item => item.id === branchId)?.name || preview.branch || "—"}</dd></div>
@@ -633,17 +634,24 @@ export default function AcademicSetupPage() {
       </section>
       <footer className="gsetup-footer"><span>© 2026 Gradly</span></footer>
                   {supportModal && <div className="academic-setup-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSupportModal(null); }}>
-        <section className="academic-setup-dialog" role="dialog" aria-modal="true" aria-labelledby="academic-support-title">
+        <section className={"academic-setup-dialog" + (supportModal === "appeal" ? " is-appeal" : " is-institution-request")} role="dialog" aria-modal="true" aria-labelledby="academic-support-title">
           <button type="button" className="academic-setup-dialog-close" aria-label="Close dialog" onClick={() => setSupportModal(null)}>×</button>
-          <p className="academic-setup-dialog-eyebrow">{supportModal === "institution" ? "INSTITUTION DIRECTORY" : "STUDENT SUPPORT"}</p>
-          <h2 id="academic-support-title">{supportModal === "institution" ? "Can't find your institution?" : "Data mismatch? Contact our team"}</h2>
-          <p className="academic-setup-dialog-description">{supportModal === "institution" ? "Tell us which college or university is missing. Our team can review your request." : "Share what looks incorrect and attach a supporting document if you have one. Your enrollment number and detected academic details are included automatically."}</p>
+          <div className="academic-setup-support-hero">
+            <div className="academic-setup-support-hero-icon" aria-hidden="true">{supportModal === "institution" ? "＋" : "✳"}</div>
+            <div className="academic-setup-support-heading">
+              <p className="academic-setup-dialog-eyebrow">{supportModal === "institution" ? "INSTITUTION DIRECTORY" : "STUDENT SUPPORT"}</p>
+              <h2 id="academic-support-title">{supportModal === "institution" ? "Can't find your institution?" : "Let's get your details right."}</h2>
+              <p className="academic-setup-dialog-description">{supportModal === "institution" ? "Tell us which college or university is missing. Our team can review your request." : "Spotted something that doesn't look right? Tell our team what needs fixing. You can attach a supporting document, too."}</p>
+            </div>
+          </div>
+          {supportModal === "appeal" && <div className="academic-setup-support-note"><span>✦</span><p>Your enrollment number and detected academic details are included automatically, so you don't need to enter them again.</p></div>}
           {supportModal === "institution" ? (requestSent ? <div className="academic-setup-request-success">✓ Institution request submitted successfully.</div> : <form onSubmit={submitInstitutionRequest}>
             <label>College or university name<input required minLength={2} maxLength={160} value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Institution name" /></label>
             <label>City or district<input required minLength={2} maxLength={160} value={requestCity} onChange={e => setRequestCity(e.target.value)} placeholder="e.g. Solapur, Maharashtra" /></label>
             <button type="submit" disabled={requestBusy}>{requestBusy ? "Submitting…" : "Send institution request"}</button>
           </form>) : (appealSent ? <div className="academic-setup-request-success">✓ Your request has been sent to our team.</div> : <form onSubmit={submitEnrollmentGrievance}>
             <div className="academic-setup-support-context">
+              <div className="academic-setup-support-context-heading"><span>01</span><div><strong>YOUR DETECTED DETAILS</strong><small>Already attached to this request</small></div><i>✓</i></div>
               <span><small>INSTITUTION</small><strong>{selected?.name || "—"}</strong></span>
               <span><small>ENROLLMENT NUMBER</small><strong>{enrollment.trim().toUpperCase() || "—"}</strong></span>
               <span><small>IDENTIFIED PROGRAMME</small><strong>{preview?.programme || "—"}</strong></span>
@@ -665,7 +673,7 @@ export default function AcademicSetupPage() {
               }} />
             </label>
             {grievanceAttachment && <div className="academic-setup-file-selected"><span>▤</span><strong>{grievanceAttachment.name}</strong><small>{(grievanceAttachment.size / 1024 / 1024).toFixed(2)} MB</small><button type="button" onClick={() => setGrievanceAttachment(null)}>Remove</button></div>}
-            <button type="submit" disabled={grievanceBusy || !selected}>{grievanceBusy ? "Sending to our team…" : "Submit to our team"}</button>
+            <button className="academic-setup-support-submit" type="submit" disabled={grievanceBusy || !selected}>{grievanceBusy ? "Sending to our team…" : <>Send request to our team <span aria-hidden="true">→</span></>}</button>
             {grievances.length > 0 && <div className="academic-setup-dialog-history"><strong>Previous support requests</strong>{grievances.map(item => <article key={item.id}><span>Data mismatch request</span><small>{item.status.replace(/_/g," ")} · {new Date(item.createdAt).toLocaleDateString()}</small></article>)}</div>}
           </form>)}
           {error && <p className="academic-setup-dialog-error" role="alert">{error}</p>}
