@@ -5841,3 +5841,12 @@
 .sp-grade-options button.selected{border-color:#7864e8!important;background:linear-gradient(145deg,#7663e8,#4b92b8)!important;color:#fff!important;box-shadow:0 5px 14px rgba(105,84,214,.24)!important}
 .sp-grade-options button.selected small{color:rgba(255,255,255,.82)!important}
 @media(max-width:760px){.sp-subject-table{zoom:1!important}.sp-curriculum-row .sp-grade-options{grid-template-columns:repeat(4,minmax(0,1fr))!important}.sp-curriculum-row .sp-grade-options button{min-height:43px!important}}
+
+
+/* Touch gesture layer: preserve vertical scrolling and pinch zoom while
+   routing deliberate horizontal drags to semester navigation. */
+.sp-sgpa-zoom-stage{touch-action:pan-y pinch-zoom!important;overscroll-behavior-x:contain;-webkit-tap-highlight-color:transparent}
+@media(hover:none) and (pointer:coarse){
+  .sp-sgpa-zoom-stage{touch-action:pan-y pinch-zoom!important;cursor:grab}
+  .sp-sgpa-zoom-stage:active{cursor:grabbing}
+}
