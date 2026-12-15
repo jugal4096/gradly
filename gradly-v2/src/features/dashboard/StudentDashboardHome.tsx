@@ -30,10 +30,6 @@ export default function StudentDashboardHome({firstName,isGuest,results,profile,
  const currentSemester=Number(profile.semester)||latest?.semester||1;
  const maxSgpa=Math.max(10,...recent.map(row=>row.sgpa));
  return <div className="atlas-home">
-  <header className="atlas-masthead">
-   <div className="atlas-brand"><BrandMark/><span>gradly<span>.</span></span><small>STUDENT INTELLIGENCE</small></div>
-   <div className="atlas-masthead-right"><span className="atlas-live"><i/>{isGuest?"PREVIEW SESSION":"WORKSPACE ACTIVE"}</span><span className="atlas-masthead-rule"/><span>YOUR ACADEMIC DESK</span></div>
-  </header>
   <section className="atlas-intro">
    <div className="atlas-intro-main">
     <div className="atlas-eyebrow"><span>OVERVIEW</span><i/>{isGuest?"A SPACE TO EXPLORE":"ACADEMIC YEAR · PERSONAL DASHBOARD"}</div>
