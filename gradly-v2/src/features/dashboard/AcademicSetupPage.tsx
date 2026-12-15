@@ -41,7 +41,6 @@ export default function AcademicSetupPage() {
   const previewSequence = useRef(0);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [selected, setSelected] = useState<Institution | null>({ id: "0072cf6d-55a1-54e1-9a8c-767d8058f60a", name: "Government College of Engineering, Chhatrapati Sambhajinagar", branches: [] });
-  const gecaDirectoryLoaded = useRef(false);
   const [institutionPickerTouched, setInstitutionPickerTouched] = useState(false);
   const [programId, setProgramId] = useState("");
   const [branchId, setBranchId] = useState("");
@@ -108,7 +107,7 @@ export default function AcademicSetupPage() {
   // GECA is the primary institute for the current Gradly launch. Resolve it from
   // the live institution directory so the selected record always carries its real branches.
   useEffect(() => {
-    if (institutionPickerTouched || gecaDirectoryLoaded.current) return;
+    if (institutionPickerTouched) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -125,8 +124,6 @@ export default function AcademicSetupPage() {
         }
       } catch {
         // The visible GECA default remains selected even if the directory is unavailable.
-      } finally {
-        gecaDirectoryLoaded.current = true;
       }
     })();
     return () => { cancelled = true; };
