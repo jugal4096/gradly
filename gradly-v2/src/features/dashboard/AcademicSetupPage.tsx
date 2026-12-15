@@ -629,6 +629,7 @@ export default function AcademicSetupPage() {
             </button>
           </>}
         </form>
+        </div>
         <div className="gsetup-panel-footer"><span><i>✓</i> Secure profile verification</span><span>GRADLY · ACADEMIC SETUP</span></div>
       </section>
       <footer className="gsetup-footer"><span>© 2026 Gradly</span><span>Built to make student progress clearer.</span></footer>
