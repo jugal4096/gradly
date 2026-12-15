@@ -22,6 +22,11 @@ export function calculateAcademicDelayMonths(
 ): number | null {
   if (!selectedSemester || selectedSemester === "COMPLETED") return null;
   const selected = Number(selectedSemester);
+  // Once the expected graduation year has passed, the calendar gap is the
+  // authoritative delay. A matching auto-selected semester must not hide it.
+  if (expectedGraduationYear !== null && Number.isInteger(expectedGraduationYear) && currentYear > expectedGraduationYear) {
+    return (currentYear - expectedGraduationYear) * 12;
+  }
   if (predictedSemester !== null && Number.isInteger(selected) && selected >= 1) {
     return Math.max(0, (predictedSemester - selected) * 6);
   }
