@@ -2,7 +2,6 @@ import "./StudentDashboardHome.css";
 
 type HomeResult = { id: string; semester: number; sgpa: number; credits: number; savedAt: string };
 type HomeProfile = { institutionName: string; programName: string; branchName: string; semester: string; scheme: string };
-
 type Props = {
   firstName: string;
   isGuest: boolean;
@@ -19,107 +18,94 @@ type Props = {
   onLogin: () => void;
 };
 
-function BrandMark() {
-  return <span className="nd-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="#fff"/><path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="#fff" opacity=".92"/><path d="M39.5 19v10" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round"/><circle cx="39.5" cy="32.5" r="3" fill="#FFE58A"/><path d="m30.5 8.5 1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6 1.9-3.7Z" fill="#FFD66F"/></svg></span>;
+const destinations = [
+  { id: "sgpa", number: "01", title: "Semester score", desc: "Enter grades and calculate your SGPA.", symbol: "∑", color: "acid" },
+  { id: "cgpa", number: "02", title: "Cumulative score", desc: "Understand your overall academic standing.", symbol: "◉", color: "blue" },
+  { id: "sgpaWhatIf", number: "03", title: "What-if lab", desc: "Experiment with grades before results day.", symbol: "⌁", color: "orange" },
+  { id: "planner", number: "04", title: "Target planner", desc: "Work backwards from the CGPA you want.", symbol: "↗", color: "pink" },
+  { id: "tracker", number: "05", title: "Progress log", desc: "See your semester-by-semester journey.", symbol: "▥", color: "violet" },
+  { id: "credits", number: "06", title: "Credit map", desc: "Check earned credits against your degree.", symbol: "▤", color: "teal" },
+];
+
+function GradlyGlyph() {
+  return <span className="nx-glyph" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="currentColor"/><path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="currentColor" opacity=".9"/><path d="M39.5 19v10" stroke="#D9FF55" strokeWidth="3" strokeLinecap="round"/><circle cx="39.5" cy="32.5" r="3" fill="#D9FF55"/></svg></span>;
 }
 
-function Arrow() { return <span className="nd-arrow" aria-hidden="true">↗</span>; }
-
-export default function StudentDashboardHome(props: Props) {
-  const { firstName, isGuest, results, profile, cgpaValue, cgpaCredits, totalProgrammeSemesters, homeCreditCaption, cgpaStanding, guestId, onNavigate, onGrievance, onLogin } = props;
-  const latest = results.length ? results[results.length - 1] : null;
-  const progress = Math.min(100, results.length / Math.max(1, totalProgrammeSemesters) * 100);
-  const points = results.reduce((sum, row) => sum + row.sgpa * row.credits, 0);
-  const bars = [...results].sort((a, b) => a.semester - b.semester).slice(-8);
-  const toolCards = [
-    { id: "cgpa", icon: "◈", tint: "blue", label: "PERFORMANCE", title: "CGPA intelligence", copy: "See how every semester contributes to your overall score." },
-    { id: "tracker", icon: "↗", tint: "mint", label: "YOUR JOURNEY", title: "Progress tracker", copy: "Turn your academic history into a clear growth story." },
-    { id: "cgpaWhatIf", icon: "⌁", tint: "orange", label: "SIMULATE", title: "CGPA what-if", copy: "Explore future outcomes before you make your next move." },
-    { id: "sgpaPlanner", icon: "✳", tint: "pink", label: "PLAN AHEAD", title: "SGPA planner", copy: "Build a grade combination around your target score." },
-    { id: "assistant", icon: "✦", tint: "violet", label: "STUDY BUDDY", title: "Gradly AI", copy: "Get a hand with concepts, questions and study plans." },
-    { id: "credits", icon: "▤", tint: "yellow", label: "DEGREE MAP", title: "Credit analyser", copy: "Understand your earned credits and degree requirements." },
-  ];
-
-  return <div className="nd-home">
-    <div className="nd-masthead">
-      <div className="nd-mast-brand"><BrandMark/><span>gradly<span>.</span></span><small>STUDENT SPACE</small></div>
-      <div className="nd-mast-meta"><span className="nd-live-pulse"/>{isGuest ? "GUEST SESSION" : "YOUR ACADEMIC SPACE"}<i/> <span>{isGuest ? "LOCAL WORKSPACE" : "PERSONAL DASHBOARD"}</span></div>
+export default function StudentDashboardHome({ firstName, isGuest, results, profile, cgpaValue, cgpaCredits, totalProgrammeSemesters, homeCreditCaption, cgpaStanding, guestId, onNavigate, onGrievance, onLogin }: Props) {
+  const latest = results.length ? [...results].sort((a,b)=>b.semester-a.semester)[0] : null;
+  const ordered = [...results].sort((a,b)=>a.semester-b.semester);
+  const recent = [...ordered].slice(-5);
+  const weighted = results.reduce((sum,row)=>sum+row.sgpa*row.credits,0);
+  const progress = Math.min(100,Math.round(results.length/Math.max(1,totalProgrammeSemesters)*100));
+  const maxSgpa = Math.max(10,...recent.map(row=>row.sgpa));
+  const currentSemester = Number(profile.semester)|| (latest?.semester||1);
+  return <div className="nx-home">
+    <div className="nx-page-intro">
+      <div className="nx-brandline"><GradlyGlyph/><span>gradly<span className="nx-brand-dot">.</span></span><i/> <small>ACADEMIC OPERATING SYSTEM</small></div>
+      <div className="nx-intro-right"><span className="nx-status-dot"/>{isGuest ? "GUEST PREVIEW" : "STUDENT WORKSPACE"}<span className="nx-date-label">· YOUR PROGRESS, IN FOCUS</span></div>
     </div>
 
-    <section className={"nd-hero " + (isGuest ? "nd-hero-guest" : "")}>
-      <div className="nd-hero-copy">
-        <span className="nd-eyebrow"><i/> {isGuest ? "YOUR GRADLY PREVIEW" : "THE NEXT CHAPTER STARTS NOW"}</span>
-        <h1>{isGuest ? <>A little progress.<br/><em>A lot of possibility.</em></> : <>Hey {firstName}.<br/><em>Make your next move.</em></>}</h1>
-        <p>{isGuest ? "Try the academic tools, find your rhythm and see what your progress could look like. Your calculations stay on this device." : "Your academic life, with a little more clarity and a lot more momentum. Track the wins, plan the next ones."}</p>
-        <div className="nd-hero-actions">
-          <button className="nd-btn-primary" onClick={() => onNavigate("sgpa")}>{isGuest ? "Try SGPA calculator" : "Enter semester grades"} <Arrow/></button>
-          {!isGuest && <button className="nd-btn-ghost" onClick={() => onNavigate("tracker")}>Explore progress <span>→</span></button>}
-          {isGuest && <button className="nd-btn-ghost" onClick={onLogin}>Unlock Gradly <span>→</span></button>}
+    <section className="nx-hero">
+      <div className="nx-hero-grid" aria-hidden="true"/>
+      <div className="nx-hero-copy">
+        <div className="nx-overline"><span>GRADLY / 01</span><i/> {isGuest ? "OPEN YOUR WORKSPACE" : "YOUR ACADEMIC CONTROL ROOM"}</div>
+        <h1>{isGuest ? <>Make your<br/><em>next move.</em></> : <>Good to see you,<br/><em>{firstName || "scholar"}.</em></>}</h1>
+        <p>{isGuest ? "Try the tools, run the numbers and get a feel for your academic journey. Your guest calculations stay on this device." : "Your semesters. Your targets. Your next big move. One clear view of the work that takes you there."}</p>
+        <div className="nx-hero-buttons">
+          <button className="nx-cta" onClick={()=>onNavigate("sgpa")}>{isGuest ? "Run a calculation" : "Open SGPA workspace"}<span>↗</span></button>
+          {isGuest ? <button className="nx-quiet-cta" onClick={onLogin}>Sign in to unlock Gradly <span>→</span></button> : <button className="nx-quiet-cta" onClick={()=>onNavigate("tracker")}>View my journey <span>→</span></button>}
         </div>
-        <div className="nd-hero-foot"><span>{isGuest ? "GUEST ID" : "YOUR INSTITUTION"}</span><b>{isGuest ? "@" + (guestId || "GUEST") : profile.institutionName || "Academic workspace"}</b><i/><span>{isGuest ? "DEVICE-SAVED" : profile.branchName || "STUDENT"}</span></div>
+        <div className="nx-hero-foot"><span>{isGuest ? "GUEST ID" : "INSTITUTION"}</span><b>{isGuest ? guestId || "LOCAL GUEST" : profile.institutionName || "Academic workspace"}</b><i/ ><span>{isGuest ? "LOCAL SESSION" : profile.branchName || profile.programName || "STUDENT"}</span></div>
       </div>
-      <div className="nd-stage" aria-hidden="true">
-        <div className="nd-stage-halo nd-halo-one"/><div className="nd-stage-halo nd-halo-two"/>
-        <div className="nd-orbit nd-orbit-a"/><div className="nd-orbit nd-orbit-b"/>
-        <div className="nd-stage-platform"/>
-        <div className="nd-cube"><div className="nd-cube-face nd-cube-front">G<span>✦</span></div><div className="nd-cube-face nd-cube-side"/><div className="nd-cube-face nd-cube-top"/></div>
-        <div className="nd-float-card nd-float-grade"><small>GRADE POINT</small><strong>A<span>+</span></strong><i>EXCELLENT WORK</i></div>
-        <div className="nd-float-card nd-float-score"><small>{isGuest ? "CALCULATOR" : "LATEST SGPA"}</small><strong>{latest ? latest.sgpa.toFixed(2) : "10.00"}</strong><i>{latest ? "SEMESTER " + latest.semester : "YOUR NEXT WIN"}</i></div>
-        <span className="nd-spark nd-spark-a">✳</span><span className="nd-spark nd-spark-b">✦</span><span className="nd-spark nd-spark-c">✧</span>
+      <div className="nx-object" aria-hidden="true">
+        <div className="nx-object-orbit nx-orbit-1"/><div className="nx-object-orbit nx-orbit-2"/><div className="nx-object-orbit nx-orbit-3"/>
+        <div className="nx-object-core"><div className="nx-core-top"/><div className="nx-core-face"><span>G</span><small>GRADLY</small></div><div className="nx-core-side"/></div>
+        <div className="nx-object-tag nx-tag-score"><small>LAST RECORDED SGPA</small><strong>{latest ? latest.sgpa.toFixed(2) : "—"}</strong><i>{latest ? "SEMESTER "+latest.semester : "READY WHEN YOU ARE"}</i></div>
+        <div className="nx-object-tag nx-tag-level"><small>ACADEMIC MOMENTUM</small><strong>{results.length ? String(results.length).padStart(2,"0") : "00"}<span> / {totalProgrammeSemesters}</span></strong><i>SEMESTERS LOGGED</i></div>
+        <span className="nx-object-star nx-star-one">✳</span><span className="nx-object-star nx-star-two">✦</span>
       </div>
-      <div className="nd-hero-index"><b>01</b><span>YOUR SPACE TO LEVEL UP</span><i/></div>
+      <div className="nx-hero-index"><b>01</b><span>START WITH CLARITY</span></div>
     </section>
 
-    {isGuest ? <section className="nd-guest-layout">
-      <div className="nd-section-heading"><div><span className="nd-kicker">START EXPLORING</span><h2>Your first two power tools</h2><p>Simple, useful and ready when you are.</p></div><span className="nd-count-pill">02 / FREE TO USE</span></div>
-      <div className="nd-guest-tools">
-        <button className="nd-guest-tool nd-guest-tool-blue" onClick={() => onNavigate("sgpa")}><span className="nd-tool-symbol">∑</span><small>SEMESTER PERFORMANCE</small><strong>SGPA calculator</strong><p>Calculate a semester score with your subjects, grades and credits.</p><b>Open calculator <Arrow/></b></button>
-        <button className="nd-guest-tool nd-guest-tool-orange" onClick={() => onNavigate("cgpa")}><span className="nd-tool-symbol">◈</span><small>CUMULATIVE PERFORMANCE</small><strong>CGPA calculator</strong><p>Combine semester results with a credit-weighted calculation.</p><b>Open calculator <Arrow/></b></button>
+    <section className="nx-section nx-overview">
+      <div className="nx-section-head"><div><span className="nx-section-kicker">01 — THE NUMBERS</span><h2>Your academic pulse</h2></div><button className="nx-text-link" onClick={()=>onNavigate("cgpa")}>Open full record <span>↗</span></button></div>
+      {isGuest ? <div className="nx-guest-stats">
+        <button onClick={()=>onNavigate("sgpa")}><small>SGPA CALCULATOR</small><strong>10.00<span>/10</span></strong><i>Start with a semester score ↗</i></button>
+        <button onClick={()=>onNavigate("cgpa")}><small>CGPA CALCULATOR</small><strong>—<span>/10</span></strong><i>Build a cumulative score ↗</i></button>
+        <button onClick={onLogin}><small>YOUR FULL WORKSPACE</small><strong>∞</strong><i>Sign in to save your journey ↗</i></button>
+      </div> : <div className="nx-stat-grid">
+        <button className="nx-stat nx-stat-main" onClick={()=>onNavigate("cgpa")}><span className="nx-stat-label">CUMULATIVE PERFORMANCE <b>↗</b></span><strong>{results.length ? cgpaValue.toFixed(2) : "—"}<small>/10</small></strong><i>{results.length ? cgpaStanding : "Save your first semester result"}</i><span className="nx-stat-watermark">CG</span></button>
+        <button className="nx-stat nx-stat-white" onClick={()=>onNavigate("sgpa")}><span className="nx-stat-label">LATEST SGPA <b>↗</b></span><strong>{latest ? latest.sgpa.toFixed(2) : "—"}<small>/10</small></strong><i>{latest ? "Semester "+latest.semester : "No saved result yet"}</i><span className="nx-stat-mark">∑</span></button>
+        <button className="nx-stat nx-stat-white" onClick={()=>onNavigate("credits")}><span className="nx-stat-label">CREDITS EARNED <b>↗</b></span><strong>{cgpaCredits}<small>cr</small></strong><i>{homeCreditCaption}</i><span className="nx-stat-mark">▤</span></button>
+        <button className="nx-stat nx-stat-white" onClick={()=>onNavigate("tracker")}><span className="nx-stat-label">DEGREE PROGRESS <b>↗</b></span><strong>{progress}<small>%</small></strong><div className="nx-progress"><i style={{width:progress+"%"}}/></div><i>{results.length} of {totalProgrammeSemesters} semesters recorded</i><span className="nx-stat-mark">↗</span></button>
+      </div>}
+    </section>
+
+    {!isGuest && <section className="nx-journey">
+      <div className="nx-journey-copy"><span className="nx-section-kicker">02 — THE JOURNEY</span><h2>{results.length ? "Progress isn't always loud. It adds up." : "Every strong academic story starts somewhere."}</h2><p>{results.length ? weighted.toFixed(1)+" weighted grade points recorded across "+results.length+" semester"+(results.length===1?"":"s")+". Keep building your momentum." : "Save your first semester result to start building a clear picture of your academic progress."}</p><button onClick={()=>onNavigate(results.length?"tracker":"sgpa")}>{results.length ? "Explore semester history" : "Add your first result"} <span>↗</span></button></div>
+      <div className="nx-chart-panel"><div className="nx-chart-heading"><span>SEMESTER PERFORMANCE</span><b>{results.length ? "LIVE RECORD" : "NO DATA YET"}</b></div>
+        {recent.length ? <div className="nx-chart">{recent.map(row=><div className="nx-chart-item" key={row.id}><div className="nx-chart-value">{row.sgpa.toFixed(2)}</div><div className="nx-chart-track"><i style={{height:Math.max(4,row.sgpa/maxSgpa*100)+"%"}}/></div><small>SEM {row.semester}</small></div>)}</div> : <div className="nx-chart-empty"><span>∑</span><p>Your saved SGPA scores will appear here.</p></div>}
+        <div className="nx-chart-axis"><span>0.0</span><span>10.0 SCALE</span></div>
       </div>
-      <div className="nd-guest-banner"><div><span className="nd-kicker">THERE'S MORE TO GRADLY</span><h2>Make your progress count.</h2><p>Sign in to keep your academic record, unlock every planner and explore your full student toolkit.</p></div><button className="nd-btn-dark" onClick={onLogin}>Unlock my workspace <Arrow/></button><div className="nd-banner-orb">✦</div></div>
-    </section> : <>
-      <section className="nd-metrics-section">
-        <div className="nd-section-heading"><div><span className="nd-kicker">THE BIG PICTURE</span><h2>Your academic snapshot</h2></div><button className="nd-inline-link" onClick={() => onNavigate("cgpa")}>Full academic record <Arrow/></button></div>
-        <div className="nd-metrics">
-          <button className="nd-metric nd-metric-cgpa" onClick={() => onNavigate("cgpa")}><span className="nd-metric-top"><i>◈</i> CURRENT CGPA</span><strong>{results.length ? cgpaValue.toFixed(3) : "—"}<small>/10</small></strong><p>{results.length ? cgpaStanding : "Your score appears after your first saved result."}</p><b>Explore CGPA <Arrow/></b></button>
-          <button className="nd-metric nd-metric-sgpa" onClick={() => onNavigate("sgpa")}><span className="nd-metric-top"><i>∑</i> LATEST SGPA</span><strong>{latest ? latest.sgpa.toFixed(3) : "—"}<small>/10</small></strong><p>{latest ? "Semester " + latest.semester + " · " + latest.credits + " credits" : "Your latest semester score will live here."}</p><b>Open SGPA <Arrow/></b></button>
-          <button className="nd-metric nd-metric-credits" onClick={() => onNavigate("credits")}><span className="nd-metric-top"><i>▤</i> CREDITS EARNED</span><strong>{cgpaCredits}<small> cr</small></strong><p>{homeCreditCaption}</p><b>Explore credits <Arrow/></b></button>
-          <button className="nd-metric nd-metric-progress" onClick={() => onNavigate("tracker")}><span className="nd-metric-top"><i>↗</i> DEGREE PROGRESS</span><strong>{results.length}<small>/{totalProgrammeSemesters}</small></strong><div className="nd-progress-track"><i style={{width: progress + "%"}}/></div><p>{Math.round(progress)}% of semester milestones recorded</p><b>View progress <Arrow/></b></button>
-        </div>
-      </section>
+    </section>}
 
-      <section className="nd-momentum">
-        <div className="nd-momentum-copy"><span className="nd-kicker">YOUR MOMENTUM</span><h2>{results.length ? "Look how far you've come." : "Your story starts with one result."}</h2><p>{results.length ? points.toFixed(1) + " weighted grade points across " + results.length + " saved semester" + (results.length === 1 ? "" : "s") + ". Keep the streak moving." : "Add your first semester result and Gradly will start mapping your academic journey."}</p><button onClick={() => onNavigate(results.length ? "tracker" : "sgpa")}>{results.length ? "See my timeline" : "Create first result"} <Arrow/></button></div>
-        <div className="nd-chart" aria-label="Saved semester SGPA overview">
-          <div className="nd-chart-head"><span>SEMESTER MOMENTUM</span><b>{results.length ? results.length + " RECORDED" : "AWAITING FIRST RESULT"}</b></div>
-          <div className="nd-chart-bars">{(bars.length ? bars : [{id:"empty",semester:1,sgpa:0,credits:0,savedAt:""}]).map((row, index) => <div className="nd-chart-column" key={row.id}><span>{row.sgpa ? row.sgpa.toFixed(2) : "—"}</span><i style={{height: (row.sgpa ? Math.max(7,row.sgpa*10) : 5) + "%"}}/><small>S{row.semester}</small></div>)}</div>
-          <div className="nd-chart-scale"><span>0.0</span><span>10.0</span></div>
-        </div>
-      </section>
+    <section className="nx-section nx-tools-section">
+      <div className="nx-section-head"><div><span className="nx-section-kicker">03 — THE TOOLKIT</span><h2>Pick your next move.</h2><p>Focused tools for every part of your academic journey.</p></div><span className="nx-section-count">06 TOOLS / ONE WORKSPACE</span></div>
+      <div className="nx-tools-grid">{destinations.map(item=><button key={item.id} className={"nx-tool nx-tool-"+item.color} onClick={()=>onNavigate(item.id)}><span className="nx-tool-number">{item.number}</span><span className="nx-tool-symbol">{item.symbol}</span><strong>{item.title}</strong><p>{item.desc}</p><span className="nx-tool-arrow">↗</span></button>)}</div>
+    </section>
 
-      <section className="nd-focus-section">
-        <div className="nd-section-heading"><div><span className="nd-kicker">MAKE YOUR NEXT MOVE</span><h2>Tools for your next big win</h2><p>Choose a direction. Gradly will help you map the way.</p></div><span className="nd-count-pill">BUILT AROUND YOU</span></div>
-        <div className="nd-focus-grid">
-          <button className="nd-focus-main" onClick={() => onNavigate("sgpa")}><span className="nd-focus-label">01 / BUILD</span><span className="nd-focus-icon">∑</span><strong>Build your SGPA</strong><p>Enter grades, review credits and calculate your semester result.</p><b>Start grade entry <Arrow/></b></button>
-          <button className="nd-focus-card nd-focus-whatif" onClick={() => onNavigate("sgpaWhatIf")}><span className="nd-focus-label">02 / EXPERIMENT</span><span className="nd-focus-icon">⌁</span><strong>Try a what-if</strong><p>Test different grade combinations before results arrive.</p><b>Explore scenarios <Arrow/></b></button>
-          <button className="nd-focus-card nd-focus-plan" onClick={() => onNavigate("planner")}><span className="nd-focus-label">03 / PLAN</span><span className="nd-focus-icon">✳</span><strong>Plan your CGPA</strong><p>Set a target and compare possible paths to reach it.</p><b>Set a goal <Arrow/></b></button>
-        </div>
-      </section>
+    <section className="nx-bottom">
+      <div className="nx-activity">
+        <div className="nx-section-head"><div><span className="nx-section-kicker">04 — YOUR RECORD</span><h2>Recent semesters</h2></div><button className="nx-text-link" onClick={()=>onNavigate("tracker")}>Full timeline ↗</button></div>
+        {ordered.length ? <div className="nx-record-list">{[...ordered].slice(-4).reverse().map((row,index)=><div className="nx-record" key={row.id}><span className="nx-record-index">{String(row.semester).padStart(2,"0")}</span><div><strong>Semester {row.semester}</strong><small>{row.credits} credits · {index===0?"Most recent saved result":"Academic record"}</small></div><b>{row.sgpa.toFixed(2)}<small>SGPA</small></b><span className="nx-record-arrow">↗</span></div>)}</div> : <div className="nx-record-empty"><span>◎</span><div><strong>No semester records yet.</strong><p>Your saved results will become your progress timeline.</p></div><button onClick={()=>onNavigate("sgpa")}>Create first record ↗</button></div>}
+      </div>
+      <aside className="nx-profile">
+        <span className="nx-profile-code">PROFILE / 00{currentSemester}</span><div className="nx-profile-stamp"><GradlyGlyph/></div><span className="nx-section-kicker">ACADEMIC IDENTITY</span><h3>Know your<br/>starting point.</h3><div><small>INSTITUTION</small><b>{profile.institutionName || "Not set"}</b></div><div><small>PROGRAMME / BRANCH</small><b>{profile.branchName || profile.programName || "Not set"}</b></div><button onClick={()=>onNavigate("profile")}>Review profile <span>↗</span></button>
+      </aside>
+    </section>
 
-      <section className="nd-toolkit">
-        <div className="nd-section-heading"><div><span className="nd-kicker">THE GRADLY TOOLKIT</span><h2>More ways to move forward</h2></div><span className="nd-count-pill">06 TOOLS</span></div>
-        <div className="nd-tool-grid">{toolCards.map(tool => <button key={tool.id} className={"nd-tool nd-tool-" + tool.tint} onClick={() => onNavigate(tool.id)}><span className="nd-tool-icon">{tool.icon}</span><small>{tool.label}</small><strong>{tool.title}</strong><p>{tool.copy}</p><Arrow/></button>)}</div>
-      </section>
-
-      <section className="nd-bottom-grid">
-        <div className="nd-history">
-          <div className="nd-section-heading"><div><span className="nd-kicker">RECENT ACTIVITY</span><h2>Your semester story</h2></div><button className="nd-inline-link" onClick={() => onNavigate("tracker")}>View all <Arrow/></button></div>
-          {results.length ? <div className="nd-history-list">{[...results].slice(-4).reverse().map(row => <div className="nd-history-row" key={row.id}><span className="nd-history-sem">S{String(row.semester).padStart(2,"0")}</span><div><strong>Semester {row.semester}</strong><small>{row.credits} registered credits · Saved result</small></div><b>{row.sgpa.toFixed(3)}<small>SGPA</small></b><Arrow/></div>)}</div> : <div className="nd-empty-history"><span>✦</span><div><strong>Your first milestone is waiting.</strong><p>Save a semester result to start your academic timeline.</p></div><button onClick={() => onNavigate("sgpa")}>Add first result <Arrow/></button></div>}
-        </div>
-        <aside className="nd-profile-card"><span className="nd-profile-emblem">◎</span><span className="nd-kicker">ACADEMIC IDENTITY</span><h3>Your details.<br/>Your direction.</h3><p>Gradly uses your academic profile to surface the right curriculum and credit requirements.</p><div><small>INSTITUTION</small><strong>{profile.institutionName || "Not set"}</strong></div><div><small>PROGRAMME / BRANCH</small><strong>{profile.branchName || profile.programName || "Not set"}</strong></div><button onClick={() => onNavigate("profile")}>Review profile <Arrow/></button></aside>
-      </section>
-      <section className="nd-grievance-strip"><div><span className="nd-kicker">NEED A HAND?</span><strong>Something not looking right?</strong><p>Send the Gradly team a note and we'll take a look.</p></div><button onClick={onGrievance}>Submit a grievance <Arrow/></button></section>
-    </>}
-    <footer className="nd-footer"><span><BrandMark/> <b>gradly<span>.</span></b></span><small>MAKE EVERY SEMESTER COUNT.</small><small>ACADEMIC PROGRESS, MADE CLEAR.</small></footer>
+    {!isGuest && <section className="nx-support"><div><span className="nx-section-kicker">GRADLY SUPPORT</span><strong>Something doesn't look right?</strong><p>Send the team a note and we'll take a look.</p></div><button onClick={onGrievance}>Report an issue <span>↗</span></button></section>}
+    {isGuest && <section className="nx-guest-banner"><div><span className="nx-section-kicker">READY FOR THE FULL EXPERIENCE?</span><h2>Your progress deserves a permanent home.</h2><p>Sign in to save your academic record, unlock every planner and continue your journey across devices.</p></div><button onClick={onLogin}>Unlock Gradly <span>↗</span></button></section>}
+    <footer className="nx-footer"><span><GradlyGlyph/> <b>gradly<span>.</span></b></span><small>MAKE EVERY SEMESTER COUNT.</small><small>ACADEMIC CLARITY / BUILT FOR WHAT'S NEXT</small></footer>
   </div>;
 }
