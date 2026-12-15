@@ -97,6 +97,18 @@ export default function AcademicSetupPage() {
   });
   const adjustedExpectedSemester = expectedSemester !== null && expectedSemester >= predictedEntrySemester && expectedSemester <= semesterCount ? expectedSemester : null;
   const academicGapYears = calculateAcademicGapYears(adjustedExpectedSemester, selectedCurrentSemester);
+  const expectedGraduationYear = getExpectedGraduationYear(
+    preview?.expected?.expectedGraduationSession,
+    preview?.admissionYear,
+    semesterCount,
+    predictedEntrySemester,
+  );
+  const academicDelayMonths = calculateAcademicDelayMonths(
+    adjustedExpectedSemester,
+    selectedCurrentSemester,
+    expectedGraduationYear,
+    new Date().getFullYear(),
+  );
   const currentAcademicYearStart = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
   const academicYearBase = Number(preview?.admissionYear || currentAcademicYearStart);
   const academicYearOptions = Array.from({ length: Math.max(1, currentAcademicYearStart - academicYearBase + 1) }, (_, index) => academicYearBase + index)
@@ -611,8 +623,12 @@ export default function AcademicSetupPage() {
                 <div className="academic-setup-prediction-reference"><span>Predicted current semester</span><strong>{adjustedExpectedSemester ? "Semester " + adjustedExpectedSemester : expectedDurationEnded ? "Expected duration completed" : "Not available"}</strong><small>Based on your enrollment details and selected admission mode</small></div>
               </div>
               {selectedCurrentSemester && selectedCurrentSemester !== "COMPLETED" && <div className="academic-setup-delay">
-                <div className="academic-setup-delay-metrics"><div><span>Estimated academic delay</span><strong>{adjustedExpectedSemester === null ? "Not available" : academicGapYears + (academicGapYears === 1 ? " year" : " years")}</strong></div></div>
-                <p>{adjustedExpectedSemester === null ? "No expected semester is available for comparison in this session." : "Expected semester " + adjustedExpectedSemester + " is compared with your selected semester " + selectedCurrentSemester + ". Gap years are calculated automatically."}</p>
+                <div className="academic-setup-delay-metrics"><div><span>Estimated academic delay</span><strong>{academicDelayMonths === null ? "Not available" : academicDelayMonths + (academicDelayMonths === 1 ? " month" : " months")}</strong></div></div>
+                <p>{academicDelayMonths === null
+                  ? "Gradly needs an expected graduation year to estimate your academic delay."
+                  : adjustedExpectedSemester !== null
+                    ? "Your selected semester is compared with the predicted semester. The estimated gap is shown in months."
+                    : "Expected graduation year " + expectedGraduationYear + " is compared with " + new Date().getFullYear() + ". The year-based estimate is shown in months because a semester prediction is unavailable."}</p>
               </div>}
               {selectedCurrentSemester === "COMPLETED" && <div className="academic-setup-completed-message">✓ You selected Completed Programme. Gradly will mark your academic status as completed.</div>}
               {academicGapYears > 0 && <div className="academic-setup-gap-period">
