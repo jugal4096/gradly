@@ -1458,7 +1458,7 @@ export default function StudentPlatform() {
               </div>
               <aside className="ov-progress-card">
                 <span className="ov-section-kicker">THE BIG PICTURE</span><h2>Degree progress</h2><p>Every saved semester is another step towards your goal.</p>
-                <div className="ov-progress-ring" style={{"--ov-progress":Math.min(100,(results.length/totalProgrammeSemesters)*100)+"%" } as React.CSSProperties}><div><strong>{Math.round(Math.min(100,(results.length/totalProgrammeSemesters)*100))}%</strong><small>RECORDED</small></div></div>
+                <div className="ov-progress-ring" style={{"--ov-progress":Math.min(100,(results.length/totalProgrammeSemesters)*100)+"%" } as import("react").CSSProperties}><div><strong>{Math.round(Math.min(100,(results.length/totalProgrammeSemesters)*100))}%</strong><small>RECORDED</small></div></div>
                 <div className="ov-progress-legend"><span><i/> Recorded semesters</span><b>{results.length} of {totalProgrammeSemesters}</b></div>
                 <div className="ov-progress-legend"><span><i className="ov-legend-muted"/> Remaining</span><b>{Math.max(0,totalProgrammeSemesters-results.length)}</b></div>
                 <button type="button" onClick={()=>navigate("tracker")}>Open my timeline <b>→</b></button>
