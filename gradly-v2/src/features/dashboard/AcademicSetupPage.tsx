@@ -673,6 +673,7 @@ export default function AcademicSetupPage() {
         <a href="/" className="fresh-wordmark welcome-wordmark" aria-label="Gradly home">
           <span className="wordmark-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M8 17.5 24 9l16 8.5-16 8.7L8 17.5Z" fill="#fff" opacity=".98"/><path d="M14 21v9.2c5.7 4.7 14.3 4.7 20 0V21l-10 5.4L14 21Z" fill="#fff" opacity=".92"/><path d="M39.5 19v10" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round"/><circle cx="39.5" cy="32.5" r="3" fill="#FFE58A"/><path d="m30.5 8.5 1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6 1.9-3.7Z" fill="#FFD66F"/></svg></span><span className="wordmark-name">gradly<span className="wordmark-period">.</span></span>
         </a>
+        <div className="academic-setup-welcome-art" aria-hidden="true"><span className="welcome-art-orbit welcome-art-orbit-one"></span><span className="welcome-art-orbit welcome-art-orbit-two"></span><span className="welcome-art-core">g<span>.</span></span><i className="welcome-art-spark welcome-art-spark-one">✦</i><i className="welcome-art-spark welcome-art-spark-two">✧</i></div>
         <span className="academic-setup-welcome-eyebrow">LET'S GET STARTED</span>
         <h2 id="academic-welcome-title">Welcome to Gradly</h2>
         <p>Set up your academic profile to personalise your dashboard and start tracking your progress.</p>
