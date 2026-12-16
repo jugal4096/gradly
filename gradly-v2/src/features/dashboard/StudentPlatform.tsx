@@ -1209,6 +1209,7 @@ export default function StudentPlatform() {
       setResults(nextResults);
       localStorage.setItem("gradly_semester_results", JSON.stringify(nextResults));
       setSgpa(nextSgpa);
+      localStorage.removeItem("gradly_sgpa_progress_draft_" + profile.curriculumId + "_" + semesterNumber);
       localStorage.setItem("gradly_online_result_source_" + semesterNumber, JSON.stringify({
         sessionTitle, documentTitle, sourceUrl, enrollmentNumber: profile.enrollment,
         attemptNumber, fetchedAt: new Date().toISOString(), appliedCourseCodes: updatedSubjects.map(subject => subject.courseCode),
@@ -1261,6 +1262,7 @@ export default function StudentPlatform() {
     }
     const next=[...results.filter(item=>item.semester!==row.semester),row].sort((a,b)=>a.semester-b.semester);
     setResults(next); setSavedSubjectsBySemester(current=>({...current,[semesterNumber]:subjects}));
+    if(!isGuest) localStorage.removeItem("gradly_sgpa_progress_draft_"+profile.curriculumId+"_"+semesterNumber);
     if(!isGuest) localStorage.setItem("gradly_elective_choices_"+profile.curriculumId+"_"+semesterNumber,JSON.stringify(subjects));
     localStorage.setItem(isGuest?"gradly_guest_semester_results":"gradly_semester_results",JSON.stringify(next));
     setNotice("");
