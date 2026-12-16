@@ -6365,7 +6365,7 @@
 
 /* CGPA trend graph uses the same compact frame, scale and plotting geometry as the SGPA tracker. */
 .sp-cgpa-tracker-nova .sp-tracker-chart-wrap{padding:18px 16px 10px;overflow:hidden;border:1px solid #e2e6ef;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,#e8edff 0,transparent 62%),#f8f9fc;box-shadow:none}
-.sp-cgpa-tracker-nova .sp-tracker-chart-wrap .sp-tracker-svg{display:block;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:760/340;overflow:hidden}
+.sp-cgpa-tracker-nova .sp-tracker-chart-wrap .sp-tracker-svg{display:block;width:100%;min-width:0;height:auto;min-height:0;max-height:none;aspect-ratio:760/340;overflow:hidden}
 .sp-cgpa-tracker-nova .sp-tracker-chart-wrap .sp-tracker-value{dominant-baseline:auto}
 .sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-chart-wrap{background:#19263b;border-color:#3b4a64}
 .sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-chart-wrap .sp-tracker-value{fill:#f4f6fb;stroke:#19263b}
