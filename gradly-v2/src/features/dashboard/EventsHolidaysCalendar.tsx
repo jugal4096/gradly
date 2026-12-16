@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import "./EventsHolidaysCalendar.css";
 
-type Category = "academic" | "exam" | "holiday";
+type Category = "academic" | "exam" | "holiday" | "publicHoliday";
 type Audience = "SY / TY / B.Tech UG / M.Tech-IV / MCA-IV" | "FY UG / M.Tech-II / MCA-II" | "All cohorts";
 type CalendarEvent = { id: string; title: string; start: string; end?: string; category: Category; audience: Audience; detail?: string };
 
@@ -43,14 +43,31 @@ const EVENTS: CalendarEvent[] = [
   { id:"re-result", title:"Result declaration after Open House", start:"2027-06-15", category:"academic", audience:"All cohorts" },
   { id:"vacation", title:"Student vacation period", start:"2027-04-20", end:"2027-06-30", category:"holiday", audience:"All cohorts", detail:"Student vacation period as specified in the GECA academic schedule." },
   { id:"next-semester", title:"Instructions start · Next semester", start:"2027-07-01", category:"academic", audience:"All cohorts" },
+  { id:"gov-republic", title:"Republic Day", start:"2027-01-26", category:"publicHoliday", audience:"All cohorts", detail:"2027 Central Government offices in Maharashtra reference; confirm GECA closure." },
+  { id:"gov-eid-fitr", title:"Id-ul-Fitr (Ramzan Id)", start:"2027-03-10", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices reference; subject to moon sighting and applicable notification." },
+  { id:"gov-holi", title:"Holi (Dhulivandan)", start:"2027-03-23", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices in Maharashtra reference; verify State/GECA order." },
+  { id:"gov-good-friday", title:"Good Friday", start:"2027-03-26", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices in Maharashtra reference; verify State/GECA order." },
+  { id:"gov-gudi-padwa", title:"Gudi Padwa", start:"2027-04-07", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices in Maharashtra reference; verify State/GECA order." },
+  { id:"gov-mahavir", title:"Mahavir Jayanti", start:"2027-04-19", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices in Maharashtra reference; verify State/GECA order." },
+  { id:"gov-bakri-eid", title:"Id-ul-Zuha (Bakri Id)", start:"2027-05-17", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices reference; subject to moon sighting and applicable notification." },
+  { id:"gov-buddha", title:"Buddha Purnima", start:"2027-05-20", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices in Maharashtra reference; verify State/GECA order." },
+  { id:"gov-muharram", title:"Muharram", start:"2027-06-16", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices reference; subject to moon sighting and applicable notification." },
+  { id:"gov-independence-milad", title:"Independence Day · Id-e-Milad", start:"2027-08-15", category:"publicHoliday", audience:"All cohorts", detail:"Both occasions fall on this date in the 2027 Central Government offices list." },
+  { id:"gov-janmashtami", title:"Janmashtami", start:"2027-08-25", category:"publicHoliday", audience:"All cohorts" },
+  { id:"gov-gandhi", title:"Mahatma Gandhi’s Birthday", start:"2027-10-02", category:"publicHoliday", audience:"All cohorts" },
+  { id:"gov-dussehra", title:"Dussehra (Vijayadashami)", start:"2027-10-09", category:"publicHoliday", audience:"All cohorts" },
+  { id:"gov-diwali", title:"Diwali (Deepavali)", start:"2027-10-29", category:"publicHoliday", audience:"All cohorts" },
+  { id:"gov-gurunanak", title:"Guru Nanak’s Birthday", start:"2027-11-14", category:"publicHoliday", audience:"All cohorts" },
+  { id:"gov-christmas", title:"Christmas Day", start:"2027-12-25", category:"publicHoliday", audience:"All cohorts" },
 ];
 
-const MONTHS = ["January", "February", "March", "April", "May", "June"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const FILTERS: { id: Category; label: string; color: string }[] = [
   { id: "academic", label: "Academic", color: "academic" },
   { id: "exam", label: "Examinations", color: "exam" },
   { id: "holiday", label: "Student vacation", color: "holiday" },
+  { id: "publicHoliday", label: "Public holidays · Central Govt reference", color: "publicHoliday" },
 ];
 const dateKey = (day: number, month: number) => `2027-${String(month + 1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
 const formatDate = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day:"numeric", month:"short" });
@@ -71,14 +88,14 @@ export default function EventsHolidaysCalendar() {
   const monthStart = dateKey(1, month);
   const monthEnd = dateKey(daysInMonth, month);
   const monthEvents = visibleEvents.filter(e => e.start <= monthEnd && (e.end || e.start) >= monthStart);
-  const changeMonth = (direction: number) => { setMonth(current => Math.max(0, Math.min(5, current + direction))); setSelectedDay(null); };
+  const changeMonth = (direction: number) => { setMonth(current => Math.max(0, Math.min(11, current + direction))); setSelectedDay(null); };
 
   return <section className="eh-page">
     <header className="eh-hero">
       <div className="eh-hero-copy">
-        <div className="eh-eyebrow"><span className="eh-live-dot" /> GECA · OFFICIAL ACADEMIC SCHEDULE <i>2026—27</i></div>
+        <div className="eh-eyebrow"><span className="eh-live-dot" /> GECA · ACADEMIC + PUBLIC HOLIDAY CALENDAR <i>2027</i></div>
         <h1>Make room for<br /><em>what matters.</em></h1>
-        <p>Your semester at a glance. Official academic milestones, examinations and the student vacation period from GECA’s 2026–27 even-semester schedule.</p>
+        <p>GECA academic milestones alongside published public-holiday dates. Holidays are colour-coded red, with their issuing authority and confirmation status identified.</p>
         <div className="eh-hero-meta"><span><b>EVEN SEMESTER</b> · JAN—JUN 2027</span><span className="eh-pending-pill">OFFICIAL SCHEDULE ADDED</span></div>
       </div>
       <div className="eh-orbit-art" aria-hidden="true"><div className="eh-orbit eh-orbit-one" /><div className="eh-orbit eh-orbit-two" /><div className="eh-orbit-core"><span>G</span><i>✦</i></div><small>PLAN · PREPARE · PROGRESS</small></div>
@@ -87,7 +104,7 @@ export default function EventsHolidaysCalendar() {
 
     <div className="eh-status-banner">
       <span className="eh-status-icon">✓</span>
-      <div><strong>Based on GECA’s official Even Semester Academic Schedule 2026–27</strong><p>Dates are shown separately for the SY/TY/upper-year group and FY group wherever the institute has specified different schedules. Campus events and public holidays are not inferred.</p></div>
+      <div><strong>Based on GECA’s official Even Semester Academic Schedule 2026–27</strong><p>Public holidays are shown from the 2027 Central Government offices list for Maharashtra as a reference only. Maharashtra State and Chhatrapati Sambhajinagar local closure orders are not yet verified for 2027; check institute/district notices before treating a date as a GECA holiday.</p></div>
       <span className="eh-status-tag">SOURCE VERIFIED</span>
     </div>
 
@@ -102,13 +119,13 @@ export default function EventsHolidaysCalendar() {
     <div className="eh-audience-switch"><span>SHOW SCHEDULE FOR</span><button className={audience==="all"?"active":""} onClick={()=>setAudience("all")}>All cohorts</button><button className={audience==="upper"?"active":""} onClick={()=>setAudience("upper")}>SY / TY / Upper years</button><button className={audience==="first"?"active":""} onClick={()=>setAudience("first")}>FY / First year</button></div>
     <div className="eh-calendar-layout">
       <div className="eh-calendar-card">
-        <div className="eh-calendar-top"><div><span>ACADEMIC YEAR 2026—27</span><h3>{MONTHS[month]} <b>{year}</b></h3></div><div className="eh-month-nav"><button onClick={() => changeMonth(-1)} disabled={month === 0} aria-label="Previous month">←</button><button onClick={() => changeMonth(1)} disabled={month === 5} aria-label="Next month">→</button></div></div>
+        <div className="eh-calendar-top"><div><span>ACADEMIC YEAR 2026—27</span><h3>{MONTHS[month]} <b>{year}</b></h3></div><div className="eh-month-nav"><button onClick={() => changeMonth(-1)} disabled={month === 0} aria-label="Previous month">←</button><button onClick={() => changeMonth(1)} disabled={month === 11} aria-label="Next month">→</button></div></div>
         <div className="eh-month-progress"><i style={{ width: ((month + 1) / 6 * 100) + "%" }} /></div>
         {view === "month" ? <div className="eh-calendar-grid">
           {WEEKDAYS.map(day => <div className="eh-weekday" key={day}>{day}</div>)}
           {cells.map((day, index) => { const dayEvents = day ? eventsOnDay(day) : []; return <button key={index} disabled={!day} className={"eh-day" + (day === selectedDay ? " selected" : "") + (!day ? " blank" : "") + (dayEvents.length ? " has-events" : "")} onClick={() => setSelectedDay(day)}>{day && <><span>{day}</span><i className={dayEvents.length ? "eh-day-marked" : ""} />{dayEvents.length>0&&<small>{dayEvents.length}</small>}</>}</button>; })}
         </div> : <div className="eh-agenda-list">{monthEvents.length ? monthEvents.map(event=><button key={event.id} className="eh-agenda-row" onClick={()=>{setSelectedDay(Number(event.start.slice(8,10)));setView("month");}}><span className={"eh-agenda-date eh-key-"+event.category}>{eventDateLabel(event)}</span><span><strong>{event.title}</strong><small>{event.audience}</small></span><i>→</i></button>) : <div className="eh-agenda-empty">No scheduled entries in this month.</div>}</div>}
-        <div className="eh-calendar-foot"><span>MONTH {String(month + 1).padStart(2, "0")} OF 06</span><span>JANUARY — JUNE 2027</span></div>
+        <div className="eh-calendar-foot"><span>MONTH {String(month + 1).padStart(2, "0")} OF 12</span><span>JANUARY — DECEMBER 2027</span></div>
       </div>
       <aside className="eh-side-panel">
         <div className="eh-side-title"><span>DATE DETAILS</span><b>{selectedDay ? String(selectedDay).padStart(2, "0") + " " + MONTHS[month].slice(0, 3).toUpperCase() : "SELECT A DATE"}</b></div>
@@ -117,10 +134,11 @@ export default function EventsHolidaysCalendar() {
       </aside>
     </div>
 
-    <div className="eh-bottom-grid">
+    <div className="eh-local-notice"><div><span>LOCAL HOLIDAYS · CHHATRAPATI SAMBHAJINAGAR</span><strong>2027 district notification not yet verified</strong><p>The district website currently surfaces an older local-holiday notice (2023), not a 2027 order. No local date has been guessed or added. This section is ready to reflect the Divisional Commissioner / Collector notification when published.</p></div><a href="https://chhatrapatisambhajinagar.maharashtra.gov.in/en/category/news/" target="_blank" rel="noreferrer">Check district notices ↗</a></div>
+  <div className="eh-bottom-grid">
       <section className="eh-upcoming-card"><div className="eh-section-mini"><span>03 / WHAT'S NEXT</span><b>UPCOMING TIMELINE</b></div><div className="eh-empty-timeline"><span>✦</span><div><strong>Key academic dates are now loaded.</strong><p>Use Agenda view to scan each month’s milestones, class tests, practicals, theory examinations, result dates and vacation period.</p></div></div><div className="eh-important-notes"><strong>IMPORTANT ATTENDANCE NOTE</strong><p>The GECA schedule states that attendance is mandatory from the beginning of the semester. Students with less than 75% attendance will not be allowed to attend ISE-I / ISE-II or the End Semester Examination.</p><p>Departments are responsible for completing 90 days of academic activity within the specified term period.</p></div></section>
       <section className="eh-source-card"><span>04 / TRUSTED SOURCE</span><strong>GECA Academic Schedule · Even Semester 2026–27</strong><p>Source: institute-issued academic schedule, pages 1–3. Schedule dates are transcribed as published; cohort-specific dates are kept distinct.</p><a href="https://geca.ac.in/" target="_blank" rel="noreferrer">Visit GECA website ↗</a><small>Government College of Engineering, Chhatrapati Sambhajinagar</small></section>
     </div>
-    <footer className="eh-footnote">GRADLY EVENTS & HOLIDAYS <span>·</span> GECA EVEN SEMESTER 2026—27 <span>·</span> SOURCE: OFFICIAL ACADEMIC SCHEDULE</footer>
+    <footer className="eh-footnote">GRADLY LIVE CALENDAR <span>·</span> 2027 <span>·</span> GECA ACADEMIC SCHEDULE + GOVERNMENT HOLIDAY REFERENCES</footer>
   </section>;
 }
