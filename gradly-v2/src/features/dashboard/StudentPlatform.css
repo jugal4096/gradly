@@ -6201,3 +6201,71 @@
 @media(max-width:700px){.sp-tracker-nova .sp-tracker-nova-hero{grid-template-columns:1fr;min-height:0;padding:25px}.sp-tracker-nova .sp-tracker-nova-orbit{width:220px;margin:0 auto 4px}.sp-tracker-nova .sp-tracker-nova-hero-index{right:14px;bottom:12px}.sp-tracker-nova .sp-tracker-analysis-grid{grid-template-columns:1fr}.sp-tracker-nova .sp-tracker-subject-columns{grid-template-columns:1fr}.sp-tracker-nova .sp-tracker-subject-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.sp-tracker-nova{gap:12px}.sp-tracker-nova .sp-tracker-nova-hero{padding:21px;border-radius:21px}.sp-tracker-nova .sp-tracker-nova-hero h1{font-size:42px}.sp-tracker-nova .sp-tracker-overview{gap:8px}.sp-tracker-nova .sp-tracker-score,.sp-tracker-nova .sp-tracker-stat{padding:13px;min-height:130px;border-radius:16px}.sp-tracker-nova .sp-tracker-stat strong{font-size:24px}.sp-tracker-nova .sp-tracker-chart-head{flex-wrap:wrap}.sp-tracker-nova .sp-tracker-chart-head h2{font-size:19px}.sp-tracker-nova .sp-tracker-chart-switch button{padding:9px 10px}.sp-tracker-nova .sp-tracker-journey-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-tracker-nova .sp-tracker-chart-foot{align-items:flex-start;flex-direction:column}.sp-tracker-nova .sp-tracker-semester-select{width:100%}}
 @media(prefers-reduced-motion:reduce){.sp-tracker-nova .sp-tracker-nova-orbit-ring.ring-one{animation:none}.sp-tracker-nova .sp-tracker-journey-step{transition:none}}
+
+
+/* Polished semester comparison bars — shared by SGPA and CGPA trackers */
+.sp-tracker-nova .sp-tracker-bars-polished{
+  position:relative;display:flex;align-items:stretch;justify-content:flex-start;gap:clamp(12px,2.2vw,25px);
+  min-height:330px;height:330px;overflow-x:auto;overflow-y:hidden;padding:20px 18px 12px;
+  border:1px solid #e3e7f0;border-radius:20px;
+  background:repeating-linear-gradient(to top,transparent 0,transparent 51px,#e5e9f1 52px),linear-gradient(180deg,#fbfcff,#f5f7fc);
+  scrollbar-width:thin;scrollbar-color:#c5cfe9 transparent
+}
+.sp-tracker-nova .sp-tracker-bars-polished:before{
+  content:"";position:absolute;left:18px;right:18px;bottom:57px;height:1px;background:#cfd6e5
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item{
+  position:relative;z-index:1;flex:1 0 76px;max-width:120px;min-width:76px;height:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:9px;
+  padding:0 4px;transition:transform .2s ease
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item:hover{transform:translateY(-4px)}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-value{
+  display:flex;align-items:baseline;gap:3px;color:#263653;font:700 12px 'DM Mono',monospace;white-space:nowrap
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-value small{color:#9aa3b4;font:500 8px 'DM Mono',monospace}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail{
+  position:relative;width:min(100%,54px);height:218px;display:flex;align-items:flex-end;overflow:hidden;
+  border-radius:12px 12px 5px 5px;background:linear-gradient(180deg,#e8ecf5,#e1e6f0);
+  box-shadow:inset 0 1px 3px #17243b0c
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail:after{
+  content:"";position:absolute;inset:0;background:repeating-linear-gradient(to top,transparent 0,transparent 42px,#ffffff70 43px);pointer-events:none
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail i{
+  position:relative;z-index:1;display:block;width:100%;min-height:3px;
+  background:linear-gradient(180deg,#8da6ff 0%,#3159e8 100%);border-radius:10px 10px 3px 3px;
+  box-shadow:0 0 20px #3159e82a;transition:height .55s cubic-bezier(.2,.8,.2,1)
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item.is-peak .sp-tracker-bar-rail i{
+  background:linear-gradient(180deg,#ffc08f 0%,#ff784f 100%);box-shadow:0 0 24px #ff784f38
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item.is-low .sp-tracker-bar-rail i{
+  background:linear-gradient(180deg,#a7e5ca 0%,#49ad88 100%);box-shadow:0 0 20px #49ad8833
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item>b{
+  color:#34415a;font:700 9px 'DM Mono',monospace;letter-spacing:.04em;white-space:nowrap
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item>small{
+  min-height:11px;color:#929bad;font:500 8px 'DM Mono',monospace;text-align:center;white-space:nowrap
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item.is-peak:after,
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item.is-low:after{
+  position:absolute;top:1px;padding:3px 6px;border-radius:20px;font:500 7px 'DM Mono',monospace;letter-spacing:.05em
+}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item.is-peak:after{content:"BEST";color:#b64c2e;background:#fff0e7}
+.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item.is-low:after{content:"LOW";color:#197653;background:#e4f5ed}
+.sp-dark-theme .sp-tracker-nova .sp-tracker-bars-polished{
+  border-color:#3b4a64;background:repeating-linear-gradient(to top,transparent 0,transparent 51px,#35445d 52px),linear-gradient(180deg,#1d2b42,#19263b)
+}
+.sp-dark-theme .sp-tracker-nova .sp-tracker-bars-polished:before{background:#50607a}
+.sp-dark-theme .sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-value{color:#edf1fa}
+.sp-dark-theme .sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail{background:linear-gradient(180deg,#34435d,#2a3850)}
+.sp-dark-theme .sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item>b{color:#d7dfed}
+.sp-dark-theme .sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item>small{color:#aab5c8}
+@media(max-width:520px){
+ .sp-tracker-nova .sp-tracker-bars-polished{min-height:300px;height:300px;padding:18px 12px 10px;gap:12px}
+ .sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item{flex-basis:68px;min-width:68px}
+ .sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail{height:190px;width:46px}
+}
+@media(prefers-reduced-motion:reduce){.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item,.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail i{transition:none}}
