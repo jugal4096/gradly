@@ -6269,3 +6269,96 @@
  .sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail{height:190px;width:46px}
 }
 @media(prefers-reduced-motion:reduce){.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item,.sp-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail i{transition:none}}
+
+/* CGPA calculator — dedicated cumulative academic workspace */
+.sp-cgpa-calculator-nova{display:grid;gap:22px;animation:cgpaRise .5s ease both}
+.sp-cgpa-calculator-nova .sp-cgpa-calculator-hero{position:relative;isolation:isolate;overflow:hidden;min-height:210px;padding:34px 38px;border:1px solid #dce5ff;border-radius:28px;background:radial-gradient(circle at 85% 25%,#b8c9ff 0,transparent 28%),radial-gradient(circle at 70% 100%,#ffd8c6 0,transparent 33%),linear-gradient(115deg,#f4f6ff,#fff8f1);box-shadow:0 18px 50px #344e8c12}
+.sp-cgpa-calculator-nova .sp-calc-eyebrow{display:inline-flex;padding:7px 11px;border-radius:30px;background:#e6ebff;color:#3159e8;font:700 9px 'DM Mono',monospace;letter-spacing:.14em}
+.sp-cgpa-calculator-nova .sp-calculator-hero h1{margin:14px 0 8px;color:#17243b;font:700 clamp(34px,5vw,54px)/1 'Space Grotesk',sans-serif;letter-spacing:-.06em}
+.sp-cgpa-calculator-nova .sp-calculator-hero p{max-width:540px;color:#69758d;font-size:13px;line-height:1.7}
+.sp-cgpa-calculator-nova .sp-calc-glow{width:190px;height:190px;right:8%;top:10%;border:1px solid #8ca5ff80;border-radius:50%;box-shadow:0 0 0 22px #8ca5ff12,0 0 0 48px #8ca5ff0c}
+.sp-cgpa-calculator-nova .sp-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sp-cgpa-calculator-nova .sp-metrics article{position:relative;overflow:hidden;padding:19px;border:1px solid #e4e8f1;border-radius:19px;background:linear-gradient(145deg,#fff,#f7f8fd);box-shadow:0 8px 24px #233b6b0a}
+.sp-cgpa-calculator-nova .sp-metrics article span{color:#8a94a8;font:700 8px 'DM Mono',monospace;letter-spacing:.12em}
+.sp-cgpa-calculator-nova .sp-metrics article strong{display:block;margin:11px 0 5px;color:#1b2b49;font:700 30px 'Space Grotesk',sans-serif;letter-spacing:-.05em}
+.sp-cgpa-calculator-nova .sp-metrics article small{color:#78849a;font-size:10px}
+.sp-cgpa-calculator-nova>.sp-card,.sp-cgpa-calculator-nova .sp-cgpa-workspace-grid>.sp-card{border:1px solid #e2e7f1!important;border-radius:23px!important;background:linear-gradient(145deg,#fff,#fafbff)!important;box-shadow:0 12px 35px #233b6b0b!important;padding:clamp(17px,2.5vw,27px)!important}
+.sp-cgpa-calculator-nova .sp-card-head h2{color:#1b2b49;font:700 21px 'Space Grotesk',sans-serif;letter-spacing:-.04em}
+.sp-cgpa-calculator-nova .sp-history-row{display:grid;grid-template-columns:1.2fr .8fr 1fr auto;gap:12px;align-items:center;padding:16px 14px;margin:8px 0;border:1px solid #e8ebf3;border-radius:15px;background:#f9faff;transition:transform .2s,border-color .2s}
+.sp-cgpa-calculator-nova .sp-history-row:hover{transform:translateY(-2px);border-color:#b9c8ff}
+.sp-cgpa-calculator-nova .sp-history-row>b{color:#253653}.sp-cgpa-calculator-nova .sp-history-row>span{color:#8993a6;font-size:11px}.sp-cgpa-calculator-nova .sp-history-row>strong{color:#3159e8;font:700 14px 'DM Mono',monospace}
+.sp-cgpa-edit-semester{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:8px 13px;border:1px solid #cbd6ff;border-radius:999px;background:linear-gradient(120deg,#edf1ff,#f8f9ff);color:#3159e8;font:700 10px 'Plus Jakarta Sans',sans-serif;white-space:nowrap;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s}
+.sp-cgpa-edit-semester:hover{transform:translateY(-2px);background:#3159e8;color:#fff;box-shadow:0 8px 18px #3159e833}
+.sp-cgpa-calculator-nova .sp-cgpa-workspace-grid{gap:18px;align-items:stretch}
+.sp-cgpa-calculator-nova .sp-result{border-radius:23px;background:linear-gradient(145deg,#172b53,#3159e8)!important;box-shadow:0 18px 40px #3159e82c}
+.sp-dark-theme .sp-cgpa-calculator-nova .sp-cgpa-calculator-hero{background:radial-gradient(circle at 85% 25%,#3b4f8b 0,transparent 28%),linear-gradient(115deg,#1b2942,#202c43);border-color:#3b4a64}
+.sp-dark-theme .sp-cgpa-calculator-nova .sp-calculator-hero h1,.sp-dark-theme .sp-cgpa-calculator-nova .sp-card-head h2{color:#f4f6fb}
+.sp-dark-theme .sp-cgpa-calculator-nova .sp-metrics article,.sp-dark-theme .sp-cgpa-calculator-nova>.sp-card,.sp-dark-theme .sp-cgpa-calculator-nova .sp-cgpa-workspace-grid>.sp-card{background:linear-gradient(145deg,#202d43,#19263b)!important;border-color:#3b4a64!important}
+.sp-dark-theme .sp-cgpa-calculator-nova .sp-metrics article strong,.sp-dark-theme .sp-cgpa-calculator-nova .sp-history-row>b{color:#f4f6fb}
+.sp-dark-theme .sp-cgpa-calculator-nova .sp-history-row{background:#19263b;border-color:#3b4a64}
+.sp-dark-theme .sp-cgpa-edit-semester{background:#263657;border-color:#405a92;color:#c4d0ff}
+.sp-dark-theme .sp-cgpa-edit-semester:hover{background:#496cf0;color:#fff}
+
+/* CGPA progress tracker — a clearer, high-contrast analytics workspace */
+.sp-cgpa-tracker-nova{display:grid;gap:20px;animation:cgpaRise .55s ease both}
+.sp-cgpa-tracker-nova>.sp-tracker-overview{display:grid;grid-template-columns:1.25fr repeat(3,minmax(0,1fr));gap:13px}
+.sp-cgpa-tracker-nova .sp-tracker-score,.sp-cgpa-tracker-nova .sp-tracker-stat{position:relative;overflow:hidden;min-height:150px;padding:22px;border:1px solid #e3e8f2;border-radius:22px;background:linear-gradient(145deg,#fff,#f6f8ff)!important;box-shadow:0 12px 30px #243b6b0b}
+.sp-cgpa-tracker-nova .sp-tracker-score{background:radial-gradient(circle at 90% 10%,#9eb5ff70,transparent 35%),linear-gradient(130deg,#1e3260,#3159e8)!important;border:0!important;color:#fff!important}
+.sp-cgpa-tracker-nova .sp-tracker-score>span,.sp-cgpa-tracker-nova .sp-tracker-stat>span{font:700 9px 'DM Mono',monospace;letter-spacing:.13em;color:#9ca9c0}
+.sp-cgpa-tracker-nova .sp-tracker-score>strong{display:block;margin:10px 0 4px;color:#fff;font:700 clamp(38px,5vw,56px)/1 'Space Grotesk',sans-serif;letter-spacing:-.07em}
+.sp-cgpa-tracker-nova .sp-tracker-score>small{color:#d7e0ff;font-size:11px}
+.sp-cgpa-tracker-nova .sp-tracker-score-meter{height:7px;margin-top:18px;border-radius:20px;background:#ffffff35;overflow:hidden}
+.sp-cgpa-tracker-nova .sp-tracker-score-meter i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#ffc18f,#fff)}
+.sp-cgpa-tracker-nova .sp-tracker-stat>strong{display:block;margin:14px 0 4px;color:#1b2b49;font:700 clamp(25px,3vw,34px) 'Space Grotesk',sans-serif;letter-spacing:-.055em}
+.sp-cgpa-tracker-nova .sp-tracker-stat>small{display:block;color:#77839a;font-size:10px}
+.sp-cgpa-tracker-nova .sp-tracker-stat>b{display:block;margin-top:14px;color:#3159e8;font:700 8px 'DM Mono',monospace;letter-spacing:.07em;text-transform:uppercase}
+.sp-cgpa-tracker-nova .sp-tracker-analysis-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sp-cgpa-tracker-nova .sp-tracker-analysis-grid>.sp-card,.sp-cgpa-tracker-nova>.sp-card{min-width:0;padding:clamp(18px,2.4vw,27px)!important;border:1px solid #e2e7f1!important;border-radius:23px!important;background:linear-gradient(145deg,#fff,#fafbff)!important;box-shadow:0 12px 35px #233b6b0b!important}
+.sp-cgpa-tracker-nova .sp-tracker-chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.sp-cgpa-tracker-nova .sp-tracker-chart-head h2,.sp-cgpa-tracker-nova .sp-tracker-analysis-grid h2{margin:8px 0;color:#1b2b49;font:700 clamp(19px,2.5vw,25px) 'Space Grotesk',sans-serif;letter-spacing:-.045em}
+.sp-cgpa-tracker-nova .sp-tracker-chart-head p{max-width:600px;color:#78849a;font-size:11px;line-height:1.6}
+.sp-cgpa-tracker-nova .sp-tracker-chart-wrap{width:100%;min-width:0;overflow:hidden;padding:clamp(10px,2vw,20px);border:1px solid #e0e6f2;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,#eaf0ff,transparent 68%),#f8faff}
+.sp-cgpa-tracker-nova .sp-cgpa-tracker-chart-wrap .sp-tracker-svg{display:block;width:100%;height:auto;min-height:210px;max-height:360px;overflow:visible}
+.sp-cgpa-tracker-nova .sp-tracker-gridline{stroke:#dce4f2;stroke-dasharray:3 6}
+.sp-cgpa-tracker-nova .sp-tracker-axis-label{fill:#71809a;font:600 10px 'DM Mono',monospace}
+.sp-cgpa-tracker-nova .sp-tracker-line{stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 5px 7px #3159e82a)}
+.sp-cgpa-tracker-nova .sp-tracker-area{opacity:.9}
+.sp-cgpa-tracker-nova .sp-tracker-point{r:6;stroke-width:3;filter:drop-shadow(0 3px 5px #3159e833)}
+.sp-cgpa-tracker-nova .sp-tracker-value{fill:#1b2b49;stroke:#f8faff;stroke-width:4px;font:700 10px 'DM Mono',monospace}
+.sp-cgpa-tracker-nova .sp-tracker-chart-caption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 5px 0;color:#77839a;font:600 9px 'DM Mono',monospace}
+.sp-cgpa-tracker-nova .sp-tracker-chart-switch{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.sp-cgpa-tracker-nova .sp-tracker-chart-switch button{padding:10px 15px;border:1px solid #dce3f0;border-radius:999px;background:#f6f8fd;color:#65728a;font:700 10px 'Plus Jakarta Sans',sans-serif}
+.sp-cgpa-tracker-nova .sp-tracker-chart-switch button.active{background:#3159e8;border-color:#3159e8;color:#fff;box-shadow:0 8px 18px #3159e82d}
+.sp-cgpa-tracker-nova .sp-tracker-bars-polished{min-height:340px;height:340px;padding:22px 18px 14px;gap:clamp(10px,2vw,24px);border-radius:20px;background:repeating-linear-gradient(to top,transparent 0,transparent 55px,#e3e9f3 56px),linear-gradient(180deg,#fbfcff,#f2f5fc)}
+.sp-cgpa-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item{flex-basis:84px;min-width:84px;max-width:130px}
+.sp-cgpa-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail{height:225px;width:min(100%,58px)}
+.sp-cgpa-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail i{background:linear-gradient(180deg,#92aaff,#3159e8)}
+.sp-cgpa-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-value{font-size:12px}
+.sp-cgpa-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item>b{font-size:9px}
+.sp-cgpa-tracker-nova .sp-tracker-table-wrap{width:100%;overflow-x:auto;border:1px solid #e4e9f2;border-radius:16px}
+.sp-cgpa-tracker-nova .sp-tracker-table{width:100%;min-width:820px;border-collapse:separate;border-spacing:0;background:#fff}
+.sp-cgpa-tracker-nova .sp-tracker-table th{padding:14px 12px;background:#f3f6fd;color:#7c899f;font:700 8px 'DM Mono',monospace;letter-spacing:.09em;white-space:nowrap}
+.sp-cgpa-tracker-nova .sp-tracker-table td{padding:13px 12px;border-top:1px solid #edf0f5;color:#65728a;font-size:10px;white-space:nowrap}
+.sp-cgpa-tracker-nova .sp-tracker-table td strong{color:#3159e8;font:700 12px 'DM Mono',monospace}
+.sp-cgpa-tracker-nova .sp-tracker-actions{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:18px;padding:18px;border-radius:17px;background:linear-gradient(110deg,#eef2ff,#fff3ed)}
+.sp-cgpa-tracker-nova .sp-tracker-actions b{color:#263653;font-size:11px}.sp-cgpa-tracker-nova .sp-tracker-actions p{margin-top:4px;color:#78849a;font-size:10px}
+.sp-cgpa-tracker-nova .sp-tracker-insight{padding:13px 0;border-color:#edf0f5}
+.sp-cgpa-tracker-nova .sp-tracker-insight b{color:#263653;font-size:11px}.sp-cgpa-tracker-nova .sp-tracker-insight p{color:#78849a;font-size:10px;line-height:1.6}
+.sp-cgpa-tracker-nova .sp-tracker-extreme{border:1px solid #e7ebf4;border-radius:17px;background:#f7f9ff;padding:20px}
+.sp-cgpa-tracker-nova .sp-tracker-extreme>strong{color:#3159e8;font:700 36px 'Space Grotesk',sans-serif}
+.sp-cgpa-tracker-nova .sp-tracker-extreme>p{color:#78849a;font-size:10px;line-height:1.65}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-score,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-stat,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-analysis-grid>.sp-card,.sp-dark-theme .sp-cgpa-tracker-nova>.sp-card{background:#202d43!important;border-color:#3b4a64!important}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-score{background:linear-gradient(130deg,#263d72,#496cf0)!important}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-stat>strong,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-chart-head h2,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-analysis-grid h2,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-insight b,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-actions b{color:#f4f6fb}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-chart-wrap,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-bars-polished,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-extreme,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-table{background:#19263b!important;border-color:#3b4a64}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-gridline{stroke:#40506a}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-axis-label,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-chart-head p,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-insight p,.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-extreme>p{fill:#aab5c8;color:#aab5c8}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-value{fill:#f4f6fb;stroke:#19263b}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-table th{background:#26354e;color:#b4bfd2}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-table td{border-color:#34445e;color:#b4bfd2}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-actions{background:linear-gradient(110deg,#263657,#3c3040)}
+@keyframes cgpaRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:1000px){.sp-cgpa-tracker-nova>.sp-tracker-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-cgpa-calculator-nova .sp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.sp-cgpa-tracker-nova>.sp-tracker-overview,.sp-cgpa-tracker-nova .sp-tracker-analysis-grid{grid-template-columns:1fr}.sp-cgpa-tracker-nova .sp-tracker-score,.sp-cgpa-tracker-nova .sp-tracker-stat{min-height:130px}.sp-cgpa-tracker-nova .sp-cgpa-tracker-chart-wrap .sp-tracker-svg{min-height:170px}.sp-cgpa-calculator-nova .sp-cgpa-workspace-grid{grid-template-columns:1fr}.sp-cgpa-calculator-nova .sp-history-row{grid-template-columns:1fr 1fr;gap:8px}.sp-cgpa-calculator-nova .sp-history-row .sp-cgpa-edit-semester{grid-column:1/-1;justify-self:start}}
+@media(max-width:460px){.sp-cgpa-calculator-nova .sp-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sp-cgpa-calculator-nova .sp-metrics article{padding:13px}.sp-cgpa-calculator-nova .sp-metrics article strong{font-size:24px}.sp-cgpa-calculator-nova .sp-calculator-hero{padding:23px!important}.sp-cgpa-tracker-nova .sp-tracker-chart-wrap{padding:8px}.sp-cgpa-tracker-nova .sp-tracker-bars-polished{height:300px;min-height:300px;padding:15px 10px}.sp-cgpa-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item{min-width:70px;flex-basis:70px}.sp-cgpa-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail{height:190px;width:46px}}
+@media(prefers-reduced-motion:reduce){.sp-cgpa-calculator-nova,.sp-cgpa-tracker-nova{animation:none}.sp-cgpa-calculator-nova .sp-history-row,.sp-cgpa-edit-semester{transition:none}}
