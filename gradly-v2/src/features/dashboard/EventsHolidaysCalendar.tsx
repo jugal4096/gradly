@@ -43,14 +43,14 @@ const EVENTS: CalendarEvent[] = [
   { id:"re-result", title:"Result declaration after Open House", start:"2027-06-15", category:"academic", audience:"All cohorts" },
   { id:"vacation", title:"Student vacation period", start:"2027-04-20", end:"2027-06-30", category:"holiday", audience:"All cohorts", detail:"Student vacation period as specified in the GECA academic schedule." },
   { id:"next-semester", title:"Instructions start · Next semester", start:"2027-07-01", category:"academic", audience:"All cohorts" },
-  { id:"gov-republic", title:"Republic Day", start:"2027-01-26", category:"publicHoliday", audience:"All cohorts", detail:"2027 Central Government offices in Maharashtra reference; confirm GECA closure." },
+  { id:"gov-republic", title:"Republic Day", start:"2027-01-26", category:"publicHoliday", audience:"All cohorts", detail:"2027 Central Government offices (Pune circular) reference; confirm GECA closure." },
   { id:"gov-eid-fitr", title:"Id-ul-Fitr (Ramzan Id)", start:"2027-03-10", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices reference; subject to moon sighting and applicable notification." },
-  { id:"gov-holi", title:"Holi (Dhulivandan)", start:"2027-03-23", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices in Maharashtra reference; verify State/GECA order." },
-  { id:"gov-good-friday", title:"Good Friday", start:"2027-03-26", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices in Maharashtra reference; verify State/GECA order." },
-  { id:"gov-gudi-padwa", title:"Gudi Padwa", start:"2027-04-07", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices in Maharashtra reference; verify State/GECA order." },
-  { id:"gov-mahavir", title:"Mahavir Jayanti", start:"2027-04-19", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices in Maharashtra reference; verify State/GECA order." },
+  { id:"gov-holi", title:"Holi (Dhulivandan)", start:"2027-03-23", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices (Pune circular) reference; verify State/GECA order." },
+  { id:"gov-good-friday", title:"Good Friday", start:"2027-03-26", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices (Pune circular) reference; verify State/GECA order." },
+  { id:"gov-gudi-padwa", title:"Gudi Padwa", start:"2027-04-07", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices (Pune circular) reference; verify State/GECA order." },
+  { id:"gov-mahavir", title:"Mahavir Jayanti", start:"2027-04-19", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices (Pune circular) reference; verify State/GECA order." },
   { id:"gov-bakri-eid", title:"Id-ul-Zuha (Bakri Id)", start:"2027-05-17", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices reference; subject to moon sighting and applicable notification." },
-  { id:"gov-buddha", title:"Buddha Purnima", start:"2027-05-20", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices in Maharashtra reference; verify State/GECA order." },
+  { id:"gov-buddha", title:"Buddha Purnima", start:"2027-05-20", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices (Pune circular) reference; verify State/GECA order." },
   { id:"gov-muharram", title:"Muharram", start:"2027-06-16", category:"publicHoliday", audience:"All cohorts", detail:"Central Government offices reference; subject to moon sighting and applicable notification." },
   { id:"gov-independence-milad", title:"Independence Day · Id-e-Milad", start:"2027-08-15", category:"publicHoliday", audience:"All cohorts", detail:"Both occasions fall on this date in the 2027 Central Government offices list." },
   { id:"gov-janmashtami", title:"Janmashtami", start:"2027-08-25", category:"publicHoliday", audience:"All cohorts" },
@@ -104,14 +104,14 @@ export default function EventsHolidaysCalendar() {
 
     <div className="eh-status-banner">
       <span className="eh-status-icon">✓</span>
-      <div><strong>Based on GECA’s official Even Semester Academic Schedule 2026–27</strong><p>Public holidays are shown from the 2027 Central Government offices list for Maharashtra as a reference only. Maharashtra State and Chhatrapati Sambhajinagar local closure orders are not yet verified for 2027; check institute/district notices before treating a date as a GECA holiday.</p></div>
+      <div><strong>Based on GECA’s official Even Semester Academic Schedule 2026–27</strong><p>Public holidays are shown from the 2027 Central Government offices (Pune circular) as a reference only. Maharashtra State and Chhatrapati Sambhajinagar local closure orders are not yet verified for 2027; check institute/district notices before treating a date as a GECA holiday.</p></div>
       <span className="eh-status-tag">SOURCE VERIFIED</span>
     </div>
 
     <div className="eh-stat-grid">
       <article><span>ACADEMIC MILESTONES</span><strong>{visibleEvents.filter(e=>e.category==="academic").length}</strong><small>Published schedule entries</small></article>
       <article><span>EXAMINATION WINDOWS</span><strong>{visibleEvents.filter(e=>e.category==="exam").length}</strong><small>Class tests, practicals & ESE</small></article>
-      <article><span>PUBLIC HOLIDAY REFERENCES</span><strong>16</strong><small>Central Government offices · 2027</small></article>
+      <article><span>PUBLIC HOLIDAY REFERENCES</span><strong>16</strong><small>Central Govt · Pune circular · 2027</small></article>
       <article><span>SEMESTER RESUMES</span><strong>01 JUL</strong><small>Next semester instructions</small></article>
     </div>
 
@@ -137,7 +137,7 @@ export default function EventsHolidaysCalendar() {
     <div className="eh-local-notice"><div><span>LOCAL HOLIDAYS · CHHATRAPATI SAMBHAJINAGAR</span><strong>2027 district notification not yet verified</strong><p>The district website currently surfaces an older local-holiday notice (2023), not a 2027 order. No local date has been guessed or added. This section is ready to reflect the Divisional Commissioner / Collector notification when published.</p></div><a href="https://chhatrapatisambhajinagar.maharashtra.gov.in/en/category/news/" target="_blank" rel="noreferrer">Check district notices ↗</a></div>
   <div className="eh-bottom-grid">
       <section className="eh-upcoming-card"><div className="eh-section-mini"><span>03 / WHAT'S NEXT</span><b>UPCOMING TIMELINE</b></div><div className="eh-empty-timeline"><span>✦</span><div><strong>Key academic dates are now loaded.</strong><p>Use Agenda view to scan each month’s milestones, class tests, practicals, theory examinations, result dates and vacation period.</p></div></div><div className="eh-important-notes"><strong>IMPORTANT ATTENDANCE NOTE</strong><p>The GECA schedule states that attendance is mandatory from the beginning of the semester. Students with less than 75% attendance will not be allowed to attend ISE-I / ISE-II or the End Semester Examination.</p><p>Departments are responsible for completing 90 days of academic activity within the specified term period.</p></div></section>
-      <section className="eh-source-card"><span>04 / TRUSTED SOURCE</span><strong>GECA Academic Schedule · Even Semester 2026–27</strong><p>Academic dates: GECA-issued schedule, pages 1–3. Public holidays: Central Government offices in Maharashtra, 2027 circular. This is a reference list, not a Maharashtra State or GECA closure order.</p><a href="https://geca.ac.in/" target="_blank" rel="noreferrer">Visit GECA website ↗</a><a href="https://www.passportindia.gov.in/AppOnlineProject/pdf/CIRCULAR_RPO_PUNE.pdf" target="_blank" rel="noreferrer">View 2027 Central Government holiday circular ↗</a><a href="https://finance.maharashtra.gov.in/en/notice/maharashtra-holidays/" target="_blank" rel="noreferrer">Maharashtra Finance Department holiday notices ↗</a><small>Government College of Engineering, Chhatrapati Sambhajinagar</small></section>
+      <section className="eh-source-card"><span>04 / TRUSTED SOURCE</span><strong>GECA Academic Schedule · Even Semester 2026–27</strong><p>Academic dates: GECA-issued schedule, pages 1–3. Public holidays: Central Government offices (Pune circular), 2027 circular. This is a reference list, not a Maharashtra State or GECA closure order.</p><a href="https://geca.ac.in/" target="_blank" rel="noreferrer">Visit GECA website ↗</a><a href="https://www.passportindia.gov.in/AppOnlineProject/pdf/CIRCULAR_RPO_PUNE.pdf" target="_blank" rel="noreferrer">View 2027 Central Government holiday circular ↗</a><a href="https://finance.maharashtra.gov.in/en/notice/maharashtra-holidays/" target="_blank" rel="noreferrer">Maharashtra Finance Department holiday notices ↗</a><small>Government College of Engineering, Chhatrapati Sambhajinagar</small></section>
     </div>
     <footer className="eh-footnote">GRADLY LIVE CALENDAR <span>·</span> 2027 <span>·</span> GECA ACADEMIC SCHEDULE + GOVERNMENT HOLIDAY REFERENCES</footer>
   </section>;
