@@ -35,3 +35,21 @@
 .eh-important-notes>strong{font-size:8px;letter-spacing:1px;color:#e8c58c}
 .eh-important-notes p{font-size:9px;line-height:1.65;color:#a39bb5;margin:7px 0 0}
 @media(max-width:650px){.eh-audience-switch{align-items:flex-start}.eh-audience-switch>span{width:100%}.eh-audience-switch button{font-size:8px;padding:7px 9px}.eh-agenda-row{grid-template-columns:66px minmax(0,1fr) 10px;gap:7px;padding:8px}.eh-agenda-date{font-size:7px}}
+
+
+/* Public holidays are intentionally red so they stand apart from academic milestones. */
+.eh-key-holiday,.eh-key-publicHoliday{background:#ef626b!important}
+.eh-agenda-date.eh-key-publicHoliday{background:#54252d;color:#ffb2b6}
+.eh-detail-category.eh-key-publicHoliday{color:#ff858d}
+.eh-day.has-holiday{border-color:#713b43;background:linear-gradient(145deg,#28171f,#171321)}
+.eh-day.has-holiday i{background:#ef626b;opacity:1;box-shadow:0 0 8px #ef626b77}
+.eh-day.has-holiday small{color:#ff9ba1}
+.eh-day.has-holiday.selected{border-color:#ff777f;background:linear-gradient(145deg,#67323c,#34202d)}
+.eh-local-notice{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:15px 0;padding:17px 19px;border:1px solid #63363d;border-radius:13px;background:linear-gradient(110deg,#3a1e2755,#171321)}
+.eh-local-notice>div{min-width:0}
+.eh-local-notice span{display:block;font-size:8px;letter-spacing:1.2px;font-weight:800;color:#ff9299}
+.eh-local-notice strong{display:block;margin-top:7px;font:700 12px Manrope;color:#ffdadd}
+.eh-local-notice p{margin:5px 0 0;font-size:9px;line-height:1.65;color:#c3a3a8}
+.eh-local-notice a{flex-shrink:0;color:#ffadb2;font-size:9px;font-weight:700;text-decoration:none}
+.eh-local-notice a:hover{text-decoration:underline}
+@media(max-width:650px){.eh-local-notice{align-items:flex-start;flex-direction:column}}
