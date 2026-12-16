@@ -14,7 +14,6 @@ const FILTERS: { id: CalendarFilter; label: string; color: string }[] = [
 
 export default function EventsHolidaysCalendar() {
   const [month, setMonth] = useState(0);
-  const [filter, setFilter] = useState<CalendarFilter>("all");
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [view, setView] = useState<"month" | "agenda">("month");
   const year = 2027;
