@@ -511,7 +511,7 @@ export default function StudentOnlineResultSync({
         <div className="sp-online-result-heading"><span>GECA · RESULT IMPORT</span><h3>{reExamTargetCourseCode ? "Update your failed subject" : reExamMode ? "Fetch your re-examination marks" : "Select an examination session"}</h3>{reExamTargetCourseCode&&<div className="sp-reexam-subject-callout"><b>! Backlog subject selected</b><strong>{subjects.find(subject=>normalizeCourseCode(subject.courseCode)===normalizeCourseCode(reExamTargetCourseCode))?.name||reExamTargetCourseCode}</strong><span>Choose Regular ESE or RE-ESE below. Gradly will update only this failed subject and leave your other grades untouched.</span></div>}<p>Choose the examination in which you appeared for Semester {selectedSemester}. We’ll scan its linked department result PDFs for enrollment <b>{enrollmentNumber}</b>. Review the official GECA result before applying grades to your student workspace.</p></div>
         <button type="button" onClick={() => { if (reExamTargetCourseCode) onCancelReExam?.(); setReExamMode(false); setExamTypeSelected(false); setOpen(false); }} aria-label="Close online result archive">×</button>
       </div>
-      {Boolean(loadingSessionId) && createPortal(<div className="sp-online-loading-backdrop" role="presentation">
+      {(Boolean(loadingSessionId) || loadingSessions) && createPortal(<div className="sp-online-loading-backdrop" role="presentation">
         <div className="sp-online-loading-dialog" role="status" aria-live="polite" aria-label={loadingSessions ? "Loading GECA examination archive" : "Scanning GECA result PDFs"}>
           <div className="sp-online-loader-art" aria-hidden="true">
             <span className="sp-online-loader-orbit sp-online-loader-orbit-one" />
