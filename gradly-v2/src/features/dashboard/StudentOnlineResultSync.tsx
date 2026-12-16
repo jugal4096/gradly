@@ -56,13 +56,15 @@ type Props = {
   enrollmentNumber: string;
   selectedSemester: number;
   subjects: StudentSubject[];
+  hasUnsavedProgress: boolean;
+  onSaveProgress: () => void;
   reExamTargetCourseCode?: string;
   onCancelReExam?: () => void;
   onApply: (semester: number, grades: ResultGrade[], sessionTitle: string, documentTitle: string, sourceUrl: string, attemptNumber: number) => boolean | void | Promise<boolean | void>;
 };
 
 export default function StudentOnlineResultSync({
-  apiBase, curriculumId, getIdToken, enrollmentNumber, selectedSemester, subjects, reExamTargetCourseCode, onCancelReExam, onApply,
+  apiBase, curriculumId, getIdToken, enrollmentNumber, selectedSemester, subjects, hasUnsavedProgress, onSaveProgress, reExamTargetCourseCode, onCancelReExam, onApply,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [sessions, setSessions] = useState<ResultSession[]>(() => { try { const cached=JSON.parse(sessionStorage.getItem("gradly_geca_exam_sessions_cache_v1")||"null"); return cached&&cached.expiresAt>Date.now()&&Array.isArray(cached.sessions)?cached.sessions:[]; } catch { return []; } });
@@ -73,6 +75,7 @@ export default function StudentOnlineResultSync({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [pendingExamType, setPendingExamType] = useState<"regular"|"reese"|null>(null);
   const activeRequest = useRef<AbortController | null>(null);
   const loadingSession = sessions.find(session => session.id === loadingSessionId);
   const [catalogue, setCatalogue] = useState<{ code: string; name: string; credits: number; courseType?: string }[]>([]);
@@ -528,7 +531,8 @@ export default function StudentOnlineResultSync({
           {!showCancelConfirm ? <button type="button" className="sp-online-cancel-fetch" onClick={() => setShowCancelConfirm(true)}>Cancel fetching</button> : <div className="sp-online-cancel-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sp-online-cancel-title"><strong id="sp-online-cancel-title">Stop fetching?</strong><p>The current request will be cancelled. Any results already loaded will remain unchanged.</p><div><button type="button" onClick={() => setShowCancelConfirm(false)}>Continue fetching</button><button type="button" onClick={() => { activeRequest.current?.abort(); activeRequest.current = null; setShowCancelConfirm(false); setLoadingSessions(false); setLoadingSessionId(""); setNotice("Fetching was cancelled. No grades were applied."); }}>Stop fetching</button></div></div>}
         </div>
       </div>, document.body)}
-<div className="sp-online-exam-type-picker" role="group" aria-label="Select an examination type"><span>SELECT AN EXAMINATION TYPE</span><div><button type="button" className={examTypeSelected&&!reExamMode?"active":""} aria-pressed={examTypeSelected&&!reExamMode} onClick={()=>{setReExamMode(false);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");void loadSessions();}}>REGULAR EXAM <small>ESE sessions</small></button><button type="button" className={examTypeSelected&&reExamMode?"active":""} aria-pressed={examTypeSelected&&reExamMode} onClick={()=>{setReExamMode(true);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");void loadSessions();}}>RE-ESE <small>Backlog / re-examination</small></button></div></div>
+<div className="sp-online-exam-type-picker" role="group" aria-label="Select an examination type"><span>SELECT AN EXAMINATION TYPE</span><div><button type="button" className={examTypeSelected&&!reExamMode?"active":""} aria-pressed={examTypeSelected&&!reExamMode} onClick={()=>{if(reExamMode&&hasUnsavedProgress){setPendingExamType("regular");return;} {setPendingExamType(null);setReExamMode(false);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");void loadSessions();}}}>REGULAR EXAM <small>ESE sessions</small></button><button type="button" className={examTypeSelected&&reExamMode?"active":""} aria-pressed={examTypeSelected&&reExamMode} onClick={()=>{if(!reExamMode&&hasUnsavedProgress){setPendingExamType("reese");return;} {setPendingExamType(null);setReExamMode(true);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");void loadSessions();}}}>RE-ESE <small>Backlog / re-examination</small></button></div></div>
+      {pendingExamType && <div className="sp-online-progress-confirm-backdrop" role="presentation"><section className="sp-online-progress-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sp-online-progress-confirm-title"><span>UNSAVED SEMESTER WORK</span><h3 id="sp-online-progress-confirm-title">Leaving this examination type?</h3><p>Your Semester {selectedSemester} grade-entry progress has not been saved. Save it as a draft to keep it on this device and use it for complete analysis later.</p><div className="sp-online-progress-confirm-actions"><button type="button" className="sp-online-progress-save" onClick={()=>{onSaveProgress(); {setPendingExamType(null);setReExamMode(pendingExamType==="reese"?true:false);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");void loadSessions();}}}>Save Progress</button><button type="button" className="sp-online-progress-later" onClick={()=>{ {setPendingExamType(null);setReExamMode(pendingExamType==="reese"?true:false);setExamTypeSelected(true);setSelectedSessionId("");setScan(null);setError("");setNotice("");void loadSessions();} }}>Save Later</button><button type="button" className="sp-online-progress-cancel" onClick={()=>setPendingExamType(null)}>Stay here</button></div><small>Save Later continues without creating a draft. Your unsaved edits are not added to your academic record.</small></section></div>}
       {loadingSessions && <p className="sp-online-result-muted">Loading the current examination list from GECA…</p>}
       {!loadingSessions && examTypeSelected && sessions.length>0 && visibleSessions.length===0 && <p className="sp-online-result-muted">{reExamMode ? "No re-examination sessions are currently listed in the GECA archive." : "No regular ESE examination sessions are currently listed in the GECA archive."}</p>}
       {error && <p className="sp-online-result-error" role="alert">{error}</p>}{catalogueLoading && <p className="sp-online-result-muted" role="status">Loading your full curriculum catalogue before enabling result review…</p>}{catalogueError && <p className="sp-online-result-error" role="alert">Curriculum catalogue unavailable. Result scanning is paused to prevent existing subjects being incorrectly registered as new: {catalogueError}</p>}
