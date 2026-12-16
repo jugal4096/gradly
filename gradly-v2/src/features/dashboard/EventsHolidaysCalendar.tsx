@@ -68,7 +68,9 @@ export default function EventsHolidaysCalendar() {
   const cells = useMemo(() => [...Array(firstOffset).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)], [firstOffset, daysInMonth]);
   const eventsOnDay = (day: number) => visibleEvents.filter(e => e.start <= dateKey(day, month) && (e.end || e.start) >= dateKey(day, month));
   const selectedEvents = selectedDay ? eventsOnDay(selectedDay) : [];
-  const monthStart = dateKey(1, month);\n  const monthEnd = dateKey(daysInMonth, month);\n  const monthEvents = visibleEvents.filter(e => e.start <= monthEnd && (e.end || e.start) >= monthStart);
+  const monthStart = dateKey(1, month);
+  const monthEnd = dateKey(daysInMonth, month);
+  const monthEvents = visibleEvents.filter(e => e.start <= monthEnd && (e.end || e.start) >= monthStart);
   const changeMonth = (direction: number) => { setMonth(current => Math.max(0, Math.min(5, current + direction))); setSelectedDay(null); };
 
   return <section className="eh-page">
