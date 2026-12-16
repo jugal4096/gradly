@@ -865,7 +865,25 @@ export default function StudentPlatform() {
     acc.push({semester:row.semester,sgpa:row.sgpa,credits:row.credits,cumulativeCredits,weightedPoints,cgpa:cumulativeCredits?weightedPoints/cumulativeCredits:0});
     return acc;
   },[] as {semester:number;sgpa:number;credits:number;cumulativeCredits:number;weightedPoints:number;cgpa:number}[]);
-  const cgpaTrackerDisplayRows=cgpaTrackerPeriod==="semester"?cgpaCumulativeRows:cgpaCumulativeRows.filter((row,index,rows)=>index===rows.length-1||Math.ceil(row.semester/2)!==Math.ceil(rows[index+1].semester/2));
+  // Year-wise view combines Semester 1+2, 3+4, 5+6 and 7+8.
+  // Each point is the cumulative credit-weighted CGPA at the end of that academic year.
+  const cgpaYearlyRows=cgpaCumulativeRows.reduce((years,row)=>{
+    const academicYear=Math.ceil(row.semester/2);
+    const previous=years.length?years[years.length-1]:null;
+    if(previous&&previous.academicYear===academicYear){
+      previous.semester=row.semester;
+      previous.sgpa=row.sgpa;
+      previous.credits+=row.credits;
+      previous.yearWeightedPoints+=row.sgpa*row.credits;
+      previous.cumulativeCredits=row.cumulativeCredits;
+      previous.weightedPoints=row.weightedPoints;
+      previous.cgpa=row.cgpa;
+    }else{
+      years.push({academicYear,semester:row.semester,sgpa:row.sgpa,credits:row.credits,yearWeightedPoints:row.sgpa*row.credits,cumulativeCredits:row.cumulativeCredits,weightedPoints:row.weightedPoints,cgpa:row.cgpa});
+    }
+    return years;
+  },[] as {academicYear:number;semester:number;sgpa:number;credits:number;yearWeightedPoints:number;cumulativeCredits:number;weightedPoints:number;cgpa:number}[]);
+  const cgpaTrackerDisplayRows=cgpaTrackerPeriod==="semester"?cgpaCumulativeRows:cgpaYearlyRows;
   const cgpaTrackerDisplayPeak=cgpaTrackerDisplayRows.reduce<(typeof cgpaTrackerDisplayRows)[number]|null>((best,row)=>!best||row.cgpa>best.cgpa?row:best,null);
   const cgpaTrackerDisplayLow=cgpaTrackerDisplayRows.reduce<(typeof cgpaTrackerDisplayRows)[number]|null>((worst,row)=>!worst||row.cgpa<worst.cgpa?row:worst,null);
   const cgpaTrackerPeak=cgpaCumulativeRows.reduce<(typeof cgpaCumulativeRows)[number]|null>((best,row)=>!best||row.cgpa>best.cgpa?row:best,null);
