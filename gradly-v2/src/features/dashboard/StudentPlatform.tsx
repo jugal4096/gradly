@@ -857,7 +857,13 @@ export default function StudentPlatform() {
   const trackerConsistency = Math.sqrt(trackerVariance);
   const trackerBestChange = trackerRows.slice(1).reduce<{change:number;from:number;to:number}|null>((best,row,index)=>{const change=row.sgpa-trackerRows[index].sgpa;return !best||change>best.change?{change,from:trackerRows[index].semester,to:row.semester}:best;},null);
   const trackerWorstChange = trackerRows.slice(1).reduce<{change:number;from:number;to:number}|null>((worst,row,index)=>{const change=row.sgpa-trackerRows[index].sgpa;return !worst||change<worst.change?{change,from:trackerRows[index].semester,to:row.semester}:worst;},null);
-  const cgpaCumulativeRows=validCgpaRows.reduce((acc,row)=>{const previous=acc.length?acc[acc.length-1]:{credits:0,weightedPoints:0};const credits=previous.credits+row.credits;const points=previous.weightedPoints+row.sgpa*row.credits;acc.push({semester:row.semester,sgpa:row.sgpa,credits:row.credits,cumulativeCredits:credits,weightedPoints:points,cgpa:credits?points/credits:0});return acc;},[] as {semester:number;sgpa:number;credits:number;cumulativeCredits:number;weightedPoints:number;cgpa:number}[]);
+  const cgpaCumulativeRows=validCgpaRows.reduce((acc,row)=>{
+    const previous=acc.length?acc[acc.length-1]:{cumulativeCredits:0,weightedPoints:0};
+    const cumulativeCredits=previous.cumulativeCredits+row.credits;
+    const weightedPoints=previous.weightedPoints+row.sgpa*row.credits;
+    acc.push({semester:row.semester,sgpa:row.sgpa,credits:row.credits,cumulativeCredits,weightedPoints,cgpa:cumulativeCredits?weightedPoints/cumulativeCredits:0});
+    return acc;
+  },[] as {semester:number;sgpa:number;credits:number;cumulativeCredits:number;weightedPoints:number;cgpa:number}[]);
   const cgpaTrackerPeak=cgpaCumulativeRows.reduce<(typeof cgpaCumulativeRows)[number]|null>((best,row)=>!best||row.cgpa>best.cgpa?row:best,null);
   const cgpaTrackerLow=cgpaCumulativeRows.reduce<(typeof cgpaCumulativeRows)[number]|null>((worst,row)=>!worst||row.cgpa<worst.cgpa?row:worst,null);
   const cgpaTrackerDelta=cgpaCumulativeRows.length>1?cgpaCumulativeRows[cgpaCumulativeRows.length-1].cgpa-cgpaCumulativeRows[cgpaCumulativeRows.length-2].cgpa:0;
