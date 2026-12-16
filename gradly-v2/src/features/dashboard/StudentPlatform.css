@@ -6363,9 +6363,10 @@
 @media(max-width:460px){.sp-cgpa-calculator-nova .sp-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sp-cgpa-calculator-nova .sp-metrics article{padding:13px}.sp-cgpa-calculator-nova .sp-metrics article strong{font-size:24px}.sp-cgpa-calculator-nova .sp-calculator-hero{padding:23px!important}.sp-cgpa-tracker-nova .sp-tracker-chart-wrap{padding:8px}.sp-cgpa-tracker-nova .sp-tracker-bars-polished{height:300px;min-height:300px;padding:15px 10px}.sp-cgpa-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-item{min-width:70px;flex-basis:70px}.sp-cgpa-tracker-nova .sp-tracker-bars-polished .sp-tracker-bar-rail{height:190px;width:46px}}
 @media(prefers-reduced-motion:reduce){.sp-cgpa-calculator-nova,.sp-cgpa-tracker-nova{animation:none}.sp-cgpa-calculator-nova .sp-history-row,.sp-cgpa-edit-semester{transition:none}}
 
-/* Trend charts: reserve a generous top margin so peak values never clip. */
-.sp-cgpa-tracker-nova .sp-cgpa-tracker-chart-wrap{overflow:visible;padding:16px 20px 14px}
-.sp-cgpa-tracker-nova .sp-cgpa-tracker-chart-wrap .sp-tracker-svg{display:block;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:760/340;overflow:visible}
-.sp-cgpa-tracker-nova .sp-cgpa-tracker-chart-wrap .sp-tracker-value{dominant-baseline:auto}
-.sp-tracker-nova .sp-tracker-chart-wrap:not(.sp-cgpa-tracker-chart-wrap){overflow:visible;padding-top:16px}
-.sp-tracker-nova .sp-tracker-chart-wrap:not(.sp-cgpa-tracker-chart-wrap) .sp-tracker-svg{display:block;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:760/340;overflow:visible}
+/* CGPA trend graph uses the same compact frame, scale and plotting geometry as the SGPA tracker. */
+.sp-cgpa-tracker-nova .sp-tracker-chart-wrap{padding:18px 16px 10px;overflow:hidden;border:1px solid #e2e6ef;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,#e8edff 0,transparent 62%),#f8f9fc;box-shadow:none}
+.sp-cgpa-tracker-nova .sp-tracker-chart-wrap .sp-tracker-svg{display:block;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:760/340;overflow:hidden}
+.sp-cgpa-tracker-nova .sp-tracker-chart-wrap .sp-tracker-value{dominant-baseline:auto}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-chart-wrap{background:#19263b;border-color:#3b4a64}
+.sp-dark-theme .sp-cgpa-tracker-nova .sp-tracker-chart-wrap .sp-tracker-value{fill:#f4f6fb;stroke:#19263b}
+@media(max-width:680px){.sp-cgpa-tracker-nova .sp-tracker-chart-wrap{padding:12px 8px 8px}.sp-cgpa-tracker-nova .sp-tracker-chart-wrap .sp-tracker-svg{min-height:0}}
