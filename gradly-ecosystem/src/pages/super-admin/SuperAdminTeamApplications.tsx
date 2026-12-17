@@ -38,7 +38,6 @@ export default function SuperAdminTeamApplications() {
     setLoading(true); setError("");
     try {
       const params = new URLSearchParams();
-      if (status !== "ALL") params.set("status", status);
       if (role !== "ALL") params.set("role", role);
       const response = await fetch(`${API_ROOT}/super-admin/team-applications?${params.toString()}`, {
         headers: { Authorization: `Bearer ${authToken}`, Accept: "application/json" },
@@ -58,9 +57,9 @@ export default function SuperAdminTeamApplications() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(item => [item.full_name, item.email, item.institution, item.department, item.city, roleLabels[item.role]].some(value => String(value || "").toLowerCase().includes(q)));
-  }, [items, search]);
+    if (!q) return items.filter(item => status === "ALL" || item.status === status);
+    return items.filter(item => (status === "ALL" || item.status === status) && [item.full_name, item.email, item.institution, item.department, item.city, roleLabels[item.role]].some(value => String(value || "").toLowerCase().includes(q)));
+  }, [items, search, status]);
   const selected = items.find(item => item.id === selectedId) || filtered[0] || null;
   const counts = useMemo(() => ({
     pending: items.filter(item => item.status === "PENDING").length,
@@ -90,7 +89,7 @@ export default function SuperAdminTeamApplications() {
   const details = selected?.application_data || {};
   return <main className="sta-page">
     <header className="sta-header"><div><span className="sta-kicker">PEOPLE OPERATIONS · RECRUITMENT</span><h1>Gradly Team applications</h1><p>Review people who want to contribute to the Gradly ecosystem. These applications are separate from institution administrator requests.</p></div><button type="button" className="sta-refresh" onClick={() => void load()} disabled={loading}><RefreshCw size={16} className={loading ? "sta-spin" : ""}/> Refresh</button></header>
-    <section className="sta-stats"><div><span>Pending in this view</span><strong>{counts.pending}</strong></div><div><span>Under review</span><strong>{counts.review}</strong></div><div><span>Approved</span><strong>{counts.approved}</strong></div><div className="sta-stat-note"><ShieldCheck size={20}/><span>Only Super Admin can change application status. Approval does not automatically assign platform permissions.</span></div></section>
+    <section className="sta-stats"><div><span>Pending</span><strong>{counts.pending}</strong></div><div><span>Under review</span><strong>{counts.review}</strong></div><div><span>Approved</span><strong>{counts.approved}</strong></div><div className="sta-stat-note"><ShieldCheck size={20}/><span>Only Super Admin can change application status. Approval does not automatically assign platform permissions.</span></div></section>
     <section className="sta-toolbar"><div className="sta-tabs">{statusOptions.map(option => <button type="button" key={option.value} className={status === option.value ? "active" : ""} onClick={() => setStatus(option.value)}>{option.label}</button>)}</div><select aria-label="Filter by role" value={role} onChange={event => setRole(event.target.value as Role | "ALL")}><option value="ALL">All roles</option><option value="CO_DEVELOPER">Co-Developer</option><option value="ADMIN">Admin</option><option value="INSTITUTE_ADMIN">Institute Admin</option></select><label className="sta-search"><Search size={16}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search applicants or institutions"/></label></section>
     {error && <div className="sta-alert error">{error}</div>}{notice && <div className="sta-alert success">{notice}</div>}
     <section className="sta-workspace">
