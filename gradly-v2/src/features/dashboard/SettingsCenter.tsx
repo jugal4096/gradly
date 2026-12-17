@@ -50,7 +50,7 @@ const eventFrequencies = [
   {id:"gradly",label:"Gradly product updates",detail:"New features, maintenance and service notices"},
 ];
 const defaultEvents = Object.fromEntries(eventFrequencies.map(x=>[x.id,true]));
-const readJson = <T,>(key:string,fallback:T):T => { try { const value=localStorage.getItem(key); return value?{...fallback,...JSON.parse(value)}:fallback; } catch { return fallback; } };
+const readJson = <T extends object,>(key:string,fallback:T):T => { try { const value=localStorage.getItem(key); return value?{...fallback,...JSON.parse(value)}:fallback; } catch { return fallback; } };
 function playTone(event:string,pack:string,volume:number) {
   try {
     const Ctx = window.AudioContext || (window as typeof window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
