@@ -496,21 +496,6 @@ export default function StudentPlatform() {
   }, [isGuest, subjects]);
 
   useEffect(() => {
-    setCgpaWhatIfSgpas(Object.fromEntries(validCgpaRows.map(row=>[row.semester,String(row.sgpa)])));
-    const ordered=[...results].filter(row=>row.credits>0).sort((a,b)=>a.semester-b.semester);
-    setCgpaPlannerScenarios(current=>{
-      const labels=["Conservative scenario","Balanced scenario","Ambitious scenario"];
-      const descriptions=["Explore a cautious grade outcome across your semesters.","Model a realistic improvement path semester by semester.","Test a stronger performance path and its cumulative impact."];
-      return labels.map((label,index)=>{
-        const existing=current[index];
-        const sgpas:Record<number,string>={};
-        ordered.forEach(row=>{sgpas[row.semester]=existing?.sgpas[row.semester]??String(row.sgpa);});
-        return {id:index+1,label,description:descriptions[index],sgpas};
-      });
-    });
-  }, [results]);
-
-  useEffect(() => {
     if (isGuest || !user) return;
     let cancelled=false;
     void (async()=>{
@@ -842,6 +827,21 @@ export default function StudentPlatform() {
       return rows;
     },[])
     .sort((a,b)=>a.semester-b.semester);
+  useEffect(() => {
+    setCgpaWhatIfSgpas(Object.fromEntries(validCgpaRows.map(row=>[row.semester,String(row.sgpa)])));
+    const ordered=[...results].filter(row=>row.credits>0).sort((a,b)=>a.semester-b.semester);
+    setCgpaPlannerScenarios(current=>{
+      const labels=["Conservative scenario","Balanced scenario","Ambitious scenario"];
+      const descriptions=["Explore a cautious grade outcome across your semesters.","Model a realistic improvement path semester by semester.","Test a stronger performance path and its cumulative impact."];
+      return labels.map((label,index)=>{
+        const existing=current[index];
+        const sgpas:Record<number,string>={};
+        ordered.forEach(row=>{sgpas[row.semester]=existing?.sgpas[row.semester]??String(row.sgpa);});
+        return {id:index+1,label,description:descriptions[index],sgpas};
+      });
+    });
+  }, [results]);
+
   const invalidCgpaRecordCount = results.length - validCgpaRows.length;
   const cgpaCredits = validCgpaRows.reduce((sum,r)=>sum+r.credits,0);
   const cgpaValue = cgpaCredits ? validCgpaRows.reduce((sum,r)=>sum+r.sgpa*r.credits,0)/cgpaCredits : 0;
