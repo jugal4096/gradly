@@ -124,7 +124,6 @@ export default function SettingsCenter(props:Props) {
   const themeLabel=themeMode==="system"?"System":themeMode==="dark"?"Dark":"Light";
   const notificationCount=Object.values(notifications.events).filter(Boolean).length;
   const selectedSoundPack=soundPacks.find(p=>p.id===sound.pack)?.name||"Classic";
-  const profileComplete=profileRows.filter(([,v])=>v!=="Not available").length;
   const correctionCategories:Record<string,string>={name:"OTHER",enrollment:"INVALID_ENROLLMENT",institute:"OTHER",programme:"WRONG_PROGRAMME",branch:"WRONG_BRANCH",admission:"WRONG_ADMISSION_MODE",scheme:"WRONG_SCHEME",year:"OTHER",semester:"WRONG_SEMESTER"};
   async function submitCorrection(e:FormEvent) {
     e.preventDefault();if(!user||isGuest||!profile.institutionId){setCorrectionMessage("Sign in with a completed academic profile to submit a correction request.");return;}
