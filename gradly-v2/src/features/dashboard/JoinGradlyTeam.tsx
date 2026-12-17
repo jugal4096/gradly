@@ -20,7 +20,7 @@ const roles: { id: Role; title: string; tag: string; description: string; points
 const statusLabel: Record<string, string> = { PENDING: "Pending", UNDER_REVIEW: "Under review", APPROVED: "Approved", REJECTED: "Rejected" };
 
 export default function JoinGradlyTeam() {
-  const { user, isGuest, loginWithGoogle } = useAuth();
+  const { user, loginWithGoogle } = useAuth();
   const [role, setRole] = useState<Role>("CO_DEVELOPER");
   const [form, setForm] = useState<FormState>(() => ({ ...emptyForm }));
   const [applications, setApplications] = useState<Application[]>([]);
