@@ -389,7 +389,7 @@ export default function StudentPlatform() {
   const [guestSessionReady,setGuestSessionReady] = useState(() => Boolean(localStorage.getItem("gradly_guest_session_token")));
   const sectionStorageKey = "gradly_user_last_section_" + (user?.uid || ("guest_" + (localStorage.getItem("gradly_guest_id") || "session")));
   const validSections: Section[] = ["home","sgpa","sgpaWhatIf","sgpaPlanner","tracker","cgpa","cgpaWhatIf","planner","cgpaTracker","community","events","assistant","aiStudyPlanner","joinTeam","downloadApp","settings","credits"];
-  const [section,setSection] = useState<Section>(() => { const saved = localStorage.getItem(sectionStorageKey) as Section | null; const preferred = localStorage.getItem("gradly_default_landing") as Section | null; return saved && validSections.includes(saved) ? saved : preferred && validSections.includes(preferred) ? preferred : "home"; });
+  const [section,setSection] = useState<Section>(() => { const saved = localStorage.getItem(sectionStorageKey) as Section | null; const preferred = localStorage.getItem("gradly_default_landing") as Section | null; return preferred && validSections.includes(preferred) ? preferred : saved && validSections.includes(saved) ? saved : "home"; });
   useEffect(() => { localStorage.setItem(sectionStorageKey, section); }, [sectionStorageKey, section]);
   const [mobileOpen,setMobileOpen] = useState(false);
   const [logoutConfirmOpen,setLogoutConfirmOpen] = useState(false);
