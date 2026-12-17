@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode, type FormEvent } from "react";
+import { useAuth } from "../auth/AuthContext";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../../config/firebase";
 import "./SettingsCenter.css";
@@ -8,7 +9,7 @@ type StudentProfile = {
   admissionMode?: string; scheme?: string; semester?: string; admissionYear?: string;
   institutionId?: string; curriculumId?: string;
 };
-type StudentUser = { uid: string; email?: string | null; displayName?: string | null; getIdToken: () => Promise<string> };
+type StudentUser = { uid: string; email?: string | null; displayName?: string | null; emailVerified?: boolean; providerData?: Array<{providerId?:string}>; getIdToken: () => Promise<string> };
 type Props = {
   profile: StudentProfile; user: StudentUser | null; api: string; isGuest: boolean;
   themeMode: "light" | "dark" | "system"; setThemeMode: (v: "light" | "dark" | "system") => void;
@@ -80,6 +81,7 @@ function SettingCard({title,description,children}:{title:string;description?:str
   return <section className="gsc-card"><header><div><h2>{title}</h2>{description&&<p>{description}</p>}</div></header>{children}</section>;
 }
 export default function SettingsCenter(props:Props) {
+  const { signOut } = useAuth();
   const {profile,user,api,isGuest,themeMode,setThemeMode,fontFamily,setFontFamily,textSize,setTextSize,onDeleteAccount,deletingAccount}=props;
   const [active,setActive]=useState<SectionId>("overview");
   const [accent,setAccent]=useState(()=>localStorage.getItem("gradly_accent")||"blue");
@@ -122,13 +124,13 @@ export default function SettingsCenter(props:Props) {
   const selectedSoundPack=soundPacks.find(p=>p.id===sound.pack)?.name||"Classic";
   const profileComplete=profileRows.filter(([,v])=>v!=="Not available").length;
   const correctionCategories:Record<string,string>={name:"OTHER",enrollment:"INVALID_ENROLLMENT",institute:"OTHER",programme:"WRONG_PROGRAMME",branch:"WRONG_BRANCH",admission:"WRONG_ADMISSION_MODE",scheme:"WRONG_SCHEME",year:"OTHER",semester:"WRONG_SEMESTER"};
-  async function submitCorrection(e:React.FormEvent) {
+  async function submitCorrection(e:FormEvent) {
     e.preventDefault();if(!user||isGuest||!profile.institutionId){setCorrectionMessage("Sign in with a completed academic profile to submit a correction request.");return;}
     if(correctionValue.trim().length<2||correctionReason.trim().length<10){setCorrectionMessage("Enter the corrected value and explain the issue in at least 10 characters.");return;}
     setCorrectionBusy(true);setCorrectionMessage("");
     try{const token=await user.getIdToken();const r=await fetch(api+"/api/student/enrollment-grievances",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({institutionId:profile.institutionId,enrollmentNumber:profile.enrollment,category:correctionCategories[correctionField]||"OTHER",description:"ACADEMIC PROFILE CORRECTION REQUEST\nField: "+correctionField+"\nCurrent value: "+(profileRows.find(([k])=>k.toLowerCase().replace(/[^a-z]/g,"").includes(correctionField))?.[1]||"Not available")+"\nRequested value: "+correctionValue.trim()+"\nReason: "+correctionReason.trim()})});const d=await r.json();if(!r.ok)throw new Error(d.message||"Unable to submit request.");setCorrectionValue("");setCorrectionReason("");setCorrectionMessage("Correction request submitted. The Super Admin team can review it in the academic identity grievance inbox.");setCorrectionRows(rows=>[d.grievance,...rows]);}catch(err){setCorrectionMessage(err instanceof Error?err.message:"Unable to submit correction request.");}finally{setCorrectionBusy(false);}
   }
-  async function submitFeedback(e:React.FormEvent) {
+  async function submitFeedback(e:FormEvent) {
     e.preventDefault();if(!user||isGuest){setFeedbackNotice("Sign in to send feedback to the Gradly team.");return;}
     if(feedbackTitle.trim().length<4||feedbackMessage.trim().length<10){setFeedbackNotice("Add a clear title and at least 10 characters of detail.");return;}
     setFeedbackBusy(true);setFeedbackNotice("");
@@ -187,6 +189,6 @@ export default function SettingsCenter(props:Props) {
       </>}
       <div className="gsc-save-state">✓ {saved}</div>
     </>}
-    <div className="gsc-signout"><div><strong>Sign Out</strong><small>End your current Gradly session on this device.</small></div><button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("gradly:settings-signout"))}>Sign out →</button></div>
+    <div className="gsc-signout"><div><strong>Sign Out</strong><small>End your current Gradly session on this device.</small></div><button type="button" onClick={()=>{if(window.confirm("Sign out of your Gradly account on this device?"))void signOut();}}>Sign out →</button></div>
   </main>;
 }
