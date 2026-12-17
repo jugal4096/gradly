@@ -51,7 +51,7 @@ export default function SuperAdminTeamApplications() {
       if (selected) setReviewNote(selected.review_note || "");
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to load applications."); }
     finally { setLoading(false); }
-  }, [status, role, selectedId]);
+  }, [role, selectedId]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -60,7 +60,8 @@ export default function SuperAdminTeamApplications() {
     if (!q) return items.filter(item => status === "ALL" || item.status === status);
     return items.filter(item => (status === "ALL" || item.status === status) && [item.full_name, item.email, item.institution, item.department, item.city, roleLabels[item.role]].some(value => String(value || "").toLowerCase().includes(q)));
   }, [items, search, status]);
-  const selected = items.find(item => item.id === selectedId) || filtered[0] || null;
+  const selected = filtered.find(item => item.id === selectedId) || filtered[0] || null;
+  useEffect(() => { setReviewNote(selected?.review_note || ""); }, [selected?.id]);
   const counts = useMemo(() => ({
     pending: items.filter(item => item.status === "PENDING").length,
     review: items.filter(item => item.status === "UNDER_REVIEW").length,
