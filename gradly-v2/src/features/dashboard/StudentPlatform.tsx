@@ -99,6 +99,7 @@ let gradlyAudioContext: AudioContext | null = null;
 function playGradlySound(kind:"grade"|"add"|"result"="grade") {
   try {
     const preferences=JSON.parse(localStorage.getItem("gradly_sound_preferences")||"{}") as {enabled?:boolean;volume?:number;pack?:string;assignments?:Record<string,string>};
+    if(preferences.haptics && "vibrate" in navigator) navigator.vibrate(kind==="result"?[24,28,24]:18);
     if(preferences.enabled===false) return;
     const AudioContextCtor = window.AudioContext || (window as typeof window & {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
     if (!AudioContextCtor) return;
@@ -388,7 +389,7 @@ export default function StudentPlatform() {
   const [guestSessionReady,setGuestSessionReady] = useState(() => Boolean(localStorage.getItem("gradly_guest_session_token")));
   const sectionStorageKey = "gradly_user_last_section_" + (user?.uid || ("guest_" + (localStorage.getItem("gradly_guest_id") || "session")));
   const validSections: Section[] = ["home","sgpa","sgpaWhatIf","sgpaPlanner","tracker","cgpa","cgpaWhatIf","planner","cgpaTracker","community","events","assistant","aiStudyPlanner","joinTeam","downloadApp","settings","credits"];
-  const [section,setSection] = useState<Section>(() => { const saved = localStorage.getItem(sectionStorageKey) as Section | null; return saved && validSections.includes(saved) ? saved : "home"; });
+  const [section,setSection] = useState<Section>(() => { const saved = localStorage.getItem(sectionStorageKey) as Section | null; const preferred = localStorage.getItem("gradly_default_landing") as Section | null; return saved && validSections.includes(saved) ? saved : preferred && validSections.includes(preferred) ? preferred : "home"; });
   useEffect(() => { localStorage.setItem(sectionStorageKey, section); }, [sectionStorageKey, section]);
   const [mobileOpen,setMobileOpen] = useState(false);
   const [logoutConfirmOpen,setLogoutConfirmOpen] = useState(false);
