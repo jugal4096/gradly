@@ -148,7 +148,7 @@ export async function listForwardedStudentSyllabusFeedback(req: SuperAdminAuthen
       JOIN public.institutions i ON i.id = f.institution_id
       LEFT JOIN public.programs p ON p.id = f.program_id
       LEFT JOIN public.branches b ON b.id = f.branch_id
-      WHERE f.status = 'FORWARDED'
+      WHERE f.status IN ('FORWARDED','RESOLVED','REJECTED')
       ORDER BY f.created_at DESC LIMIT 300
     `);
     return res.json({ success: true, feedback: result.rows });
