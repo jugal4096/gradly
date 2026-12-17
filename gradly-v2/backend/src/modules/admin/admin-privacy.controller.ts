@@ -178,3 +178,33 @@ export async function listStudentSyllabusFeedback(req: AuthenticatedRequest, res
     return res.status(500).json({ success: false, message: "Unable to load your feedback history." });
   }
 }
+
+
+export async function reviewForwardedStudentSyllabusFeedback(req: SuperAdminAuthenticatedRequest, res: Response) {
+  const superAdminId = req.superAdmin?.superAdminId;
+  if (!superAdminId) return res.status(401).json({ success: false, message: "Super Admin authentication required." });
+  const status = typeof req.body?.status === "string" ? req.body.status.trim().toUpperCase() : "";
+  const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
+  if (!["RESOLVED", "REJECTED"].includes(status)) {
+    return res.status(400).json({ success: false, message: "Choose Resolved or Rejected." });
+  }
+  if (note.length < 5 || note.length > 1000) {
+    return res.status(400).json({ success: false, message: "Add a response of 5 to 1,000 characters for the student." });
+  }
+  try {
+    const result = await pool.query(
+      `UPDATE public.student_syllabus_feedback
+       SET status = $1, admin_review_note = $2,
+           reviewed_by_super_admin_id = $3, reviewed_at = NOW()
+       WHERE id = $4 AND status = 'FORWARDED'
+       RETURNING id, status, admin_review_note AS "adminReviewNote",
+                 reviewed_at AS "reviewedAt"`,
+      [status, note, superAdminId, req.params.feedbackId]
+    );
+    if (!result.rowCount) return res.status(404).json({ success: false, message: "Forwarded student feedback was not found or has already been reviewed." });
+    return res.json({ success: true, message: "Student feedback review saved.", feedback: result.rows[0] });
+  } catch (error) {
+    console.error("Super Admin student feedback review failed:", error);
+    return res.status(500).json({ success: false, message: "Unable to save the feedback review." });
+  }
+}
