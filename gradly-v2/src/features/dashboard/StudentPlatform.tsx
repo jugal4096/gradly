@@ -98,7 +98,7 @@ const gradeNames = ["A++","A+","A","B+","B","C+","C","D"];
 let gradlyAudioContext: AudioContext | null = null;
 function playGradlySound(kind:"grade"|"add"|"result"="grade") {
   try {
-    const preferences=JSON.parse(localStorage.getItem("gradly_sound_preferences")||"{}") as {enabled?:boolean;volume?:number;pack?:string;assignments?:Record<string,string>};
+    const preferences=JSON.parse(localStorage.getItem("gradly_sound_preferences")||"{}") as {enabled?:boolean;volume?:number;pack?:string;haptics?:boolean;assignments?:Record<string,string>};
     if(preferences.haptics && "vibrate" in navigator) navigator.vibrate(kind==="result"?[24,28,24]:18);
     if(preferences.enabled===false) return;
     const AudioContextCtor = window.AudioContext || (window as typeof window & {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
@@ -444,8 +444,6 @@ export default function StudentPlatform() {
   
   const [reExamOutcome,setReExamOutcome] = useState<{success:boolean;title:string;message:string}|null>(null);
   const [deletingAccount,setDeletingAccount] = useState(false);
-  const [semesterPromotion,setSemesterPromotion] = useState(false);
-  const [nextSemester,setNextSemester] = useState("");
   const [subjects,setSubjects] = useState<Subject[]>(() => {
     if (isGuest) {
       try { const saved=JSON.parse(localStorage.getItem("gradly_guest_subjects") || "null"); if(Array.isArray(saved)&&saved.length) return saved.map((subject:Subject)=>{const grade=normalizeGradeSymbol(subject.grade);return {...subject,grade:POINTS[grade]!==undefined?grade:"A++"};}); } catch { /* use defaults */ }
@@ -1355,36 +1353,7 @@ export default function StudentPlatform() {
       await signOut();
     } catch(error) { setNotice(error instanceof Error?error.message:"Guest ID could not be deleted."); }
   }
-  async function promoteSemester() {
-    if (!user || semesterPromotion) return;
-    const target = Number(nextSemester);
-    if (!Number.isInteger(target) || target !== Number(profile.semester) + 1) {
-      setNotice("You can select only the next semester.");
-      return;
-    }
-    setSemesterPromotion(true);
-    setNotice("");
-    try {
-      const token = await user.getIdToken();
-      const response = await fetch(API + "/api/student/profile/current-semester", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ currentSemesterNumber: target }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || "Semester could not be updated.");
-      const updated = { ...profile, semester: String(data.currentSemesterNumber || target) };
-      setProfile(updated);
-      setSelectedSemester(target);
-      localStorage.setItem("gradly_student_profile", JSON.stringify(updated));
-      setNotice("Current semester updated. Your academic profile is locked again.");
-      setNextSemester("");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Semester could not be updated.");
-    } finally {
-      setSemesterPromotion(false);
-    }
-  }
+
   async function deleteStudentAccount() {
     if (isGuest || !user || deletingAccount) return;
     const confirmation = window.prompt(
