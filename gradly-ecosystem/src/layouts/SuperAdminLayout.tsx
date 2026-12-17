@@ -53,6 +53,11 @@ const controlNavigation = [
     icon: ClipboardList,
   },
   {
+    label: "Team Applications",
+    path: "/super-admin/team-applications",
+    icon: Users,
+  },
+  {
     label: "Request Log",
     path: "/super-admin/requests",
     icon: ClipboardList,
