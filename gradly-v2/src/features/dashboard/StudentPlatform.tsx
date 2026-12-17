@@ -9,6 +9,7 @@ import GuestOnboarding from "./GuestOnboarding";
 import StudentOnlineResultSync from "./StudentOnlineResultSync";
 import EventsHolidaysCalendar from "./EventsHolidaysCalendar";
 import JoinGradlyTeam from "./JoinGradlyTeam";
+import SettingsCenter from "./SettingsCenter";
 
 type Section = "home" | "sgpa" | "sgpaWhatIf" | "sgpaPlanner" | "tracker" | "cgpa" | "cgpaWhatIf" | "planner" | "cgpaTracker" | "community" | "events" | "assistant" | "aiStudyPlanner" | "joinTeam" | "downloadApp" | "settings" | "credits";
 type Profile = { institutionId: string; institutionName: string; programId: string; programName: string; branchId: string; branchName: string; curriculumId: string; semester: string; enrollment: string; admissionYear: string; admissionMode: string; admissionNumber: string; scheme: string };
@@ -97,19 +98,25 @@ const gradeNames = ["A++","A+","A","B+","B","C+","C","D"];
 let gradlyAudioContext: AudioContext | null = null;
 function playGradlySound(kind:"grade"|"add"|"result"="grade") {
   try {
+    const preferences=JSON.parse(localStorage.getItem("gradly_sound_preferences")||"{}") as {enabled?:boolean;volume?:number;pack?:string;assignments?:Record<string,string>};
+    if(preferences.enabled===false) return;
     const AudioContextCtor = window.AudioContext || (window as typeof window & {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
     if (!AudioContextCtor) return;
-    // Reuse one audio engine: creating/closing an AudioContext on every grade click
-    // causes avoidable latency and can exhaust browser audio resources.
     const context = gradlyAudioContext || (gradlyAudioContext = new AudioContextCtor());
     if (context.state === "suspended") void context.resume();
-    const notes = kind === "add" ? [659.25,783.99,987.77] : kind === "result" ? [523.25,659.25,783.99,1046.5] : [880,1174.66];
+    const event=kind==="add"?"success":kind==="result"?"achievement":"calculation";
+    const selected=preferences.assignments?.[event];
+    const pack=selected&&selected!=="pack"?selected:(preferences.pack||"classic");
+    const patterns:Record<string,number[]>={classic:[880,1174.66],minimal:[659.25],digital:[523.25,783.99,1046.5],playful:[659.25,880,1174.66,987.77],premium:[783.99,987.77,1174.66]};
+    const notes=patterns[pack]||patterns.classic;
+    const volume=Math.max(0,Math.min(100,Number(preferences.volume??65)))/100;
+    if(volume===0)return;
     notes.forEach((frequency,index) => {
       const oscillator=context.createOscillator(), gain=context.createGain();
-      oscillator.type="sine"; oscillator.frequency.value=frequency;
+      oscillator.type=pack==="digital"?"triangle":"sine"; oscillator.frequency.value=frequency;
       const start=context.currentTime+index*.085;
       gain.gain.setValueAtTime(.0001,start);
-      gain.gain.exponentialRampToValueAtTime(.045,start+.012);
+      gain.gain.exponentialRampToValueAtTime(.06*volume,start+.012);
       gain.gain.exponentialRampToValueAtTime(.0001,start+.14);
       oscillator.connect(gain); gain.connect(context.destination);
       oscillator.start(start); oscillator.stop(start+.15);
@@ -1335,7 +1342,6 @@ export default function StudentPlatform() {
     if(next==="sgpa") setGradeReminderOpen(true);
     setSection(next); setMobileOpen(false); setProfileMenuOpen(false); setNotice("");
   }
-  function updateSetting(key:string,value:string) { localStorage.setItem(key,value); }
   async function deleteGuestIdentity() {
     if (!window.confirm("Permanently delete your Guest ID and guest workspace? This cannot be undone.")) return;
     const token=localStorage.getItem("gradly_guest_session_token");
@@ -1587,7 +1593,7 @@ export default function StudentPlatform() {
 {section==="assistant"&&<><SectionTitle kicker="YOUR ACADEMIC COMPANION" title="AI chatbot" copy="Your academic AI companion is being prepared."/><Card className="sp-coming-soon-card sp-coming-soon-ai"><div className="sp-coming-soon-icon">✳</div><span className="sp-coming-soon-label">COMING SOON</span><h2>Gradly AI is coming soon.</h2><p>The AI chatbot is under development. Soon, you’ll be able to ask academic questions and get help with concepts and your learning journey.</p><div className="sp-coming-soon-foot">AI ASSISTANT · LEARN SMARTER</div></Card></>}
         {section==="aiStudyPlanner"&&<><SectionTitle kicker="AI ASSISTANT" title="AI study planner" copy="A smarter, personalised study planner is on its way."/><Card className="sp-coming-soon-card sp-coming-soon-planner"><div className="sp-coming-soon-icon">⌘</div><span className="sp-coming-soon-label">COMING SOON</span><h2>AI Study Planner is coming soon.</h2><p>We’re working on a planner that can help organise your subjects, study time and academic goals. It will be available here soon.</p><div className="sp-coming-soon-foot">AI ASSISTANT · PLAN WITH PURPOSE</div></Card></>}
 
-{section==="settings"&&<><SectionTitle kicker="YOUR WORKSPACE" title="Personalise Gradly" copy="Make your academic workspace comfortable, clear and easy to use."/><Card className="sp-preference-card"><div className="sp-card-head"><div><span>DISPLAY EXPERIENCE</span><h2>Choose your appearance</h2></div></div><div className="sp-theme-choices">{[{id:"light",icon:"☀",label:"Light",copy:"Bright and focused"},{id:"dark",icon:"☾",label:"Dark",copy:"Easy on the eyes"},{id:"system",icon:"◐",label:"Device",copy:"Follow your device"}].map(option=><button type="button" key={option.id} className={themeMode===option.id?"selected":""} onClick={()=>{setThemeMode(option.id as "light"|"dark"|"system");updateSetting("gradly_theme",option.id);}}><span>{option.icon}</span><strong>{option.label}</strong><small>{option.copy}</small>{themeMode===option.id&&<b>✓ Selected</b>}</button>)}</div></Card><Card className="sp-preference-card"><div className="sp-card-head"><div><span>READABILITY</span><h2>Typography</h2></div></div><div className="sp-inline-form"><label>Font family<select value={fontFamily} onChange={e=>{setFontFamily(e.target.value);updateSetting("gradly_font_family",e.target.value);}}><option>DM Sans</option><option>Manrope</option><option>Inter</option><option>Arial</option><option>Georgia</option><option>Verdana</option></select></label><label>Text size · {textSize}px<input type="range" min="12" max="20" value={textSize} onChange={e=>{setTextSize(Number(e.target.value));updateSetting("gradly_text_size",e.target.value);}}/></label></div><div className="sp-type-preview" style={{fontFamily,fontSize:textSize+"px"}}>The quick brown fox jumps over the lazy dog. <strong>Academic progress, made clearer.</strong></div><p className="sp-muted">Your appearance and typography preferences are saved in this browser.</p></Card><Card className="sp-preference-card"><div className="sp-card-head"><div><span>ACCOUNT MANAGEMENT</span><h2>Delete account</h2></div></div><p className="sp-muted">This deletes your student profile and saved semester records. Minimal account and audit history may remain for security. Signing in again starts a fresh academic setup.</p><div className="sp-actions"><button className="sp-secondary" type="button" onClick={() => void deleteStudentAccount()} disabled={deletingAccount || isGuest}>{deletingAccount ? "Deleting account…" : "Delete my Gradly account"}</button></div>{notice && <p className="sp-muted" role="alert">{notice}</p>}</Card></>}
+{section==="settings"&&<SettingsCenter profile={profile} user={user} api={API} isGuest={isGuest} themeMode={themeMode} setThemeMode={setThemeMode} fontFamily={fontFamily} setFontFamily={setFontFamily} textSize={textSize} setTextSize={setTextSize} onDeleteAccount={deleteStudentAccount} deletingAccount={deletingAccount}/>}
 
 {section==="joinTeam"&&<JoinGradlyTeam/>}
 {section==="downloadApp"&&<><SectionTitle kicker="GRADLY ON YOUR DEVICES" title="Download Gradly" copy="Take your academic workspace with you. The Gradly application package will be available here soon."/><Card className="sp-coming-soon-card"><div className="sp-coming-soon-icon">↓</div><span className="sp-coming-soon-label">APPLICATION COMING SOON</span><h2>Gradly, wherever you go.</h2><p>We’re preparing the official app distribution link. Check back here for the verified download.</p><div className="sp-coming-soon-foot">OFFICIAL GRADLY APPLICATION · DOWNLOAD LINK PENDING</div></Card></>}
