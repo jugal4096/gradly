@@ -18,3 +18,13 @@
 .sa-feedback-drawer header h2 { color: #2b1c4c; }
 .sa-feedback-drawer dl>div { border-color: #eee7fc; }
 .sa-feedback-close { color: #fff; border-color: #7047df; background: linear-gradient(135deg,#8b68f0,#6840d4); }
+
+.sa-feedback-review{margin-top:22px;padding:17px;border:1px solid var(--sa-border,#e1e6ef);border-radius:14px;background:var(--sa-surface-soft,#f7f8fb)}
+.sa-feedback-review h3{margin:0 0 5px;font-size:14px}
+.sa-feedback-review>p{font-size:12px;color:var(--sa-muted,#687386);line-height:1.55}
+.sa-feedback-review textarea{width:100%;resize:vertical;min-height:96px;padding:11px;border:1px solid var(--sa-border,#dfe4ed);border-radius:9px;background:var(--sa-surface,#fff);color:inherit;font:inherit;font-size:12px}
+.sa-feedback-review>div{display:flex;flex-wrap:wrap;gap:9px;margin-top:11px}
+.sa-feedback-review button{border:0;border-radius:9px;padding:10px 13px;background:var(--sa-accent,#5b65d8);color:white;font-size:11px;font-weight:750;cursor:pointer}
+.sa-feedback-review button+button{background:#fff0f0;color:#a63838;border:1px solid #efcece}
+.sa-feedback-review button:disabled{opacity:.5;cursor:not-allowed}
+.sa-feedback-review-error{color:#b63838!important;font-weight:650}
