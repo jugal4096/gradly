@@ -932,7 +932,7 @@ export default function StudentPlatform() {
     const target=event.target as HTMLElement;
     if(target.closest("button,a,input,select,textarea,[role=button],[contenteditable=true]"))return;
     sgpaPointerStart.current={x:event.clientX,y:event.clientY,pointerId:event.pointerId};
-    try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}
+    try{event.currentTarget.setPointerCapture(event.pointerId);}catch{/* Pointer capture is optional on unsupported browsers. */}
   }
   function handleSgpaPointerUp(event:PointerEvent<HTMLDivElement>) {
     const start=sgpaPointerStart.current;sgpaPointerStart.current=null;
