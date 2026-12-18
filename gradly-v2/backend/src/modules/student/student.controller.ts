@@ -193,10 +193,7 @@ export async function updateStudentProfileController(req: AuthenticatedRequest, 
 
 
 
-/** Student-requested account deletion. The account is disabled and soft-deleted;
- * the original ID, profile, academic records and audit history remain available
- * only through the protected Super Admin directory.
- */
+/** Permanently delete a student's Gradly account and account-owned records. */
 export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Response) {
   const firebaseUid = req.firebaseUser?.uid;
   if (!firebaseUid) return res.status(401).json({ message: "User is not authenticated." });
