@@ -197,23 +197,28 @@ export async function updateStudentProfileController(req: AuthenticatedRequest, 
 export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Response) {
   const firebaseUid = req.firebaseUser?.uid;
   if (!firebaseUid) return res.status(401).json({ message: "User is not authenticated." });
+
+  let stage = "acquire_database_connection";
+  let transactionStarted = false;
   const client = await pool.connect();
   try {
+    stage = "begin_transaction";
     await client.query("BEGIN");
+    transactionStarted = true;
+
+    stage = "find_student_account";
     const account = await client.query(
       `SELECT id, role FROM public.users WHERE firebase_uid = $1 FOR UPDATE`,
       [firebaseUid]
     );
     if (!account.rowCount || account.rows[0].role !== "STUDENT") {
       await client.query("ROLLBACK");
+      transactionStarted = false;
       return res.status(404).json({ message: "Student account was not found." });
     }
     const userId = account.rows[0].id;
 
-    // Remove result details first, then all remaining rows directly owned by
-    // this user through a foreign key to public.users. This covers fetched
-    // results, manually saved grades, courses, notifications and future
-    // user-owned tables without relying on browser storage cleanup.
+    stage = "delete_student_semester_courses";
     await client.query(
       `DELETE FROM public.student_semester_courses
        WHERE student_semester_id IN (
@@ -222,41 +227,36 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
          WHERE sp.user_id = $1
        )`, [userId]
     );
+
+    stage = "delete_student_semesters";
     await client.query(
       `DELETE FROM public.student_semesters
        WHERE student_profile_id IN (SELECT id FROM public.student_profiles WHERE user_id = $1)`,
       [userId]
     );
 
-    // An approved team/admin application can have an admins row that
-    // references admin_applications with ON DELETE RESTRICT. Admin rows can
-    // themselves be referenced by historical operational records with RESTRICT,
-    // so remove those account-owned dependants before deleting the admin row.
     const ownedAdminIds = `SELECT id FROM public.admins
       WHERE user_id = $1
          OR application_id IN (
            SELECT id FROM public.admin_applications WHERE user_id = $1
          )`;
-    await client.query(
-      `DELETE FROM public.admin_graduation_date_changes
-       WHERE admin_id IN (${ownedAdminIds})`,
-      [userId]
-    );
-    await client.query(
-      `DELETE FROM public.admin_messages
-       WHERE admin_id IN (${ownedAdminIds})`,
-      [userId]
-    );
-    await client.query(
-      `DELETE FROM public.admin_password_reset_requests
-       WHERE admin_id IN (${ownedAdminIds})`,
-      [userId]
-    );
-    await client.query(
-      `DELETE FROM public.platform_requests
-       WHERE requester_admin_id IN (${ownedAdminIds})`,
-      [userId]
-    );
+
+    // These historical admin records have RESTRICT foreign keys and must be
+    // removed before the corresponding admin rows.
+    for (const [table, column] of [
+      ["admin_graduation_date_changes", "admin_id"],
+      ["admin_messages", "admin_id"],
+      ["admin_password_reset_requests", "admin_id"],
+      ["platform_requests", "requester_admin_id"],
+    ] as const) {
+      stage = `delete_owned_${table}`;
+      await client.query(
+        `DELETE FROM public."${table}" WHERE "${column}" IN (${ownedAdminIds})`,
+        [userId]
+      );
+    }
+
+    stage = "delete_owned_admins";
     await client.query(
       `DELETE FROM public.admins
        WHERE user_id = $1
@@ -266,6 +266,7 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
       [userId]
     );
 
+    stage = "discover_user_foreign_keys";
     const ownedReferences = await client.query<{
       table_schema: string; table_name: string; column_name: string;
     }>(
@@ -285,48 +286,88 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
          AND ccu.table_name = 'users'
          AND ccu.column_name = 'id'
          AND kcu.position_in_unique_constraint = 1
-         AND NOT (kcu.table_schema = 'public' AND kcu.table_name = 'users')`
+         AND NOT (kcu.table_schema = 'public' AND kcu.table_name = 'users')
+       ORDER BY kcu.table_name, kcu.column_name`
     );
+
     for (const reference of ownedReferences.rows) {
+      const schema = reference.table_schema.replace(/"/g, '""');
+      const table = reference.table_name.replace(/"/g, '""');
+      const column = reference.column_name.replace(/"/g, '""');
+      stage = `delete_user_reference:${reference.table_schema}.${reference.table_name}.${reference.column_name}`;
       await client.query(
-        `DELETE FROM ${'"'}${reference.table_schema.replace(/"/g, '""')}${'"'}.${'"'}${reference.table_name.replace(/"/g, '""')}${'"'}
-         WHERE ${'"'}${reference.column_name.replace(/"/g, '""')}${'"'}::text = $1::text`,
+        `DELETE FROM "${schema}"."${table}" WHERE "${column}"::text = $1::text`,
         [userId]
       );
     }
 
-    // Remove the user's audit trail as part of their account-data erasure.
+    stage = "delete_remaining_audit_logs";
+    // Older audit rows may use the legacy actor_id/entity_id fields.
     await client.query(
       `DELETE FROM public.audit_logs
        WHERE actor_id::text = $1::text OR entity_id::text = $1::text`,
       [userId]
     );
+
+    stage = "delete_user_row";
     await client.query("DELETE FROM public.users WHERE id = $1", [userId]);
 
-    // Delete the identity provider record as well; otherwise the same Google
-    // identity could continue authenticating against a deleted Gradly account.
+    stage = "commit_database_deletion";
+    await client.query("COMMIT");
+    transactionStarted = false;
+
+    // The database deletion is authoritative. A Firebase Admin SDK outage must
+    // not roll back or misreport a completed permanent database erasure.
+    stage = "delete_firebase_identity";
     try {
       await firebaseAuth.deleteUser(firebaseUid);
     } catch (authError) {
-      const code = (authError as { code?: string }).code;
-      if (code !== "auth/user-not-found") throw authError;
+      const code = (authError as { code?: string })?.code;
+      if (code !== "auth/user-not-found") {
+        console.error("Gradly account data was deleted, but Firebase identity cleanup failed:", {
+          code,
+          message: authError instanceof Error ? authError.message : String(authError),
+        });
+      }
     }
 
-    await client.query("COMMIT");
     return res.status(200).json({
       message: "Your Gradly account and associated student data have been permanently deleted.",
       deleted: true,
       permanentlyDeleted: true,
     });
   } catch (error) {
-    await client.query("ROLLBACK");
-    const dbError = error as { code?: string; constraint?: string; message?: string };
+    if (transactionStarted) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Account deletion transaction rollback failed:", rollbackError);
+      }
+    }
+    const dbError = error as {
+      code?: string; constraint?: string; message?: string; detail?: string;
+    };
     console.error("Student permanent account deletion failed:", {
+      stage,
       code: dbError?.code,
       constraint: dbError?.constraint,
-      message: dbError?.message || error,
+      message: dbError?.message || String(error),
+      detail: dbError?.detail,
+      stack: error instanceof Error ? error.stack : undefined,
     });
-    return res.status(500).json({ message: "Unable to permanently delete your account. Please try again." });
+    const response: Record<string, unknown> = {
+      message: "Unable to permanently delete your account. Please try again.",
+    };
+    if (process.env.NODE_ENV !== "production") {
+      response.debug = {
+        stage,
+        code: dbError?.code,
+        constraint: dbError?.constraint,
+        detail: dbError?.detail,
+        reason: dbError?.message || String(error),
+      };
+    }
+    return res.status(500).json(response);
   } finally {
     client.release();
   }
