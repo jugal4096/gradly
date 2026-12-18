@@ -108,12 +108,12 @@ export async function submitStudentSyllabusFeedback(req: AuthenticatedRequest, r
       INSERT INTO public.student_syllabus_feedback
         (submitted_by_user_id, institution_id, program_id, branch_id, curriculum_id,
          scheme_name, semester_number, subject_name, request_type, message, status)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CASE WHEN $9 = 'CREDIT_CORRECTION' THEN 'FORWARDED' ELSE 'PENDING' END)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CASE WHEN $9 IN ('CREDIT_CORRECTION','OTHER') THEN 'FORWARDED' ELSE 'PENDING' END)
       RETURNING id, status, created_at AS "createdAt"
     `, [user.id, p.institutionId, p.programId, p.branchId, p.curriculumId, p.schemeName,
       semester, typeof subjectName === "string" ? subjectName.trim().slice(0,180) || null : null,
       requestType, message.trim()]);
-    return res.status(201).json({ success: true, message: requestType === "CREDIT_CORRECTION" ? "Your credit correction grievance has been sent to Super Admin." : "Your syllabus feedback has been submitted for department review.", feedback: result.rows[0] });
+    return res.status(201).json({ success: true, message: requestType === "CREDIT_CORRECTION" ? "Your credit correction grievance has been sent to Super Admin." : requestType === "OTHER" ? "Your feedback has been forwarded to the Gradly Super Admin review inbox." : "Your syllabus feedback has been submitted for department review.", feedback: result.rows[0] });
   } catch (error) {
     console.error("Student syllabus feedback submission failed:", error);
     return res.status(500).json({ success: false, message: "Unable to submit syllabus feedback." });
@@ -148,12 +148,63 @@ export async function listForwardedStudentSyllabusFeedback(req: SuperAdminAuthen
       JOIN public.institutions i ON i.id = f.institution_id
       LEFT JOIN public.programs p ON p.id = f.program_id
       LEFT JOIN public.branches b ON b.id = f.branch_id
-      WHERE f.status = 'FORWARDED'
+      WHERE f.status IN ('FORWARDED','RESOLVED','REJECTED')
       ORDER BY f.created_at DESC LIMIT 300
     `);
     return res.json({ success: true, feedback: result.rows });
   } catch (error) {
     console.error("Super Admin forwarded syllabus feedback load failed:", error);
     return res.status(500).json({ success: false, message: "Unable to load forwarded student syllabus feedback." });
+  }
+}
+
+
+export async function listStudentSyllabusFeedback(req: AuthenticatedRequest, res: Response) {
+  if (!req.firebaseUser?.uid) return res.status(401).json({ success: false, message: "Student authentication required." });
+  try {
+    const user = await getGradlyUserByFirebaseUid(req.firebaseUser.uid);
+    if (!user?.id) return res.status(404).json({ success: false, message: "Gradly account not found." });
+    const result = await pool.query(
+      `SELECT id, subject_name AS "subjectName", request_type AS "requestType", message,
+              status, admin_review_note AS "adminReviewNote", reviewed_at AS "reviewedAt",
+              created_at AS "createdAt"
+       FROM public.student_syllabus_feedback
+       WHERE submitted_by_user_id = $1 ORDER BY created_at DESC LIMIT 100`,
+      [user.id]
+    );
+    return res.json({ success: true, feedback: result.rows });
+  } catch (error) {
+    console.error("Student feedback history load failed:", error);
+    return res.status(500).json({ success: false, message: "Unable to load your feedback history." });
+  }
+}
+
+
+export async function reviewForwardedStudentSyllabusFeedback(req: SuperAdminAuthenticatedRequest, res: Response) {
+  const superAdminId = req.superAdmin?.superAdminId;
+  if (!superAdminId) return res.status(401).json({ success: false, message: "Super Admin authentication required." });
+  const status = typeof req.body?.status === "string" ? req.body.status.trim().toUpperCase() : "";
+  const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
+  if (!["RESOLVED", "REJECTED"].includes(status)) {
+    return res.status(400).json({ success: false, message: "Choose Resolved or Rejected." });
+  }
+  if (note.length < 5 || note.length > 1000) {
+    return res.status(400).json({ success: false, message: "Add a response of 5 to 1,000 characters for the student." });
+  }
+  try {
+    const result = await pool.query(
+      `UPDATE public.student_syllabus_feedback
+       SET status = $1, admin_review_note = $2,
+           reviewed_by_super_admin_id = $3, reviewed_at = NOW()
+       WHERE id = $4 AND status = 'FORWARDED'
+       RETURNING id, status, admin_review_note AS "adminReviewNote",
+                 reviewed_at AS "reviewedAt"`,
+      [status, note, superAdminId, req.params.feedbackId]
+    );
+    if (!result.rowCount) return res.status(404).json({ success: false, message: "Forwarded student feedback was not found or has already been reviewed." });
+    return res.json({ success: true, message: "Student feedback review saved.", feedback: result.rows[0] });
+  } catch (error) {
+    console.error("Super Admin student feedback review failed:", error);
+    return res.status(500).json({ success: false, message: "Unable to save the feedback review." });
   }
 }

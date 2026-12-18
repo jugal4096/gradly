@@ -247,3 +247,208 @@
 @media(prefers-reduced-motion:reduce){
   .sp-redesign-shell>.sp-sidebar,.sp-redesign-shell .sp-menu,.sp-redesign-shell .sp-menu span{transition:none!important}
 }
+
+
+/* ============================================================
+   GRADLY HOME — DARK THEME ONLY
+   Scoped to .sp-dark-theme so the existing light design remains
+   completely unchanged. Covers the actual Atlas dashboard hero.
+   ============================================================ */
+.sp-dark-theme .atlas-home{
+  --atlas-ink:#edf3fc!important;
+  --atlas-muted:#9aadc4!important;
+  --atlas-line:#30445f!important;
+  --atlas-orange:#ff9a79!important;
+  --atlas-blue:#a9a0ff!important;
+  color:#edf3fc!important;
+  background:transparent!important;
+}
+.sp-dark-theme .atlas-home :is(.atlas-intro,.atlas-metrics>button,.atlas-performance-body,
+  .atlas-chart-area,.atlas-progress-note,.atlas-tool-row,.atlas-records,.atlas-identity,
+  .atlas-guest-callout,.atlas-help,.atlas-empty-record,.atlas-record-table){
+  color:#edf3fc!important;
+  border-color:#30445f!important;
+}
+.sp-dark-theme .atlas-home .atlas-intro{
+  background:linear-gradient(115deg,#14243a 0%,#182943 58%,#1d2d48 100%)!important;
+  border:1px solid #344b69!important;
+  box-shadow:0 16px 40px rgba(0,0,0,.2)!important;
+}
+.sp-dark-theme .atlas-home .atlas-intro:after{
+  background:linear-gradient(135deg,#1b2d48,#243653)!important;
+  opacity:.9!important;
+}
+.sp-dark-theme .atlas-home .atlas-intro-main,
+.sp-dark-theme .atlas-home .atlas-intro-index{position:relative;z-index:2!important}
+.sp-dark-theme .atlas-home .atlas-eyebrow{
+  color:#b8c6d8!important;
+}
+.sp-dark-theme .atlas-home .atlas-eyebrow span,
+.sp-dark-theme .atlas-home .atlas-intro-index span:first-child{
+  color:#ff9a79!important;
+}
+.sp-dark-theme .atlas-home .atlas-eyebrow i{background:#62748d!important}
+.sp-dark-theme .atlas-home .atlas-intro h1{
+  color:#f3f6fc!important;
+  text-shadow:0 2px 18px rgba(0,0,0,.15)!important;
+}
+.sp-dark-theme .atlas-home .atlas-intro h1 em{
+  color:#b5aaff!important;
+  background:linear-gradient(95deg,#c3b8ff 0%,#91c9ff 100%)!important;
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+}
+.sp-dark-theme .atlas-home .atlas-intro-main>p{
+  color:#c0cde0!important;
+}
+.sp-dark-theme .atlas-home .atlas-intro-index{color:#b1bfd1!important}
+.sp-dark-theme .atlas-home .atlas-primary{
+  background:linear-gradient(135deg,#796be0,#5d5ac0)!important;
+  color:#fff!important;border:1px solid #a49aff!important;
+  box-shadow:0 5px 0 #393d83,0 12px 25px rgba(0,0,0,.2)!important;
+}
+.sp-dark-theme .atlas-home .atlas-primary span{color:#fff!important}
+.sp-dark-theme .atlas-home .atlas-primary:hover{
+  background:linear-gradient(135deg,#8d7ff2,#6b70d8)!important;
+  border-color:#c2baff!important;
+}
+.sp-dark-theme .atlas-home .atlas-link-button{
+  background:transparent!important;color:#d7e2f1!important;
+  border-bottom-color:#71849e!important;
+}
+.sp-dark-theme .atlas-home .atlas-link-button span{color:#ffab8d!important}
+.sp-dark-theme .atlas-home .atlas-link-button:hover{color:#fff!important;border-color:#b5aaff!important}
+
+/* Snapshot panel embedded in the hero. */
+.sp-dark-theme .atlas-home .atlas-snapshot{
+  background:linear-gradient(155deg,#263b59,#1b2c45)!important;
+  color:#f1f5fc!important;border:1px solid #526987!important;
+  box-shadow:0 18px 42px rgba(0,0,0,.3)!important;
+}
+.sp-dark-theme .atlas-home .atlas-snapshot :is(span,small){color:#b7c7dc!important}
+.sp-dark-theme .atlas-home .atlas-snapshot-top b{color:#b8adff!important}
+.sp-dark-theme .atlas-home .atlas-snapshot-score strong{color:#fff!important}
+.sp-dark-theme .atlas-home .atlas-snapshot-score strong i{color:#aebfd5!important}
+.sp-dark-theme .atlas-home .atlas-snapshot-divider{background:#435a78!important}
+.sp-dark-theme .atlas-home .atlas-snapshot-bars i{background:linear-gradient(180deg,#9c91f2,#5b91cb)!important}
+
+/* Metric cards and dashboard data surfaces. */
+.sp-dark-theme .atlas-home .atlas-metrics>button{
+  background:#15243a!important;color:#edf3fc!important;
+  border:1px solid #30445f!important;border-right:1px solid #30445f!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.13)!important;
+}
+.sp-dark-theme .atlas-home .atlas-metrics>button small{color:#9eb1c9!important}
+.sp-dark-theme .atlas-home .atlas-metrics>button strong{color:#f2f6fc!important}
+.sp-dark-theme .atlas-home .atlas-metrics>button strong span{color:#9fb1c8!important}
+.sp-dark-theme .atlas-home .atlas-metrics>button i{color:#aebfd3!important}
+.sp-dark-theme .atlas-home .atlas-metrics>button:hover{
+  background:#1d304a!important;box-shadow:0 14px 28px rgba(0,0,0,.22)!important;
+}
+.sp-dark-theme .atlas-home .atlas-metrics>button:hover strong{color:#c0b8ff!important}
+
+/* Section headings, performance graph, progress and chart labels. */
+.sp-dark-theme .atlas-home .atlas-section-heading h2{color:#f0f4fb!important}
+.sp-dark-theme .atlas-home .atlas-section-heading>div>span{color:#ff9b7c!important}
+.sp-dark-theme .atlas-home .atlas-section-heading>div>p{color:#9eb0c7!important}
+.sp-dark-theme .atlas-home .atlas-section-heading>button{color:#c6d3e5!important}
+.sp-dark-theme .atlas-home .atlas-chart-area{background:#142238!important;border:1px solid #30445f!important}
+.sp-dark-theme .atlas-home .atlas-chart-labels,
+.sp-dark-theme .atlas-home .atlas-chart-scale{color:#9eb1c9!important}
+.sp-dark-theme .atlas-home .atlas-bar-item strong{color:#eaf1fb!important}
+.sp-dark-theme .atlas-home .atlas-bar-track{background:#2c4059!important}
+.sp-dark-theme .atlas-home .atlas-bar-track i{background:linear-gradient(180deg,#a79aff,#6d9ee8)!important}
+.sp-dark-theme .atlas-home .atlas-bar-item small{color:#9fb2c9!important}
+.sp-dark-theme .atlas-home .atlas-chart-empty{background:#182a42!important;border-color:#344b68!important}
+.sp-dark-theme .atlas-home .atlas-chart-empty>span{color:#c2b8ff!important}
+.sp-dark-theme .atlas-home .atlas-chart-empty p{color:#b5c5d9!important}
+.sp-dark-theme .atlas-home .atlas-chart-empty button{color:#b8adff!important}
+.sp-dark-theme .atlas-home .atlas-progress-note{
+  background:linear-gradient(145deg,#1b2d47,#15243a)!important;
+  border:1px solid #344b68!important;
+}
+.sp-dark-theme .atlas-home .atlas-progress-note>span{color:#aebed2!important}
+.sp-dark-theme .atlas-home .atlas-progress-note>strong{color:#f1f5fc!important}
+.sp-dark-theme .atlas-home .atlas-progress-note>strong small{color:#aebed2!important}
+.sp-dark-theme .atlas-home .atlas-progress-line{background:#30445f!important}
+.sp-dark-theme .atlas-home .atlas-progress-line i{background:linear-gradient(90deg,#8e83ed,#6fd8c4)!important}
+.sp-dark-theme .atlas-home .atlas-progress-note p{color:#b7c7da!important}
+.sp-dark-theme .atlas-home .atlas-progress-note button{color:#c6d3e5!important}
+
+/* Toolkit rows: remove white hover fills and retain clear hierarchy. */
+.sp-dark-theme .atlas-home .atlas-tool-list{border-color:#30445f!important}
+.sp-dark-theme .atlas-home .atlas-tool-row{
+  background:#111f33!important;color:#eaf1fb!important;
+  border-bottom:1px solid #30445f!important;
+}
+.sp-dark-theme .atlas-home .atlas-tool-code{color:#91a7c3!important}
+.sp-dark-theme .atlas-home .atlas-tool-title{color:#edf3fc!important}
+.sp-dark-theme .atlas-home .atlas-tool-title small{color:#9fb1c8!important}
+.sp-dark-theme .atlas-home .atlas-tool-meta{color:#aebed2!important}
+.sp-dark-theme .atlas-home .atlas-tool-arrow{color:#b9adff!important}
+.sp-dark-theme .atlas-home .atlas-tool-row:hover{
+  background:linear-gradient(90deg,#1c304a,#1a2a43)!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.2)!important;
+}
+.sp-dark-theme .atlas-home .atlas-tool-row:hover .atlas-tool-title{color:#c6bdff!important}
+.sp-dark-theme .atlas-home .atlas-tool-row:active{background:#263c59!important}
+
+/* Academic records and identity panels. */
+.sp-dark-theme .atlas-home .atlas-record-head{
+  background:#1c2e47!important;color:#aebed2!important;border-color:#344b68!important;
+}
+.sp-dark-theme .atlas-home .atlas-record-row{
+  background:#142238!important;color:#dce6f4!important;border-color:#30445f!important;
+}
+.sp-dark-theme .atlas-home .atlas-record-row strong,
+.sp-dark-theme .atlas-home .atlas-record-row b{color:#edf3fc!important}
+.sp-dark-theme .atlas-home .atlas-record-row>span{color:#c0cde0!important}
+.sp-dark-theme .atlas-home .atlas-record-row small{color:#91d9b2!important}
+.sp-dark-theme .atlas-home .atlas-record-row:hover{background:#1c304a!important}
+.sp-dark-theme .atlas-home .atlas-empty-record{
+  background:#142238!important;border:1px solid #30445f!important;
+}
+.sp-dark-theme .atlas-home .atlas-empty-record>span{color:#b4aaff!important}
+.sp-dark-theme .atlas-home .atlas-empty-record strong{color:#edf3fc!important}
+.sp-dark-theme .atlas-home .atlas-empty-record p{color:#a9bad0!important}
+.sp-dark-theme .atlas-home .atlas-empty-record button{color:#b8adff!important}
+.sp-dark-theme .atlas-home .atlas-identity{
+  background:linear-gradient(145deg,#1b2d47,#142238)!important;
+  border:1px solid #344b68!important;
+}
+.sp-dark-theme .atlas-home .atlas-identity-kicker{color:#aebed2!important}
+.sp-dark-theme .atlas-home .atlas-identity h3{color:#f0f4fc!important}
+.sp-dark-theme .atlas-home .atlas-identity>div small{color:#91a6c0!important}
+.sp-dark-theme .atlas-home .atlas-identity>div strong{color:#dce6f4!important}
+.sp-dark-theme .atlas-home .atlas-identity>button{color:#c0b5ff!important}
+
+/* Support / sign-in callouts and footer. */
+.sp-dark-theme .atlas-home .atlas-guest-callout,
+.sp-dark-theme .atlas-home .atlas-help{
+  background:linear-gradient(120deg,#172942,#1d304b)!important;
+  border:1px solid #344b68!important;
+}
+.sp-dark-theme .atlas-home .atlas-guest-callout :is(span,strong,h2),
+.sp-dark-theme .atlas-home .atlas-help :is(span,strong){color:#f0f4fc!important}
+.sp-dark-theme .atlas-home .atlas-guest-callout p,
+.sp-dark-theme .atlas-home .atlas-help p{color:#b2c2d6!important}
+.sp-dark-theme .atlas-home .atlas-guest-callout>button,
+.sp-dark-theme .atlas-home .atlas-help>button{
+  background:linear-gradient(135deg,#796be0,#5d5ac0)!important;
+  color:#fff!important;border-color:#a49aff!important;
+  box-shadow:0 5px 0 #393d83,0 10px 22px rgba(0,0,0,.2)!important;
+}
+.sp-dark-theme .atlas-home .atlas-footer{
+  border-top:1px solid #30445f!important;color:#9aadc4!important;
+}
+.sp-dark-theme .atlas-home .atlas-footer>span{color:#e5ecf7!important}
+.sp-dark-theme .atlas-home .atlas-footer small{color:#91a5bf!important}
+
+/* No hard-coded light hover surfaces may leak into dark mode. */
+.sp-dark-theme .atlas-home :is(.atlas-metrics>button:hover,.atlas-tool-row:hover,.atlas-record-row:hover){
+  color:#edf3fc!important;
+}
+.sp-dark-theme .atlas-home :is(.atlas-metrics>button,.atlas-tool-row,.atlas-record-row,.atlas-identity,.atlas-intro,.atlas-snapshot){
+  color-scheme:dark!important;
+}

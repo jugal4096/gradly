@@ -17,6 +17,7 @@ import adminApplicationRoutes from "./modules/admin-application/admin-applicatio
 import adminAccountSetupRoutes from "./modules/admin-application/admin-account-setup.routes";
 import adminRegistrationRoutes from "./modules/admin-registration/admin-registration.routes";
 import superAdminApplicationRoutes from "./modules/super-admin/admin-application.routes";
+import { teamApplicationRoutes, superAdminTeamApplicationRoutes } from "./modules/team-applications/team-application.routes";
 
 // Academic module
 import academicRoutes from "./modules/academic/academic.routes";
@@ -91,6 +92,7 @@ app.use("/api/super-admin/testers", testerManagementRoutes);
 
 // Submit an application and view the applicant's applications.
 app.use("/api/admin-applications", adminApplicationRoutes);
+app.use("/api/team-applications", teamApplicationRoutes);
 
 // Existing account-setup workflow. Preserve its existing endpoints.
 app.use("/api/admin-applications/setup", adminAccountSetupRoutes);
@@ -118,6 +120,7 @@ app.use(
   "/api/super-admin/applications",
   superAdminApplicationRoutes
 );
+app.use("/api/super-admin/team-applications", superAdminTeamApplicationRoutes);
 
 /* =========================================================
    SUPER ADMIN → ADMINISTRATOR MANAGEMENT

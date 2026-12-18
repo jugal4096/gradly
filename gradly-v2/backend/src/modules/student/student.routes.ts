@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { submitStudentSyllabusFeedback } from "../admin/admin-privacy.controller";
+import { submitStudentSyllabusFeedback, listStudentSyllabusFeedback } from "../admin/admin-privacy.controller";
 import { authenticateFirebaseToken } from "../../middleware/auth.middleware";
 import { getProfile, createStudentProfileController, updateStudentProfileController, deleteOwnStudentAccount, promoteCurrentSemester } from "./student.controller";
 import { listStudentAcademicRecords, saveStudentSemesterResult } from "./student-academic.controller";
@@ -15,6 +15,7 @@ router.delete("/profile", deleteOwnStudentAccount);
 router.get("/profile", getProfile);
 router.patch("/profile/current-semester", promoteCurrentSemester);
 router.post("/syllabus-feedback", submitStudentSyllabusFeedback);
+router.get("/syllabus-feedback", listStudentSyllabusFeedback);
 router.post("/profile", createStudentProfileController);
 router.put("/profile", updateStudentProfileController);
 router.post("/institution-requests", requestStudentInstitution);

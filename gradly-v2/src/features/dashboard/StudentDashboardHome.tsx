@@ -6,7 +6,7 @@ type Props = {
  firstName:string; isGuest:boolean; results:HomeResult[]; profile:HomeProfile;
  cgpaValue:number; cgpaCredits:number; totalProgrammeSemesters:number;
  homeCreditCaption:string; cgpaStanding:string; guestId:string;
- onNavigate:(section:string)=>void; onGrievance:()=>void; onLogin:()=>void;
+ onNavigate:(section:string)=>void; onGrievance:()=>void; onLogin:()=>void; widgets:Record<string,boolean>;
 };
 
 const destinations = [
@@ -22,7 +22,7 @@ function BrandMark(){
  return <span className="atlas-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 9.5 16 3l12 6.5L16 16 4 9.5Z" fill="currentColor"/><path d="M8 13v7c4.5 4 11.5 4 16 0v-7l-8 4.4L8 13Z" fill="currentColor"/><path d="M27 11v8" stroke="#ff704b" strokeWidth="2" strokeLinecap="round"/></svg></span>;
 }
 
-export default function StudentDashboardHome({firstName,isGuest,results,profile,cgpaValue,cgpaCredits,totalProgrammeSemesters,homeCreditCaption,cgpaStanding,guestId,onNavigate,onGrievance,onLogin}:Props){
+export default function StudentDashboardHome({firstName,isGuest,results,profile,cgpaValue,cgpaCredits,totalProgrammeSemesters,homeCreditCaption,cgpaStanding,guestId,onNavigate,onGrievance,onLogin,widgets}:Props){
  const ordered=[...results].sort((a,b)=>a.semester-b.semester);
  const recent=ordered.slice(-6);
  const latest=recent.length?recent[recent.length-1]:null;
@@ -46,7 +46,7 @@ export default function StudentDashboardHome({firstName,isGuest,results,profile,
    </aside>
    <div className="atlas-intro-index"><span>01</span><span>ACADEMIC<br/>OVERVIEW</span></div>
   </section>
-  <section className="atlas-metrics" aria-label="Academic metrics">
+  {widgets.metrics!==false&&<section className="atlas-metrics" aria-label="Academic metrics">
    {isGuest?<>
     <button onClick={()=>onNavigate("sgpa")}><small>SGPA CALCULATOR</small><strong>10.00<span>/10</span></strong><i>Explore the calculator ↗</i></button>
     <button onClick={()=>onNavigate("cgpa")}><small>CGPA OVERVIEW</small><strong>—<span>/10</span></strong><i>Understand your score ↗</i></button>
@@ -57,8 +57,8 @@ export default function StudentDashboardHome({firstName,isGuest,results,profile,
     <button onClick={()=>onNavigate("credits")}><small>CREDITS EARNED <b>↗</b></small><strong>{cgpaCredits}<span>CR</span></strong><i>{homeCreditCaption}</i></button>
     <button onClick={()=>onNavigate("tracker")}><small>DEGREE COMPLETION <b>↗</b></small><strong>{progress}<span>%</span></strong><i>{results.length} / {totalProgrammeSemesters} semesters recorded</i></button>
    </>}
-  </section>
-  {!isGuest&&<section className="atlas-performance">
+  </section>}
+  {!isGuest&&widgets.performance!==false&&<section className="atlas-performance">
    <div className="atlas-section-heading"><div><span>02 / PERFORMANCE</span><h2>A record in progress.</h2></div><button onClick={()=>onNavigate("tracker")}>Full academic history ↗</button></div>
    <div className="atlas-performance-body">
     <div className="atlas-chart-area"><div className="atlas-chart-labels"><span>SGPA · SCALE OF 10</span><span>{recent.length?"LATEST "+recent.length+" SEMESTERS":"NO DATA AVAILABLE"}</span></div>
@@ -68,18 +68,18 @@ export default function StudentDashboardHome({firstName,isGuest,results,profile,
     <aside className="atlas-progress-note"><span>DEGREE PROGRESS</span><strong>{progress}<small>%</small></strong><div className="atlas-progress-line"><i style={{width:progress+"%"}}/></div><p>{results.length} of {totalProgrammeSemesters} semesters have a saved result. Every record makes your progress easier to understand.</p><button onClick={()=>onNavigate("credits")}>Review credit ledger <b>↗</b></button></aside>
    </div>
   </section>}
-  <section className="atlas-toolkit">
+  {widgets.toolkit!==false&&<section className="atlas-toolkit">
    <div className="atlas-section-heading"><div><span>03 / YOUR TOOLKIT</span><h2>Choose a direction.</h2><p>Six focused tools. One connected academic workspace.</p></div><span className="atlas-section-aside">SELECT A TOOL <b>↓</b></span></div>
    <div className="atlas-tool-list">{destinations.map(item=><button key={item.id} className="atlas-tool-row" onClick={()=>onNavigate(item.id)}><span className="atlas-tool-code">{item.code}</span><span className="atlas-tool-title">{item.title}<small>{item.desc}</small></span><span className="atlas-tool-meta">{item.meta}</span><span className="atlas-tool-arrow">↗</span></button>)}</div>
-  </section>
-  <section className="atlas-lower">
-   <div className="atlas-records">
+  </section>}
+  {(widgets.records!==false||widgets.identity!==false)&&<section className="atlas-lower">
+   {widgets.records!==false&&<div className="atlas-records">
     <div className="atlas-section-heading"><div><span>04 / RECORDS</span><h2>Recently saved.</h2></div><button onClick={()=>onNavigate("tracker")}>View all ↗</button></div>
     {ordered.length?<div className="atlas-record-table"><div className="atlas-record-head"><span>SEMESTER</span><span>CREDITS</span><span>SGPA</span><span>STATUS</span></div>{[...ordered].slice(-4).reverse().map(row=><div className="atlas-record-row" key={row.id}><strong>Semester {row.semester}</strong><span>{row.credits}</span><b>{row.sgpa.toFixed(2)}</b><small><i/> SAVED</small></div>)}</div>:<div className="atlas-empty-record"><span>01</span><div><strong>Your record starts here.</strong><p>Save a semester result and it will appear in this space.</p></div><button onClick={()=>onNavigate("sgpa")}>Add first result ↗</button></div>}
-   </div>
-   <aside className="atlas-identity"><span className="atlas-identity-kicker">ACADEMIC IDENTITY / 0{currentSemester}</span><BrandMark/><h3>{isGuest?"Explore without limits.":"Your foundation."}</h3><div><small>INSTITUTION</small><strong>{isGuest?"Guest workspace":profile.institutionName||"Not set"}</strong></div><div><small>PROGRAMME / BRANCH</small><strong>{isGuest?guestId||"Local guest":profile.branchName||profile.programName||"Not set"}</strong></div><button onClick={()=>isGuest?onLogin():onNavigate("profile")}>{isGuest?"Sign in to personalise":"Edit academic profile"} ↗</button></aside>
-  </section>
-  {isGuest?<section className="atlas-guest-callout"><div><span>YOUR WORK SHOULD TRAVEL WITH YOU</span><h2>Make Gradly yours.</h2><p>Sign in to save your academic record, unlock every tool and continue across devices.</p></div><button onClick={onLogin}>Unlock your workspace ↗</button></section>:<section className="atlas-help"><div><span>NEED A HAND?</span><strong>Something not looking right?</strong><p>Send the Gradly team a note and we’ll help you sort it out.</p></div><button onClick={onGrievance}>Contact support ↗</button></section>}
+   </div>}
+   {widgets.identity!==false&&<aside className="atlas-identity"><span className="atlas-identity-kicker">ACADEMIC IDENTITY / 0{currentSemester}</span><BrandMark/><h3>{isGuest?"Explore without limits.":"Your foundation."}</h3><div><small>INSTITUTION</small><strong>{isGuest?"Guest workspace":profile.institutionName||"Not set"}</strong></div><div><small>PROGRAMME / BRANCH</small><strong>{isGuest?guestId||"Local guest":profile.branchName||profile.programName||"Not set"}</strong></div><button onClick={()=>isGuest?onLogin():onNavigate("settings")}>{isGuest?"Sign in to personalise":"View academic profile"} ↗</button></aside>}
+  </section>}
+  {widgets.support!==false&&(isGuest?<section className="atlas-guest-callout"><div><span>YOUR WORK SHOULD TRAVEL WITH YOU</span><h2>Make Gradly yours.</h2><p>Sign in to save your academic record, unlock every tool and continue across devices.</p></div><button onClick={onLogin}>Unlock your workspace ↗</button></section>:<section className="atlas-help"><div><span>NEED A HAND?</span><strong>Something not looking right?</strong><p>Send the Gradly team a note and we’ll help you sort it out.</p></div><button onClick={onGrievance}>Contact support ↗</button></section>)}
   <footer className="atlas-footer"><span><BrandMark/> gradly<span>.</span></span><small>ACADEMIC CLARITY, WITHOUT THE NOISE.</small><small>BUILT FOR YOUR NEXT CHAPTER · 2026</small></footer>
  </div>;
 }

@@ -18,7 +18,7 @@ import { listCurriculum, updateCurriculumSubject, updateCurriculumDetails } from
 import { updateDiscoveredSubject, publishDiscoveredSubject } from "./superAdmin-discovered-subject.controller";
 import { acknowledgeSecurityNotification, listSecurityNotifications, revokeAccountLockout } from "./security-notifications.controller";
 import { createAdminWorkspaceNotification, listAdminSubjectChangeRequestsForSuperAdmin, reviewAdminSubjectChangeRequest } from "../admin/admin-workspace.controller";
-import { listForwardedStudentSyllabusFeedback } from "../admin/admin-privacy.controller";
+import { listForwardedStudentSyllabusFeedback, reviewForwardedStudentSyllabusFeedback } from "../admin/admin-privacy.controller";
 import { getGuestSessionForSuperAdmin, listGuestSessionsForSuperAdmin } from "./superAdmin-guests.controller";
 import { acknowledgePlatformRequest, deleteRequestRecord, listPlatformRequests, reviewPlatformRequest } from "../admin/platform-request.controller";
 import { listEnrollmentGrievancesForSuperAdmin, deleteEnrollmentGrievanceForSuperAdmin, listEnrollmentGrievanceAuditHistory, listEnrollmentGrievanceAccountActions, reviewEnrollmentGrievance, setEnrollmentGrievanceStudentAccessForSuperAdmin, downloadEnrollmentGrievanceAttachmentForSuperAdmin } from "../student/student-enrollment-grievance.controller";
@@ -83,6 +83,7 @@ router.patch("/platform-requests/:requestId/review", authenticateSuperAdminToken
 router.delete("/platform-requests/:source/:requestId", authenticateSuperAdminToken, deleteRequestRecord);
 router.get("/feedback", authenticateSuperAdminToken, listFeedbackRequests);
 router.get("/student-syllabus-feedback", authenticateSuperAdminToken, listForwardedStudentSyllabusFeedback);
+router.patch("/student-syllabus-feedback/:feedbackId/review", authenticateSuperAdminToken, reviewForwardedStudentSyllabusFeedback);
 router.get("/curriculum", authenticateSuperAdminToken, listCurriculum);
 router.patch("/curriculum/:id", authenticateSuperAdminToken, updateCurriculumSubject);
 router.patch("/curriculum/:id/details", authenticateSuperAdminToken, updateCurriculumDetails);

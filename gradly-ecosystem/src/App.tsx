@@ -44,6 +44,7 @@ import SuperAdminDashboard from "./pages/super-admin/SuperAdminDashboard";
 import SuperAdminUsers from "./pages/super-admin/SuperAdminUsers";
 import SuperAdminUserDetails from "./pages/super-admin/SuperAdminUserDetails";
 import SuperAdminApplications from "./pages/super-admin/SuperAdminApplications";
+import SuperAdminTeamApplications from "./pages/super-admin/SuperAdminTeamApplications";
 import SuperAdminAudit from "./pages/super-admin/SuperAdminAudit";
 import SuperAdminAdmins from "./pages/super-admin/SuperAdminAdmins";
 import SuperAdminAdminProfile from "./pages/super-admin/SuperAdminAdminProfile";
@@ -119,6 +120,7 @@ function App() {
           <Route path="admins/:adminId/actions" element={<SuperAdminAdminActions />} />
           <Route path="users/:userId" element={<SuperAdminUserDetails />} />
           <Route path="applications" element={<SuperAdminApplications />} />
+          <Route path="team-applications" element={<SuperAdminTeamApplications />} />
           <Route path="audit" element={<SuperAdminAudit />} />
           <Route path="feedback" element={<SuperAdminFeedback />} />
           <Route path="curriculum" element={<SuperAdminCurriculum />} />
