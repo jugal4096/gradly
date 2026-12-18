@@ -232,8 +232,34 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
     );
 
     // An approved team/admin application can have an admins row that
-    // references admin_applications with ON DELETE RESTRICT. Remove that
-    // dependent row before the generic user-owned application cleanup.
+    // references admin_applications with ON DELETE RESTRICT. Admin rows can
+    // themselves be referenced by historical operational records with RESTRICT,
+    // so remove those account-owned dependants before deleting the admin row.
+    const ownedAdminIds = `SELECT id FROM public.admins
+      WHERE user_id = $1
+         OR application_id IN (
+           SELECT id FROM public.admin_applications WHERE user_id = $1
+         )`;
+    await client.query(
+      `DELETE FROM public.admin_graduation_date_changes
+       WHERE admin_id IN (${ownedAdminIds})`,
+      [userId]
+    );
+    await client.query(
+      `DELETE FROM public.admin_messages
+       WHERE admin_id IN (${ownedAdminIds})`,
+      [userId]
+    );
+    await client.query(
+      `DELETE FROM public.admin_password_reset_requests
+       WHERE admin_id IN (${ownedAdminIds})`,
+      [userId]
+    );
+    await client.query(
+      `DELETE FROM public.platform_requests
+       WHERE requester_admin_id IN (${ownedAdminIds})`,
+      [userId]
+    );
     await client.query(
       `DELETE FROM public.admins
        WHERE user_id = $1
@@ -252,14 +278,17 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
          ON tc.constraint_schema = kcu.constraint_schema
         AND tc.constraint_name = kcu.constraint_name
         AND tc.table_name = kcu.table_name
-         JOIN information_schema.constraint_column_usage ccu
-           ON ccu.constraint_schema = tc.constraint_schema
-          AND ccu.constraint_name = tc.constraint_name
-          AND ccu.table_schema = 'public'
-          AND ccu.table_name = 'users'
-         WHERE tc.constraint_type = 'FOREIGN KEY'
-           AND kcu.position_in_unique_constraint = 1
-           AND NOT (kcu.table_schema = 'public' AND kcu.table_name = 'users')`
+       JOIN information_schema.constraint_column_usage ccu
+         ON ccu.constraint_schema = tc.constraint_schema
+        AND ccu.constraint_name = tc.constraint_name
+        AND ccu.column_name = kcu.position_in_unique_constraint::text
+       WHERE tc.constraint_type = 'FOREIGN KEY'
+         AND kcu.table_schema = 'public'
+         AND ccu.table_schema = 'public'
+         AND ccu.table_name = 'users'
+         AND ccu.column_name = 'id'
+         AND kcu.position_in_unique_constraint = 1
+         AND NOT (kcu.table_schema = 'public' AND kcu.table_name = 'users')`
     );
     for (const reference of ownedReferences.rows) {
       await client.query(
