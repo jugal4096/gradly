@@ -389,7 +389,8 @@ export default function StudentPlatform() {
   const [guestSessionReady,setGuestSessionReady] = useState(() => Boolean(localStorage.getItem("gradly_guest_session_token")));
   const sectionStorageKey = "gradly_user_last_section_" + (user?.uid || ("guest_" + (localStorage.getItem("gradly_guest_id") || "session")));
   const validSections: Section[] = ["home","sgpa","sgpaWhatIf","sgpaPlanner","tracker","cgpa","cgpaWhatIf","planner","cgpaTracker","community","events","assistant","aiStudyPlanner","joinTeam","downloadApp","settings","credits"];
-  const [section,setSection] = useState<Section>(() => { const saved = localStorage.getItem(sectionStorageKey) as Section | null; const preferred = localStorage.getItem("gradly_default_landing") as Section | null; return preferred && validSections.includes(preferred) ? preferred : saved && validSections.includes(saved) ? saved : "home"; });
+  // Every authenticated session starts on Overview; navigation within the session remains unchanged.
+  const [section,setSection] = useState<Section>("home");
   useEffect(() => { localStorage.setItem(sectionStorageKey, section); }, [sectionStorageKey, section]);
   const [mobileOpen,setMobileOpen] = useState(false);
   const [logoutConfirmOpen,setLogoutConfirmOpen] = useState(false);
@@ -406,6 +407,7 @@ export default function StudentPlatform() {
   // Wait for the saved profile check before deciding whether setup is required.
   // Existing users should never be redirected through Academic Setup on a fresh session.
   const [onboarding,setOnboarding] = useState(false);
+  const [profileCheckComplete,setProfileCheckComplete] = useState(() => isGuest || Boolean(profile.institutionId));
   const [guestSemester] = useState("1");
   
   const [guestCgpaRows,setGuestCgpaRows] = useState([{id:1,semester:"1",sgpa:"",credits:""}]);
@@ -513,6 +515,7 @@ export default function StudentPlatform() {
         } else if (!cancelled && (profileResponse.status === 404 || (profileResponse.ok && !profileData.profile))) {
           setOnboarding(true);
         }
+        if (!cancelled) setProfileCheckComplete(true);
         const recordsResponse=await fetch(API+"/api/student/academic/records",{headers});
         const recordsData=await recordsResponse.json();
         if(recordsResponse.ok && !cancelled && Array.isArray(recordsData.records)) {
@@ -550,7 +553,12 @@ export default function StudentPlatform() {
           });
           setResults(saved); setSavedSubjectsBySemester(savedSubjects); localStorage.setItem("gradly_semester_results",JSON.stringify(saved));
         }
-      } catch(error) { if(!cancelled) setNotice(error instanceof Error?error.message:"Unable to sync academic profile."); }
+      } catch(error) {
+        if(!cancelled) {
+          setNotice(error instanceof Error?error.message:"Unable to sync academic profile.");
+          setProfileCheckComplete(true);
+        }
+      }
     })();
     return ()=>{cancelled=true;};
   }, [isGuest, user]);
@@ -1399,6 +1407,7 @@ export default function StudentPlatform() {
   const dashboardWidgets=(()=>{try{return {metrics:true,performance:true,toolkit:true,records:true,identity:true,support:true,...JSON.parse(localStorage.getItem("gradly_dashboard_widgets")||"{}")};}catch{return {metrics:true,performance:true,toolkit:true,records:true,identity:true,support:true};}})();
 
   if (isGuest && !guestSessionReady) return <GuestOnboarding onComplete={() => setGuestSessionReady(true)} />;
+  if (!isGuest && user && !profileCheckComplete) return <div className="route-loading" role="status">Restoring your Gradly workspace…</div>;
   if (onboarding && !isGuest) return <Navigate to="/academic-setup" replace />;
 
   return <div className={"sp-shell sp-redesign-shell "+(isGuest?"sp-guest-mode":"sp-user-mode")+(theme==="dark"?" sp-dark-theme":"")} style={{fontFamily:`"${fontFamily}", sans-serif`,fontSize:`${textSize}px`}}>
