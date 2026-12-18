@@ -231,6 +231,18 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
       [userId]
     );
 
+    // An approved team/admin application can have an admins row that
+    // references admin_applications with ON DELETE RESTRICT. Remove that
+    // dependent row before the generic user-owned application cleanup.
+    await client.query(
+      `DELETE FROM public.admins
+       WHERE user_id = $1
+          OR application_id IN (
+            SELECT id FROM public.admin_applications WHERE user_id = $1
+          )`,
+      [userId]
+    );
+
     const ownedReferences = await client.query<{
       table_schema: string; table_name: string; column_name: string;
     }>(
@@ -279,7 +291,12 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
     });
   } catch (error) {
     await client.query("ROLLBACK");
-    console.error("Student permanent account deletion failed:", error);
+    const dbError = error as { code?: string; constraint?: string; message?: string };
+    console.error("Student permanent account deletion failed:", {
+      code: dbError?.code,
+      constraint: dbError?.constraint,
+      message: dbError?.message || error,
+    });
     return res.status(500).json({ message: "Unable to permanently delete your account. Please try again." });
   } finally {
     client.release();
