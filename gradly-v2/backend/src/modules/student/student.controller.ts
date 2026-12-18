@@ -252,11 +252,14 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
          ON tc.constraint_schema = kcu.constraint_schema
         AND tc.constraint_name = kcu.constraint_name
         AND tc.table_name = kcu.table_name
-       WHERE tc.constraint_type = 'FOREIGN KEY'
-         AND kcu.position_in_unique_constraint = 1
-         AND kcu.referenced_table_schema = 'public'
-         AND kcu.referenced_table_name = 'users'
-         AND NOT (kcu.table_schema = 'public' AND kcu.table_name = 'users')`
+         JOIN information_schema.constraint_column_usage ccu
+           ON ccu.constraint_schema = tc.constraint_schema
+          AND ccu.constraint_name = tc.constraint_name
+          AND ccu.table_schema = 'public'
+          AND ccu.table_name = 'users'
+         WHERE tc.constraint_type = 'FOREIGN KEY'
+           AND kcu.position_in_unique_constraint = 1
+           AND NOT (kcu.table_schema = 'public' AND kcu.table_name = 'users')`
     );
     for (const reference of ownedReferences.rows) {
       await client.query(
