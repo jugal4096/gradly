@@ -6747,3 +6747,41 @@
 @media(prefers-reduced-motion:reduce){
   .sp-shell.sp-dark-theme *,.sp-shell.sp-dark-theme *::before,.sp-shell.sp-dark-theme *::after{transition:none!important;animation:none!important}
 }
+
+/* Dark theme: align the fixed workspace topbar with the unified navy palette.
+   Scoped to dark mode so the light theme remains completely unchanged. */
+.sp-shell.sp-dark-theme .sp-main .sp-topbar{
+  background:rgba(11,18,32,.96)!important;
+  border-bottom:1px solid #30445f!important;
+  color:#edf3fc!important;
+  box-shadow:0 8px 24px rgba(2,8,18,.18)!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-top-left small{
+  color:#a9bad1!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-top-left strong{
+  color:#f1f5fc!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-top-right{
+  color:#dce7f7!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-status{
+  background:#172940!important;
+  border-color:#3a506d!important;
+  color:#d2deef!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-status i{
+  background:#79d6ad!important;
+  box-shadow:0 0 10px rgba(121,214,173,.45)!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-menu{
+  color:#e5edf8!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-menu span{
+  background:#dce7f7!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-avatar-button{
+  background:#30416b!important;
+  color:#f0edff!important;
+  border:1px solid #53688d!important;
+}
