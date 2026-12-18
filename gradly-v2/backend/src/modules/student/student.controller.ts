@@ -281,7 +281,7 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
        JOIN information_schema.constraint_column_usage ccu
          ON ccu.constraint_schema = tc.constraint_schema
         AND ccu.constraint_name = tc.constraint_name
-        AND ccu.column_name = kcu.position_in_unique_constraint::text
+        AND ccu.column_name = 'id'
        WHERE tc.constraint_type = 'FOREIGN KEY'
          AND kcu.table_schema = 'public'
          AND ccu.table_schema = 'public'
