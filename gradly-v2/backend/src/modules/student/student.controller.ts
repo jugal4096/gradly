@@ -270,24 +270,28 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
     const ownedReferences = await client.query<{
       table_schema: string; table_name: string; column_name: string;
     }>(
-      `SELECT DISTINCT kcu.table_schema, kcu.table_name, kcu.column_name
-       FROM information_schema.key_column_usage kcu
-       JOIN information_schema.table_constraints tc
-         ON tc.constraint_schema = kcu.constraint_schema
-        AND tc.constraint_name = kcu.constraint_name
-        AND tc.table_name = kcu.table_name
-       JOIN information_schema.constraint_column_usage ccu
-         ON ccu.constraint_schema = tc.constraint_schema
-        AND ccu.constraint_name = tc.constraint_name
-        AND ccu.column_name = 'id'
-       WHERE tc.constraint_type = 'FOREIGN KEY'
-         AND kcu.table_schema = 'public'
-         AND ccu.table_schema = 'public'
-         AND ccu.table_name = 'users'
-         AND ccu.column_name = 'id'
-         AND kcu.position_in_unique_constraint = 1
-         AND NOT (kcu.table_schema = 'public' AND kcu.table_name = 'users')
-       ORDER BY kcu.table_name, kcu.column_name`
+      `SELECT child_ns.nspname AS table_schema,
+              child.relname AS table_name,
+              child_att.attname AS column_name
+       FROM pg_constraint fk
+       JOIN pg_class parent ON parent.oid = fk.confrelid
+       JOIN pg_namespace parent_ns ON parent_ns.oid = parent.relnamespace
+       JOIN pg_class child ON child.oid = fk.conrelid
+       JOIN pg_namespace child_ns ON child_ns.oid = child.relnamespace
+       JOIN LATERAL unnest(fk.conkey) WITH ORDINALITY AS child_key(attnum, ord) ON TRUE
+       JOIN LATERAL unnest(fk.confkey) WITH ORDINALITY AS parent_key(attnum, ord)
+         ON parent_key.ord = child_key.ord
+       JOIN pg_attribute child_att
+         ON child_att.attrelid = child.oid AND child_att.attnum = child_key.attnum
+       JOIN pg_attribute parent_att
+         ON parent_att.attrelid = parent.oid AND parent_att.attnum = parent_key.attnum
+       WHERE fk.contype = 'f'
+         AND parent_ns.nspname = 'public'
+         AND parent.relname = 'users'
+         AND parent_att.attname = 'id'
+         AND child_ns.nspname = 'public'
+         AND child.relname <> 'users'
+       ORDER BY child.relname, child_att.attname`
     );
 
     for (const reference of ownedReferences.rows) {
