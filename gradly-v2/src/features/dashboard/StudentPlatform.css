@@ -6806,3 +6806,28 @@
   outline:3px solid rgba(147,180,255,.55)!important;
   outline-offset:3px!important;
 }
+
+
+/* Compact first-login notice: clear hierarchy, concise copy and a visible privacy link. */
+.gd-security-notice{width:min(100%,560px);max-height:min(88vh,720px);padding:clamp(22px,4vw,32px);border-radius:22px}
+.gd-security-topline{align-items:center;gap:14px;margin-bottom:22px}
+.gd-security-topline>div{display:grid;gap:7px}
+.gd-security-icon{flex-basis:46px;height:46px;border-radius:15px;background:#fff0e9;color:#c6283d;font-size:24px}
+.gd-security-warning-word{font-size:clamp(20px,3vw,26px);font-weight:900;letter-spacing:-.035em;line-height:1.1;color:#26374c}
+.gd-security-eyebrow-detail{margin:0;color:#a94a37;font-size:9px}
+.gd-security-heading h2{font-size:clamp(23px,3.5vw,30px);margin:0 0 9px}
+.gd-security-heading p{font-size:13px;line-height:1.6}
+.gd-security-quick-list{display:grid;gap:11px;margin:20px 0 15px;padding:0;list-style:none}
+.gd-security-quick-list li{position:relative;padding:12px 14px 12px 39px;border:1px solid #e5eaf1;border-radius:13px;background:rgba(255,255,255,.72);color:#536477;font-size:12px;line-height:1.55}
+.gd-security-quick-list li:before{content:"✓";position:absolute;left:14px;top:12px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#e5f5ed;color:#168052;font-size:11px;font-weight:900}
+.gd-security-quick-list strong{color:#26374c}
+.gd-security-disclaimer{margin:14px 0 18px;color:#66778a;font-size:11px;line-height:1.6}
+.gd-security-disclaimer a{color:#5146bd;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.gd-security-actions{gap:9px}
+.gd-security-ack{width:100%;min-height:48px}
+.sp-dark-theme .gd-security-warning-word{color:#f1f5fc}
+.sp-dark-theme .gd-security-quick-list li{background:#1a2a40;border-color:#344a66;color:#c1cede}
+.sp-dark-theme .gd-security-quick-list strong{color:#f1f5fc}
+.sp-dark-theme .gd-security-quick-list li:before{background:#21483f;color:#8ee0b8}
+.sp-dark-theme .gd-security-disclaimer a{color:#b7aaff}
+@media(max-width:560px){.gd-security-notice{padding:21px 17px}.gd-security-quick-list li{font-size:11px;padding:11px 12px 11px 36px}.gd-security-quick-list li:before{left:11px;top:11px}}
