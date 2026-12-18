@@ -388,7 +388,6 @@ export default function StudentPlatform() {
   const routeNavigate = useNavigate();
   const [guestSessionReady,setGuestSessionReady] = useState(() => Boolean(localStorage.getItem("gradly_guest_session_token")));
   const sectionStorageKey = "gradly_user_last_section_" + (user?.uid || ("guest_" + (localStorage.getItem("gradly_guest_id") || "session")));
-  const validSections: Section[] = ["home","sgpa","sgpaWhatIf","sgpaPlanner","tracker","cgpa","cgpaWhatIf","planner","cgpaTracker","community","events","assistant","aiStudyPlanner","joinTeam","downloadApp","settings","credits"];
   // Every authenticated session starts on Overview; navigation within the session remains unchanged.
   const [section,setSection] = useState<Section>("home");
   useEffect(() => { localStorage.setItem(sectionStorageKey, section); }, [sectionStorageKey, section]);
