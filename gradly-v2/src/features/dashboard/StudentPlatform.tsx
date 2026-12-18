@@ -403,7 +403,9 @@ export default function StudentPlatform() {
     try { return { ...emptyProfile, ...JSON.parse(localStorage.getItem("gradly_student_profile") || "{}") }; }
     catch { return emptyProfile; }
   });
-  const [onboarding,setOnboarding] = useState(() => !isGuest && !profile.institutionId);
+  // Wait for the saved profile check before deciding whether setup is required.
+  // Existing users should never be redirected through Academic Setup on a fresh session.
+  const [onboarding,setOnboarding] = useState(false);
   const [guestSemester] = useState("1");
   
   const [guestCgpaRows,setGuestCgpaRows] = useState([{id:1,semester:"1",sgpa:"",credits:""}]);
@@ -508,6 +510,8 @@ export default function StudentPlatform() {
           const p=profileData.profile;
           const next:Profile={institutionId:p.institution_id||"",institutionName:p.institution_name||"",programId:p.program_id||"",programName:p.program_name||"",branchId:p.branch_id||"",branchName:p.branch_name||"",curriculumId:p.curriculum_id||"",semester:String(p.current_semester_number||""),enrollment:p.student_identifier||"",admissionYear:String(p.admission_year||new Date().getFullYear()),admissionMode:p.admission_mode_name||"Regular",admissionNumber:"",scheme:p.scheme_name||""};
           setProfile(next); setSelectedSemester(Math.max(isDseAdmission(next.admissionMode,next.enrollment)?3:1,Number(next.semester)||(isDseAdmission(next.admissionMode,next.enrollment)?3:1))); localStorage.setItem("gradly_student_profile",JSON.stringify(next)); setOnboarding(false);
+        } else if (!cancelled && (profileResponse.status === 404 || (profileResponse.ok && !profileData.profile))) {
+          setOnboarding(true);
         }
         const recordsResponse=await fetch(API+"/api/student/academic/records",{headers});
         const recordsData=await recordsResponse.json();
@@ -1356,10 +1360,12 @@ export default function StudentPlatform() {
 
   async function deleteStudentAccount() {
     if (isGuest || !user || deletingAccount) return;
-    const confirmation = window.prompt(
-      "Permanently delete your Gradly account? This removes your academic profile, fetched and manually saved SGPA results, subject grades, and other account-linked data from Gradly. This action cannot be undone. Type DELETE to confirm."
+    const confirmed = window.confirm(
+      "Are you sure you want to permanently delete your Gradly account?\n\n" +
+      "This action will permanently remove your account, academic profile, saved SGPA/CGPA results, subject grades, study tasks, applications, feedback and other account-linked data from Gradly. You will be signed out, and this action cannot be undone.\n\n" +
+      "Select OK only if you want to continue."
     );
-    if (confirmation !== "DELETE") return;
+    if (!confirmed) return;
     setDeletingAccount(true);
     setNotice("");
     try {
