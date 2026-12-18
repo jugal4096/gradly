@@ -6785,3 +6785,24 @@
   color:#f0edff!important;
   border:1px solid #53688d!important;
 }
+
+/* Dark-mode hamburger override: supersedes the later global navigation polish. */
+.sp-shell.sp-dark-theme .sp-main .sp-menu{
+  background:linear-gradient(145deg,#243750 0%,#1a2b42 100%)!important;
+  border-color:#536b89!important;
+  color:#f0f5fc!important;
+  box-shadow:0 8px 20px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07)!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-menu span,
+.sp-shell.sp-dark-theme .sp-main .sp-menu span:nth-child(2){
+  background:#e7effb!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.35)!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-menu:hover{
+  background:#304765!important;
+  border-color:#7891b2!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-menu:focus-visible{
+  outline:3px solid rgba(147,180,255,.55)!important;
+  outline-offset:3px!important;
+}
