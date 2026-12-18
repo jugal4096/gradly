@@ -193,30 +193,32 @@ export async function updateStudentProfileController(req: AuthenticatedRequest, 
 
 
 
-/** Student-requested account deletion. The account is disabled and soft-deleted;
- * the original ID, profile, academic records and audit history remain available
- * only through the protected Super Admin directory.
- */
+/** Permanently delete a student's Gradly account and account-owned records. */
 export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Response) {
   const firebaseUid = req.firebaseUser?.uid;
   if (!firebaseUid) return res.status(401).json({ message: "User is not authenticated." });
+
+  let stage = "acquire_database_connection";
+  let transactionStarted = false;
   const client = await pool.connect();
   try {
+    stage = "begin_transaction";
     await client.query("BEGIN");
+    transactionStarted = true;
+
+    stage = "find_student_account";
     const account = await client.query(
       `SELECT id, role FROM public.users WHERE firebase_uid = $1 FOR UPDATE`,
       [firebaseUid]
     );
     if (!account.rowCount || account.rows[0].role !== "STUDENT") {
       await client.query("ROLLBACK");
+      transactionStarted = false;
       return res.status(404).json({ message: "Student account was not found." });
     }
     const userId = account.rows[0].id;
 
-    // Remove result details first, then all remaining rows directly owned by
-    // this user through a foreign key to public.users. This covers fetched
-    // results, manually saved grades, courses, notifications and future
-    // user-owned tables without relying on browser storage cleanup.
+    stage = "delete_student_semester_courses";
     await client.query(
       `DELETE FROM public.student_semester_courses
        WHERE student_semester_id IN (
@@ -225,62 +227,151 @@ export async function deleteOwnStudentAccount(req: AuthenticatedRequest, res: Re
          WHERE sp.user_id = $1
        )`, [userId]
     );
+
+    stage = "delete_student_semesters";
     await client.query(
       `DELETE FROM public.student_semesters
        WHERE student_profile_id IN (SELECT id FROM public.student_profiles WHERE user_id = $1)`,
       [userId]
     );
 
-    const ownedReferences = await client.query<{
-      table_schema: string; table_name: string; column_name: string;
-    }>(
-      `SELECT DISTINCT kcu.table_schema, kcu.table_name, kcu.column_name
-       FROM information_schema.key_column_usage kcu
-       JOIN information_schema.table_constraints tc
-         ON tc.constraint_schema = kcu.constraint_schema
-        AND tc.constraint_name = kcu.constraint_name
-        AND tc.table_name = kcu.table_name
-       WHERE tc.constraint_type = 'FOREIGN KEY'
-         AND kcu.position_in_unique_constraint = 1
-         AND kcu.referenced_table_schema = 'public'
-         AND kcu.referenced_table_name = 'users'
-         AND NOT (kcu.table_schema = 'public' AND kcu.table_name = 'users')`
-    );
-    for (const reference of ownedReferences.rows) {
+    const ownedAdminIds = `SELECT id FROM public.admins
+      WHERE user_id = $1
+         OR application_id IN (
+           SELECT id FROM public.admin_applications WHERE user_id = $1
+         )`;
+
+    // These historical admin records have RESTRICT foreign keys and must be
+    // removed before the corresponding admin rows.
+    for (const [table, column] of [
+      ["admin_graduation_date_changes", "admin_id"],
+      ["admin_messages", "admin_id"],
+      ["admin_password_reset_requests", "admin_id"],
+      ["platform_requests", "requester_admin_id"],
+    ] as const) {
+      stage = `delete_owned_${table}`;
       await client.query(
-        `DELETE FROM ${'"'}${reference.table_schema.replace(/"/g, '""')}${'"'}.${'"'}${reference.table_name.replace(/"/g, '""')}${'"'}
-         WHERE ${'"'}${reference.column_name.replace(/"/g, '""')}${'"'}::text = $1::text`,
+        `DELETE FROM public."${table}" WHERE "${column}" IN (${ownedAdminIds})`,
         [userId]
       );
     }
 
-    // Remove the user's audit trail as part of their account-data erasure.
+    stage = "delete_owned_admins";
+    await client.query(
+      `DELETE FROM public.admins
+       WHERE user_id = $1
+          OR application_id IN (
+            SELECT id FROM public.admin_applications WHERE user_id = $1
+          )`,
+      [userId]
+    );
+
+    stage = "discover_user_foreign_keys";
+    const ownedReferences = await client.query<{
+      table_schema: string; table_name: string; column_name: string;
+    }>(
+      `SELECT child_ns.nspname AS table_schema,
+              child.relname AS table_name,
+              child_att.attname AS column_name
+       FROM pg_constraint fk
+       JOIN pg_class parent ON parent.oid = fk.confrelid
+       JOIN pg_namespace parent_ns ON parent_ns.oid = parent.relnamespace
+       JOIN pg_class child ON child.oid = fk.conrelid
+       JOIN pg_namespace child_ns ON child_ns.oid = child.relnamespace
+       JOIN LATERAL unnest(fk.conkey) WITH ORDINALITY AS child_key(attnum, ord) ON TRUE
+       JOIN LATERAL unnest(fk.confkey) WITH ORDINALITY AS parent_key(attnum, ord)
+         ON parent_key.ord = child_key.ord
+       JOIN pg_attribute child_att
+         ON child_att.attrelid = child.oid AND child_att.attnum = child_key.attnum
+       JOIN pg_attribute parent_att
+         ON parent_att.attrelid = parent.oid AND parent_att.attnum = parent_key.attnum
+       WHERE fk.contype = 'f'
+         AND parent_ns.nspname = 'public'
+         AND parent.relname = 'users'
+         AND parent_att.attname = 'id'
+         AND child_ns.nspname = 'public'
+         AND child.relname <> 'users'
+       ORDER BY child.relname, child_att.attname`
+    );
+
+    for (const reference of ownedReferences.rows) {
+      const schema = reference.table_schema.replace(/"/g, '""');
+      const table = reference.table_name.replace(/"/g, '""');
+      const column = reference.column_name.replace(/"/g, '""');
+      stage = `delete_user_reference:${reference.table_schema}.${reference.table_name}.${reference.column_name}`;
+      await client.query(
+        `DELETE FROM "${schema}"."${table}" WHERE "${column}"::text = $1::text`,
+        [userId]
+      );
+    }
+
+    stage = "delete_remaining_audit_logs";
+    // Older audit rows may use the legacy actor_id/entity_id fields.
     await client.query(
       `DELETE FROM public.audit_logs
        WHERE actor_id::text = $1::text OR entity_id::text = $1::text`,
       [userId]
     );
+
+    stage = "delete_user_row";
     await client.query("DELETE FROM public.users WHERE id = $1", [userId]);
 
-    // Delete the identity provider record as well; otherwise the same Google
-    // identity could continue authenticating against a deleted Gradly account.
+    stage = "commit_database_deletion";
+    await client.query("COMMIT");
+    transactionStarted = false;
+
+    // The database deletion is authoritative. A Firebase Admin SDK outage must
+    // not roll back or misreport a completed permanent database erasure.
+    stage = "delete_firebase_identity";
     try {
       await firebaseAuth.deleteUser(firebaseUid);
     } catch (authError) {
-      const code = (authError as { code?: string }).code;
-      if (code !== "auth/user-not-found") throw authError;
+      const code = (authError as { code?: string })?.code;
+      if (code !== "auth/user-not-found") {
+        console.error("Gradly account data was deleted, but Firebase identity cleanup failed:", {
+          code,
+          message: authError instanceof Error ? authError.message : String(authError),
+        });
+      }
     }
 
-    await client.query("COMMIT");
     return res.status(200).json({
       message: "Your Gradly account and associated student data have been permanently deleted.",
       deleted: true,
       permanentlyDeleted: true,
     });
   } catch (error) {
-    await client.query("ROLLBACK");
-    console.error("Student permanent account deletion failed:", error);
-    return res.status(500).json({ message: "Unable to permanently delete your account. Please try again." });
+    if (transactionStarted) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Account deletion transaction rollback failed:", rollbackError);
+      }
+    }
+    const dbError = error as {
+      code?: string; constraint?: string; message?: string; detail?: string;
+    };
+    console.error("Student permanent account deletion failed:", {
+      stage,
+      code: dbError?.code,
+      constraint: dbError?.constraint,
+      message: dbError?.message || String(error),
+      detail: dbError?.detail,
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    const response: Record<string, unknown> = {
+      message: "Unable to permanently delete your account. Please try again.",
+    };
+    if (process.env.NODE_ENV !== "production") {
+      response.debug = {
+        stage,
+        code: dbError?.code,
+        constraint: dbError?.constraint,
+        detail: dbError?.detail,
+        reason: dbError?.message || String(error),
+      };
+    }
+    return res.status(500).json(response);
   } finally {
     client.release();
   }

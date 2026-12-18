@@ -388,8 +388,8 @@ export default function StudentPlatform() {
   const routeNavigate = useNavigate();
   const [guestSessionReady,setGuestSessionReady] = useState(() => Boolean(localStorage.getItem("gradly_guest_session_token")));
   const sectionStorageKey = "gradly_user_last_section_" + (user?.uid || ("guest_" + (localStorage.getItem("gradly_guest_id") || "session")));
-  const validSections: Section[] = ["home","sgpa","sgpaWhatIf","sgpaPlanner","tracker","cgpa","cgpaWhatIf","planner","cgpaTracker","community","events","assistant","aiStudyPlanner","joinTeam","downloadApp","settings","credits"];
-  const [section,setSection] = useState<Section>(() => { const saved = localStorage.getItem(sectionStorageKey) as Section | null; const preferred = localStorage.getItem("gradly_default_landing") as Section | null; return preferred && validSections.includes(preferred) ? preferred : saved && validSections.includes(saved) ? saved : "home"; });
+  // Every authenticated session starts on Overview; navigation within the session remains unchanged.
+  const [section,setSection] = useState<Section>("home");
   useEffect(() => { localStorage.setItem(sectionStorageKey, section); }, [sectionStorageKey, section]);
   const [mobileOpen,setMobileOpen] = useState(false);
   const [logoutConfirmOpen,setLogoutConfirmOpen] = useState(false);
@@ -403,7 +403,10 @@ export default function StudentPlatform() {
     try { return { ...emptyProfile, ...JSON.parse(localStorage.getItem("gradly_student_profile") || "{}") }; }
     catch { return emptyProfile; }
   });
-  const [onboarding,setOnboarding] = useState(() => !isGuest && !profile.institutionId);
+  // Wait for the saved profile check before deciding whether setup is required.
+  // Existing users should never be redirected through Academic Setup on a fresh session.
+  const [onboarding,setOnboarding] = useState(false);
+  const [profileCheckComplete,setProfileCheckComplete] = useState(() => isGuest || Boolean(profile.institutionId));
   const [guestSemester] = useState("1");
   
   const [guestCgpaRows,setGuestCgpaRows] = useState([{id:1,semester:"1",sgpa:"",credits:""}]);
@@ -508,7 +511,10 @@ export default function StudentPlatform() {
           const p=profileData.profile;
           const next:Profile={institutionId:p.institution_id||"",institutionName:p.institution_name||"",programId:p.program_id||"",programName:p.program_name||"",branchId:p.branch_id||"",branchName:p.branch_name||"",curriculumId:p.curriculum_id||"",semester:String(p.current_semester_number||""),enrollment:p.student_identifier||"",admissionYear:String(p.admission_year||new Date().getFullYear()),admissionMode:p.admission_mode_name||"Regular",admissionNumber:"",scheme:p.scheme_name||""};
           setProfile(next); setSelectedSemester(Math.max(isDseAdmission(next.admissionMode,next.enrollment)?3:1,Number(next.semester)||(isDseAdmission(next.admissionMode,next.enrollment)?3:1))); localStorage.setItem("gradly_student_profile",JSON.stringify(next)); setOnboarding(false);
+        } else if (!cancelled && (profileResponse.status === 404 || (profileResponse.ok && !profileData.profile))) {
+          setOnboarding(true);
         }
+        if (!cancelled) setProfileCheckComplete(true);
         const recordsResponse=await fetch(API+"/api/student/academic/records",{headers});
         const recordsData=await recordsResponse.json();
         if(recordsResponse.ok && !cancelled && Array.isArray(recordsData.records)) {
@@ -546,7 +552,12 @@ export default function StudentPlatform() {
           });
           setResults(saved); setSavedSubjectsBySemester(savedSubjects); localStorage.setItem("gradly_semester_results",JSON.stringify(saved));
         }
-      } catch(error) { if(!cancelled) setNotice(error instanceof Error?error.message:"Unable to sync academic profile."); }
+      } catch(error) {
+        if(!cancelled) {
+          setNotice(error instanceof Error?error.message:"Unable to sync academic profile.");
+          setProfileCheckComplete(true);
+        }
+      }
     })();
     return ()=>{cancelled=true;};
   }, [isGuest, user]);
@@ -1356,10 +1367,12 @@ export default function StudentPlatform() {
 
   async function deleteStudentAccount() {
     if (isGuest || !user || deletingAccount) return;
-    const confirmation = window.prompt(
-      "Permanently delete your Gradly account? This removes your academic profile, fetched and manually saved SGPA results, subject grades, and other account-linked data from Gradly. This action cannot be undone. Type DELETE to confirm."
+    const confirmed = window.confirm(
+      "Are you sure you want to permanently delete your Gradly account?\n\n" +
+      "This action will permanently remove your account, academic profile, saved SGPA/CGPA results, subject grades, study tasks, applications, feedback and other account-linked data from Gradly. You will be signed out, and this action cannot be undone.\n\n" +
+      "Select OK only if you want to continue."
     );
-    if (confirmation !== "DELETE") return;
+    if (!confirmed) return;
     setDeletingAccount(true);
     setNotice("");
     try {
@@ -1393,6 +1406,7 @@ export default function StudentPlatform() {
   const dashboardWidgets=(()=>{try{return {metrics:true,performance:true,toolkit:true,records:true,identity:true,support:true,...JSON.parse(localStorage.getItem("gradly_dashboard_widgets")||"{}")};}catch{return {metrics:true,performance:true,toolkit:true,records:true,identity:true,support:true};}})();
 
   if (isGuest && !guestSessionReady) return <GuestOnboarding onComplete={() => setGuestSessionReady(true)} />;
+  if (!isGuest && user && !profileCheckComplete) return <div className="route-loading" role="status">Restoring your Gradly workspace…</div>;
   if (onboarding && !isGuest) return <Navigate to="/academic-setup" replace />;
 
   return <div className={"sp-shell sp-redesign-shell "+(isGuest?"sp-guest-mode":"sp-user-mode")+(theme==="dark"?" sp-dark-theme":"")} style={{fontFamily:`"${fontFamily}", sans-serif`,fontSize:`${textSize}px`}}>
