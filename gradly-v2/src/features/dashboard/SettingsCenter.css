@@ -19,3 +19,168 @@
 html[data-gradly-density="compact"] .gsc-card{padding:16px}
 html[data-gradly-density="compact"] .gsc-section-tile{padding:13px}
 html[data-gradly-density="compact"] .gsc-toggle-row{padding:9px 0}
+
+
+/* Dark theme refinement — Settings Centre */
+.sp-dark-theme .gsc-shell{
+  color-scheme:dark;
+  --sp-text:#edf3fc;
+  --sp-muted:#a8b6ca;
+  --sp-card:#172438;
+  --sp-border:#30435e;
+  --sp-soft:#20314a;
+  --sp-input:#101c2d;
+  --gsc-accent:var(--sp-accent,#78a5ff);
+  color:var(--sp-text);
+}
+.sp-dark-theme .gsc-shell .gsc-welcome h1,
+.sp-dark-theme .gsc-shell .gsc-page-head h1,
+.sp-dark-theme .gsc-shell .gsc-card h2,
+.sp-dark-theme .gsc-shell .gsc-tile-copy strong,
+.sp-dark-theme .gsc-shell .gsc-identity-grid strong,
+.sp-dark-theme .gsc-shell .gsc-request-list strong,
+.sp-dark-theme .gsc-shell .gsc-sound-packs strong,
+.sp-dark-theme .gsc-shell .gsc-sound-event strong,
+.sp-dark-theme .gsc-shell .gsc-toggle-row strong,
+.sp-dark-theme .gsc-shell .gsc-push-row strong,
+.sp-dark-theme .gsc-shell .gsc-link-row strong,
+.sp-dark-theme .gsc-shell .gsc-about strong,
+.sp-dark-theme .gsc-shell .gsc-faq strong,
+.sp-dark-theme .gsc-shell .gsc-signout strong,
+.sp-dark-theme .gsc-shell .gsc-form label{
+  color:#edf3fc;
+}
+.sp-dark-theme .gsc-shell .gsc-eyebrow,
+.sp-dark-theme .gsc-shell .gsc-welcome p,
+.sp-dark-theme .gsc-shell .gsc-page-head p,
+.sp-dark-theme .gsc-shell .gsc-card header p,
+.sp-dark-theme .gsc-shell .gsc-tile-copy small,
+.sp-dark-theme .gsc-shell .gsc-identity-grid small,
+.sp-dark-theme .gsc-shell .gsc-request-list small,
+.sp-dark-theme .gsc-shell .gsc-sound-packs small,
+.sp-dark-theme .gsc-shell .gsc-sound-event small,
+.sp-dark-theme .gsc-shell .gsc-toggle-row small,
+.sp-dark-theme .gsc-shell .gsc-push-row small,
+.sp-dark-theme .gsc-shell .gsc-link-row small,
+.sp-dark-theme .gsc-shell .gsc-about small,
+.sp-dark-theme .gsc-shell .gsc-signout small,
+.sp-dark-theme .gsc-shell .gsc-note,
+.sp-dark-theme .gsc-shell .gsc-empty,
+.sp-dark-theme .gsc-shell .gsc-overview-foot,
+.sp-dark-theme .gsc-shell .gsc-save-state,
+.sp-dark-theme .gsc-shell .gsc-faq p,
+.sp-dark-theme .gsc-shell .gsc-danger-zone p{
+  color:#a8b6ca;
+}
+.sp-dark-theme .gsc-shell .gsc-card,
+.sp-dark-theme .gsc-shell .gsc-section-tile,
+.sp-dark-theme .gsc-shell .gsc-signout{
+  background:linear-gradient(145deg,#19283e 0%,#152237 100%);
+  border-color:#30435e;
+  box-shadow:0 12px 30px rgba(0,0,0,.16);
+}
+.sp-dark-theme .gsc-shell .gsc-section-tile:hover{
+  background:linear-gradient(145deg,#20334e 0%,#192a42 100%);
+  border-color:var(--gsc-accent);
+  box-shadow:0 12px 28px rgba(0,0,0,.24);
+}
+.sp-dark-theme .gsc-shell .gsc-avatar,
+.sp-dark-theme .gsc-shell .gsc-tile-icon,
+.sp-dark-theme .gsc-shell .gsc-type-preview,
+.sp-dark-theme .gsc-shell .gsc-secondary,
+.sp-dark-theme .gsc-shell .gsc-icon-button{
+  background:#22334c;
+  border-color:#3a506e;
+  color:#dce8fa;
+}
+.sp-dark-theme .gsc-shell .gsc-form input,
+.sp-dark-theme .gsc-shell .gsc-form select,
+.sp-dark-theme .gsc-shell .gsc-form textarea,
+.sp-dark-theme .gsc-shell .gsc-sound-event select{
+  color:#edf3fc;
+  background:#101c2d;
+  border-color:#3a506e;
+  color-scheme:dark;
+}
+.sp-dark-theme .gsc-shell .gsc-form input::placeholder,
+.sp-dark-theme .gsc-shell .gsc-form textarea::placeholder{
+  color:#8193ad;
+  opacity:1;
+}
+.sp-dark-theme .gsc-shell .gsc-form input:focus,
+.sp-dark-theme .gsc-shell .gsc-form select:focus,
+.sp-dark-theme .gsc-shell .gsc-form textarea:focus,
+.sp-dark-theme .gsc-shell .gsc-sound-event select:focus{
+  border-color:var(--gsc-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--gsc-accent) 22%,transparent);
+}
+.sp-dark-theme .gsc-shell .gsc-choice{
+  background:#142238;
+  border-color:#30435e;
+  color:#edf3fc;
+}
+.sp-dark-theme .gsc-shell .gsc-choice:hover,
+.sp-dark-theme .gsc-shell .gsc-choice.selected{
+  background:#203653;
+  border-color:var(--gsc-accent);
+}
+.sp-dark-theme .gsc-shell .gsc-choice small{color:#a8b6ca}
+.sp-dark-theme .gsc-shell .gsc-choice b,
+.sp-dark-theme .gsc-shell .gsc-back,
+.sp-dark-theme .gsc-shell .gsc-link-row a,
+.sp-dark-theme .gsc-shell .gsc-text-button,
+.sp-dark-theme .gsc-shell .gsc-faq>button span{
+  color:#91b6ff;
+}
+.sp-dark-theme .gsc-shell .gsc-swatches button.selected{
+  outline-color:#f1f6ff;
+  box-shadow:0 0 0 4px rgba(145,182,255,.18);
+}
+.sp-dark-theme .gsc-shell .gsc-identity-grid>div,
+.sp-dark-theme .gsc-shell .gsc-request-list article,
+.sp-dark-theme .gsc-shell .gsc-sound-packs article,
+.sp-dark-theme .gsc-shell .gsc-sound-event,
+.sp-dark-theme .gsc-shell .gsc-toggle-row,
+.sp-dark-theme .gsc-shell .gsc-push-row,
+.sp-dark-theme .gsc-shell .gsc-link-row,
+.sp-dark-theme .gsc-shell .gsc-faq{
+  border-color:#30435e;
+}
+.sp-dark-theme .gsc-shell .gsc-sound-packs article.selected{
+  background:#203653;
+  border-color:var(--gsc-accent);
+}
+.sp-dark-theme .gsc-shell .gsc-switch{background:#53647c}
+.sp-dark-theme .gsc-shell .gsc-switch.on{background:var(--gsc-accent)}
+.sp-dark-theme .gsc-shell .gsc-danger-zone{
+  background:linear-gradient(145deg,#35242d,#2a202c);
+  border-color:#70434f;
+}
+.sp-dark-theme .gsc-shell .gsc-danger,
+.sp-dark-theme .gsc-shell .gsc-signout button{
+  background:#492b35;
+  color:#ffc3ca;
+  border-color:#80505b;
+}
+.sp-dark-theme .gsc-shell .gsc-danger:hover,
+.sp-dark-theme .gsc-shell .gsc-signout button:hover{
+  background:#5a303c;
+}
+.sp-dark-theme .gsc-shell .gsc-applied{background:#173d35;color:#9ce8cd;border-color:#286452}
+.sp-dark-theme .gsc-shell .gsc-status{background:#2b3a50;color:#d3deed}
+.sp-dark-theme .gsc-shell .gsc-status.pending{background:#493b22;color:#ffdc91}
+.sp-dark-theme .gsc-shell .gsc-status.in_review,
+.sp-dark-theme .gsc-shell .gsc-status.needs_info{background:#203d61;color:#b9d5ff}
+.sp-dark-theme .gsc-shell .gsc-status.resolved,
+.sp-dark-theme .gsc-shell .gsc-status.approved{background:#194538;color:#a2edcf}
+.sp-dark-theme .gsc-shell .gsc-status.rejected{background:#4a2b35;color:#ffc0c7}
+.sp-dark-theme .gsc-shell .gsc-brand-mark{color:#fff}
+.sp-dark-theme .gsc-shell .gsc-verified{color:#77ddb7}
+.sp-dark-theme .gsc-shell .gsc-save-state{color:#91b6ff}
+.sp-dark-theme .gsc-shell .gsc-primary{background:var(--gsc-accent);color:#081426}
+.sp-dark-theme .gsc-shell .gsc-primary:hover{filter:brightness(1.08)}
+.sp-dark-theme .gsc-shell .gsc-range input{accent-color:var(--gsc-accent)}
+.sp-dark-theme .gsc-shell :focus-visible{outline-color:#9bbcff}
+@media(max-width:720px){
+  .sp-dark-theme .gsc-shell .gsc-card{background:#172438}
+}
