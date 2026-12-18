@@ -6468,3 +6468,103 @@
 @media(prefers-reduced-motion:reduce){
   .sp-dark-theme *, .sp-dark-theme *::before, .sp-dark-theme *::after{scroll-behavior:auto}
 }
+
+
+/* FINAL DARK MODE CASCADE
+   Keep this block last: older dashboard modules contain legacy light-surface
+   declarations, including a few high-specificity component rules. */
+.sp-shell.sp-dark-theme{
+  color-scheme:dark!important;
+  background:#0b1422!important;
+  color:#edf3fc!important;
+  --sp-ink:#edf3fc;
+  --sp-muted:#a9b8cc;
+  --sp-line:#30435f;
+  --sp-paper:#0b1422;
+  --sp-card:#17263b;
+  --sp-input:#101d30;
+}
+.sp-shell.sp-dark-theme .sp-sidebar{
+  background:#091321!important;
+  border-right:1px solid #293d57!important;
+}
+.sp-shell.sp-dark-theme .sp-main{
+  background:linear-gradient(180deg,#111d2f 0%,#0b1422 100%)!important;
+  color:#edf3fc!important;
+}
+.sp-shell.sp-dark-theme .sp-topbar{
+  background:rgba(13,24,40,.97)!important;
+  border-bottom:1px solid #293d57!important;
+  color:#edf3fc!important;
+}
+.sp-shell.sp-dark-theme .sp-content{background:transparent!important;color:#edf3fc!important}
+.sp-shell.sp-dark-theme .sp-footer{background:#0b1422!important;border-color:#293d57!important;color:#a9b8cc!important}
+
+/* Main dashboard surfaces: explicitly replace legacy white/cream cards. */
+.sp-shell.sp-dark-theme .sp-main :is(
+  .sp-card,.sp-feature,.sp-rule,.sp-plan-result,.sp-metrics article,
+  .sp-profile-grid>div,.sp-history-row,.sp-notice,.sp-coming-soon-card,
+  .sp-tracker-stat,.sp-tracker-analysis-grid>.sp-card,
+  .sp-tracker-chart-wrap,.sp-tracker-bars-polished,.sp-tracker-extreme,
+  .sp-tracker-actions,.sp-chart-wrap,.sp-chart,.sp-credit-track,
+  .sp-cgpa-calculator-hero,.sp-cgpa-calculator-nova>.sp-card,
+  .sp-cgpa-workspace-grid>.sp-card,.sp-modal,.sp-inline-result,
+  .sp-data-card,.sp-summary-card,.sp-analytics-card,.sp-tool-card
+){
+  background:#17263b!important;
+  color:#edf3fc!important;
+  border-color:#344a66!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.18)!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-hero{
+  background:
+    radial-gradient(ellipse at 85% 35%,rgba(91,125,190,.24),transparent 38%),
+    linear-gradient(115deg,#1a2b45,#142238 72%,#1d2b43)!important;
+  border-color:#3a506e!important;
+  color:#f2f6fd!important;
+}
+.sp-shell.sp-dark-theme .sp-main .sp-result{
+  background:radial-gradient(ellipse at 50% 15%,rgba(104,133,205,.28),transparent 58%),#1b2d49!important;
+  border-color:#3a506e!important;
+  color:#f2f6fd!important;
+}
+.sp-shell.sp-dark-theme .sp-main :is(.sp-feature:hover,.sp-tracker-chart-wrap){
+  background:#1c304a!important;
+}
+.sp-shell.sp-dark-theme .sp-main :is(h1,h2,h3,h4,.sp-section-row h2,.sp-card-head h2,.sp-heading h1){
+  color:#f1f5fc!important;
+}
+.sp-shell.sp-dark-theme .sp-main :is(p,small,label,.sp-muted,.sp-heading p,.sp-top-left small,.sp-footer){
+  color:#a9b8cc!important;
+}
+.sp-shell.sp-dark-theme .sp-main :is(strong,b,.sp-score,.sp-metrics article strong){
+  color:#edf3fc!important;
+}
+.sp-shell.sp-dark-theme .sp-main :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){
+  background:#0e1a2b!important;
+  color:#edf3fc!important;
+  border-color:#3a506e!important;
+  color-scheme:dark;
+}
+.sp-shell.sp-dark-theme .sp-main :is(input,textarea)::placeholder{color:#8297b2!important;opacity:1}
+.sp-shell.sp-dark-theme .sp-main select option{background:#142238!important;color:#edf3fc!important}
+.sp-shell.sp-dark-theme .sp-main :is(table,thead,tbody,tr,th,td){
+  background-color:transparent!important;
+  color:#dce6f4!important;
+  border-color:#344a66!important;
+}
+.sp-shell.sp-dark-theme .sp-main :is(th){background:#20334d!important;color:#c4d2e4!important}
+.sp-shell.sp-dark-theme .sp-main :is(.sp-tracker-table,.sp-tracker-table-wrap){background:#142238!important;border-color:#344a66!important}
+.sp-shell.sp-dark-theme .sp-main :is(.sp-tracker-table td,.sp-tracker-table th){background:#17263b!important;border-color:#344a66!important;color:#dce6f4!important}
+.sp-shell.sp-dark-theme .sp-main hr{border-color:#344a66!important}
+.sp-shell.sp-dark-theme .sp-main ::selection{background:#456da9!important;color:#fff!important}
+.sp-shell.sp-dark-theme .sp-sidebar :is(.sp-brand,.sp-signout,.sp-nav-group button){color:#c4d1e3}
+.sp-shell.sp-dark-theme .sp-sidebar .sp-nav-group button.active{background:linear-gradient(100deg,#294365,#1b304b)!important;color:#fff!important}
+.sp-shell.sp-dark-theme .sp-sidebar .sp-sidebar-tip{background:linear-gradient(145deg,#1b2d46,#142238)!important;border-color:#344a66!important}
+.sp-shell.sp-dark-theme .sp-sidebar .sp-sidebar-tip :is(b,small){color:#dce6f4!important}
+.sp-shell.sp-dark-theme .sp-main :is(button.sp-secondary,.sp-add,.sp-icon-button){
+  background:#20334d!important;color:#dce8f8!important;border-color:#405775!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .sp-shell.sp-dark-theme *,.sp-shell.sp-dark-theme *::before,.sp-shell.sp-dark-theme *::after{transition:none!important;animation:none!important}
+}
