@@ -14,7 +14,6 @@ import {
   linkWithCredential,
   getRedirectResult,
   onAuthStateChanged,
-  sendPasswordResetEmail,
   signInWithPopup,
   signInWithRedirect,
   signInWithEmailAndPassword,
@@ -34,7 +33,9 @@ interface AuthContextType {
   requestSignupOtp: (email: string) => Promise<void>;
   verifySignupOtp: (email: string, code: string) => Promise<string>;
   registerWithEmail: (email: string, password: string, proof: string) => Promise<void>;
-  sendPasswordReset: (email: string) => Promise<void>;
+  requestPasswordResetOtp: (email: string) => Promise<void>;
+  verifyPasswordResetOtp: (email: string, code: string) => Promise<string>;
+  confirmPasswordReset: (email: string, password: string, proof: string) => Promise<void>;
   linkPendingGoogleAccount: (email: string) => Promise<boolean>;
   continueAsGuest: () => void;
   returnToLogin: () => void;
@@ -201,8 +202,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function sendPasswordReset(email: string) {
-    await sendPasswordResetEmail(auth, email.trim());
+  async function requestPasswordResetOtp(email: string) {
+    const response = await fetch(authApiUrl("/auth/password-reset/request"), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Could not send password reset code.");
+  }
+
+  async function verifyPasswordResetOtp(email: string, code: string) {
+    const response = await fetch(authApiUrl("/auth/password-reset/verify"), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), code }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.proof) throw new Error(data.message || "OTP verification failed.");
+    return String(data.proof);
+  }
+
+  async function confirmPasswordReset(email: string, password: string, proof: string) {
+    const response = await fetch(authApiUrl("/auth/password-reset/confirm"), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password, proof }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Could not reset your password.");
   }
 
   async function linkPendingGoogleAccount(email: string) {
@@ -289,7 +314,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         requestSignupOtp,
         verifySignupOtp,
         registerWithEmail,
-        sendPasswordReset,
+        requestPasswordResetOtp,
+        verifyPasswordResetOtp,
+        confirmPasswordReset,
         linkPendingGoogleAccount,
         continueAsGuest,
         returnToLogin,
