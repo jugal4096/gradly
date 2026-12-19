@@ -1,9 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import "./LoginPage.css";
 
-const rotatingMessages = ["Make your academic journey count.","Every semester is a fresh opportunity.","Small steps today. Big achievements tomorrow.","Track your progress. Celebrate every win."];
+const rotatingMessages = [
+  "Make your academic journey count.",
+  "Every semester is a fresh opportunity.",
+  "Small steps today. Big achievements tomorrow.",
+  "Track your progress. Celebrate every win.",
+];
 
 function GoogleGlyph() {
   return (
@@ -16,12 +21,28 @@ function GoogleGlyph() {
   );
 }
 
+function friendlyAuthError(error: unknown) {
+  const code = (error as { code?: string })?.code;
+  if (code === "auth/email-already-in-use") return "An account already exists with this email. Try logging in instead.";
+  if (code === "auth/invalid-email") return "Please enter a valid email address.";
+  if (code === "auth/weak-password") return "Choose a password with at least 6 characters.";
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") return "Email or password is incorrect. Please try again.";
+  if (code === "auth/too-many-requests") return "Too many attempts. Please wait a little and try again.";
+  if (code === "auth/account-exists-with-different-credential") return "This email already has another sign-in method. Sign in with that method first.";
+  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
+}
+
 export default function LoginPage() {
-  const { user, loginWithGoogle, continueAsGuest } = useAuth();
+  const { user, loginWithGoogle, loginWithEmail, registerWithEmail, sendPasswordReset, linkPendingGoogleAccount, continueAsGuest } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
   const [messageIndex, setMessageIndex] = useState(0);
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   useEffect(() => {
     if (user) navigate("/academic-setup", { replace: true });
@@ -35,15 +56,80 @@ export default function LoginPage() {
   async function handleGoogleLogin() {
     try {
       setError("");
+      setNotice("");
       setLoggingIn(true);
       await loginWithGoogle();
       navigate("/academic-setup", { replace: true });
     } catch (loginError) {
       console.error(loginError);
-      const message = loginError instanceof Error ? loginError.message : "";
-      setError(message.includes("was deleted")
-        ? "This account was deleted and cannot be used to sign in. You can continue as a guest or contact Gradly support if this was a mistake."
-        : message || "Sign-in could not be completed. Please try again.");
+      const code = (loginError as { code?: string })?.code;
+      if (code === "auth/account-exists-with-different-credential") {
+        const googleEmail = String((loginError as { customData?: { email?: string } })?.customData?.email || "");
+        if (googleEmail) setEmail(googleEmail);
+        setMode("login");
+        setNotice("This email already has a password account. Sign in with that password now; Gradly will connect Google to the same account.");
+        setError("");
+      } else {
+        setError(friendlyAuthError(loginError));
+      }
+    } finally {
+      setLoggingIn(false);
+    }
+  }
+
+  async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    if (!email.trim()) {
+      setError("Enter your email address first.");
+      return;
+    }
+    if (mode === "register") {
+      if (password.length < 6) {
+        setError("Your password must contain at least 6 characters.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("The passwords do not match.");
+        return;
+      }
+    }
+
+    try {
+      setLoggingIn(true);
+      if (mode === "register") {
+        await registerWithEmail(email, password);
+        setNotice("Account created! Check your inbox and verify your email before logging in.");
+        setMode("login");
+        setPassword("");
+        setConfirmPassword("");
+      } else {
+        await loginWithEmail(email, password);
+        await linkPendingGoogleAccount(email);
+        navigate("/academic-setup", { replace: true });
+      }
+    } catch (authError) {
+      console.error(authError);
+      setError(friendlyAuthError(authError));
+    } finally {
+      setLoggingIn(false);
+    }
+  }
+
+  async function handlePasswordReset() {
+    setError("");
+    setNotice("");
+    if (!email.trim()) {
+      setError("Enter your email address above, then choose Forgot password.");
+      return;
+    }
+    try {
+      setLoggingIn(true);
+      await sendPasswordReset(email);
+      setNotice("Password reset email sent. Check your inbox.");
+    } catch (resetError) {
+      setError(friendlyAuthError(resetError));
     } finally {
       setLoggingIn(false);
     }
@@ -87,17 +173,38 @@ export default function LoginPage() {
 
         <div className="fresh-intro">
           <h1 id="fresh-title">Big goals.<br /><span className="rainbow-words"><span className="better-word">Better</span> <span className="grades-word">grades.</span></span><br />Less <span className="scribble-word">stress.</span></h1>
-          <p className="fresh-rotating-tagline" key={messageIndex} aria-live="polite">{rotatingMessages[messageIndex]}</p><p>Keep your subjects, marks and semester progress together — and make every little win count.</p>
+          <p className="fresh-rotating-tagline" key={messageIndex} aria-live="polite">{rotatingMessages[messageIndex]}</p>
+          <p>Keep your subjects, marks and semester progress together — and make every little win count.</p>
         </div>
 
         <div className="central-entry" aria-label="Choose how to enter Gradly">
-          <div className="entry-topline"><span className="entry-lock">✦</span><span>LET'S GET YOU STARTED</span><span className="entry-lock">✦</span></div>
+          <div className="entry-topline"><span className="entry-lock">✦</span><span>{mode === "login" ? "WELCOME BACK" : "CREATE YOUR GRADLY ACCOUNT"}</span><span className="entry-lock">✦</span></div>
+          <form className="entry-email-form" onSubmit={handleEmailSubmit}>
+            <label className="entry-field-label" htmlFor="gradly-email">Email address</label>
+            <input id="gradly-email" className="entry-input" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <label className="entry-field-label" htmlFor="gradly-password">Password</label>
+            <input id="gradly-password" className="entry-input" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
+            {mode === "register" && (
+              <>
+                <label className="entry-field-label" htmlFor="gradly-confirm-password">Confirm password</label>
+                <input id="gradly-confirm-password" className="entry-input" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={6} required />
+              </>
+            )}
+            {mode === "login" && <button className="entry-forgot-button" type="button" onClick={handlePasswordReset} disabled={loggingIn}>Forgot password?</button>}
+            <button className="entry-email-button" type="submit" disabled={loggingIn}>
+              {loggingIn ? "Please wait…" : mode === "login" ? "Login with email" : "Create account"}
+            </button>
+          </form>
+          <button className="entry-mode-toggle" type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
+            {mode === "login" ? "New to Gradly? Create an account" : "Already have an account? Log in"}
+          </button>
+          <div className="entry-separator"><span>OR</span></div>
           <button className="entry-google-button" type="button" onClick={handleGoogleLogin} disabled={loggingIn}>
             <GoogleGlyph /><span>{loggingIn ? "Connecting…" : "Continue with Google"}</span><b>↗</b>
           </button>
-          <div className="entry-separator"><span>OR</span></div>
           <button className="entry-guest-button" type="button" onClick={handleGuest}>Continue as guest <span>→</span></button>
           {error && <p className="entry-error" role="alert">{error}</p>}
+          {notice && <p className="entry-notice" role="status">{notice}</p>}
           <p className="entry-privacy">Your academic space. Your pace. Your progress.</p>
         </div>
 
