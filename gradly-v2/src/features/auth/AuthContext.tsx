@@ -9,6 +9,7 @@ import {
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  linkWithCredential,
   getRedirectResult,
   onAuthStateChanged,
   sendEmailVerification,
@@ -17,6 +18,7 @@ import {
   signInWithRedirect,
   signInWithEmailAndPassword,
   signOut,
+  type AuthCredential,
   type User as FirebaseUser,
 } from "firebase/auth";
 
@@ -30,11 +32,15 @@ interface AuthContextType {
   loginWithEmail: (email: string, password: string) => Promise<void>;
   registerWithEmail: (email: string, password: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
+  linkPendingGoogleAccount: (email: string) => Promise<boolean>;
   continueAsGuest: () => void;
   returnToLogin: () => void;
   logout: () => Promise<void>;
   signOut: () => Promise<void>;
 }
+
+let pendingGoogleCredential: AuthCredential | null = null;
+let pendingGoogleEmail = "";
 
 const GUEST_SESSION_KEY = "gradly_guest_session";
 const GUEST_ID_KEY = "gradly_guest_id";
@@ -123,6 +129,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!result.user.emailVerified) {
       await signOut(auth);
       throw new Error("Please verify your email using the link we sent before signing in.");
+    }
+    if (pendingGoogleCredential) {
+      if (pendingGoogleEmail && pendingGoogleEmail.toLowerCase() !== email.trim().toLowerCase()) {
+        await signOut(auth);
+        throw new Error("Sign in using the same email address you entered for Google.");
+      }
+      await linkWithCredential(result.user, pendingGoogleCredential);
+      pendingGoogleCredential = null;
+      pendingGoogleEmail = "";
     }
     sessionStorage.removeItem(GUEST_SESSION_KEY);
     setIsGuest(false);
