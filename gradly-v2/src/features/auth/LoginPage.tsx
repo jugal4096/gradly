@@ -33,7 +33,7 @@ function friendlyAuthError(error: unknown) {
 }
 
 export default function LoginPage() {
-  const { user, loginWithGoogle, loginWithEmail, registerWithEmail, sendPasswordReset, linkPendingGoogleAccount, continueAsGuest } = useAuth();
+  const { user, loginWithGoogle, loginWithEmail, requestSignupOtp, verifySignupOtp, registerWithEmail, sendPasswordReset, linkPendingGoogleAccount, continueAsGuest } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -43,6 +43,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [signupStep, setSignupStep] = useState<"email" | "otp" | "password">("email");
+  const [otp, setOtp] = useState("");
+  const [otpProof, setOtpProof] = useState("");
 
   useEffect(() => {
     if (user) navigate("/academic-setup", { replace: true });
@@ -85,7 +88,11 @@ export default function LoginPage() {
       setError("Enter your email address first.");
       return;
     }
-    if (mode === "register") {
+    if (mode === "register" && signupStep === "otp" && !/^\d{6}$/.test(otp)) {
+      setError("Enter the 6-digit code sent to your email.");
+      return;
+    }
+    if (mode === "register" && signupStep === "password") {
       if (password.length < 6) {
         setError("Your password must contain at least 6 characters.");
         return;
@@ -98,10 +105,22 @@ export default function LoginPage() {
 
     try {
       setLoggingIn(true);
-      if (mode === "register") {
-        await registerWithEmail(email, password);
-        setNotice("Account created! Check your inbox and verify your email before logging in.");
+      if (mode === "register" && signupStep === "email") {
+        await requestSignupOtp(email);
+        setSignupStep("otp");
+        setNotice("We sent a 6-digit verification code to " + email + ". It expires in 10 minutes.");
+      } else if (mode === "register" && signupStep === "otp") {
+        const proof = await verifySignupOtp(email, otp);
+        setOtpProof(proof);
+        setSignupStep("password");
+        setNotice("Email verified. Now create a password for your Gradly account.");
+      } else if (mode === "register") {
+        await registerWithEmail(email, password, otpProof);
+        setNotice("Your Gradly account is ready. You can now log in.");
         setMode("login");
+        setSignupStep("email");
+        setOtp("");
+        setOtpProof("");
         setPassword("");
         setConfirmPassword("");
       } else {
@@ -178,24 +197,36 @@ export default function LoginPage() {
         </div>
 
         <div className="central-entry" aria-label="Choose how to enter Gradly">
-          <div className="entry-topline"><span className="entry-lock">✦</span><span>{mode === "login" ? "WELCOME BACK" : "CREATE YOUR GRADLY ACCOUNT"}</span><span className="entry-lock">✦</span></div>
+          <div className="entry-topline"><span className="entry-lock">✦</span><span>{mode === "login" ? "WELCOME BACK" : signupStep === "email" ? "CREATE YOUR GRADLY ACCOUNT" : signupStep === "otp" ? "VERIFY YOUR EMAIL" : "SET YOUR PASSWORD"}</span><span className="entry-lock">✦</span></div>
           <form className="entry-email-form" onSubmit={handleEmailSubmit}>
             <label className="entry-field-label" htmlFor="gradly-email">Email address</label>
-            <input id="gradly-email" className="entry-input" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
-            <label className="entry-field-label" htmlFor="gradly-password">Password</label>
-            <input id="gradly-password" className="entry-input" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
-            {mode === "register" && (
+            <input id="gradly-email" className="entry-input" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={mode === "register" && signupStep !== "email"} />
+            {mode === "register" && signupStep === "otp" && (
               <>
-                <label className="entry-field-label" htmlFor="gradly-confirm-password">Confirm password</label>
-                <input id="gradly-confirm-password" className="entry-input" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={6} required />
+                <p className="entry-step-hint">Enter the 6-digit code sent to <strong>{email}</strong>.</p>
+                <label className="entry-field-label" htmlFor="gradly-otp">Email verification code</label>
+                <input id="gradly-otp" className="entry-input entry-otp-input" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
+                <button className="entry-forgot-button" type="button" onClick={() => { setSignupStep("email"); setOtp(""); setNotice(""); }} disabled={loggingIn}>Change email address</button>
+              </>
+            )}
+            {(mode === "login" || (mode === "register" && signupStep === "password")) && (
+              <>
+                <label className="entry-field-label" htmlFor="gradly-password">Password</label>
+                <input id="gradly-password" className="entry-input" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
+                {mode === "register" && (
+                  <>
+                    <label className="entry-field-label" htmlFor="gradly-confirm-password">Confirm password</label>
+                    <input id="gradly-confirm-password" className="entry-input" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={6} required />
+                  </>
+                )}
               </>
             )}
             {mode === "login" && <button className="entry-forgot-button" type="button" onClick={handlePasswordReset} disabled={loggingIn}>Forgot password?</button>}
-            <button className="entry-email-button" type="submit" disabled={loggingIn}>
-              {loggingIn ? "Please wait…" : mode === "login" ? "Login with email" : "Create account"}
+            <button className="entry-email-button" type="submit" disabled={loggingIn || (mode === "register" && signupStep === "password" && !otpProof)}>
+              {loggingIn ? "Please wait…" : mode === "login" ? "Login with email" : signupStep === "email" ? "Send verification code" : signupStep === "otp" ? "Verify email" : "Create account"}
             </button>
           </form>
-          <button className="entry-mode-toggle" type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
+          <button className="entry-mode-toggle" type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setSignupStep("email"); setOtp(""); setOtpProof(""); setError(""); setNotice(""); }}>
             {mode === "login" ? "New to Gradly? Create an account" : "Already have an account? Log in"}
           </button>
           <div className="entry-separator"><span>OR</span></div>
