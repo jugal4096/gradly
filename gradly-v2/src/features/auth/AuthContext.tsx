@@ -61,10 +61,15 @@ function hasRememberedGuestSession() {
   );
 }
 
+const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com").replace(/\\/+$/, "");
+const apiBaseWithApi = configuredApiBase.endsWith("/api")
+  ? configuredApiBase
+  : `${configuredApiBase}/api`;
+const authApiUrl = (path: string) => `${apiBaseWithApi}${path.startsWith("/") ? path : `/${path}`}`;
+
 async function syncUserWithBackend(firebaseUser: FirebaseUser) {
   const idToken = await firebaseUser.getIdToken();
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com";
-  const response = await fetch(`${apiBaseUrl}/api/auth/sync`, {
+  const response = await fetch(authApiUrl("/auth/sync"), {
     method: "POST",
     headers: {
       Authorization: `Bearer ${idToken}`,
@@ -153,10 +158,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const authApiBase = import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com";
-
   async function requestSignupOtp(email: string) {
-    const response = await fetch(authApiBase + "/api/auth/email-otp/request", {
+    const response = await fetch(authApiUrl("/auth/email-otp/request"), {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email.trim().toLowerCase() }),
     });
@@ -165,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function verifySignupOtp(email: string, code: string) {
-    const response = await fetch(authApiBase + "/api/auth/email-otp/verify", {
+    const response = await fetch(authApiUrl("/auth/email-otp/verify"), {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email.trim().toLowerCase(), code }),
     });
@@ -180,7 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       result = await createUserWithEmailAndPassword(auth, email.trim(), password);
       const idToken = await result.user.getIdToken();
-      const response = await fetch(authApiBase + "/api/auth/email-otp/confirm", {
+      const response = await fetch(authApiUrl("/auth/email-otp/confirm"), {
         method: "POST",
         headers: { Authorization: "Bearer " + idToken, "Content-Type": "application/json" },
         body: JSON.stringify({ proof }),
