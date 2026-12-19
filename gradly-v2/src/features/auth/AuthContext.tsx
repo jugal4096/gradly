@@ -61,7 +61,7 @@ function hasRememberedGuestSession() {
   );
 }
 
-const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com").replace(/\\/+$/, "");
+const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com").replace(/\/+$/, "");
 const apiBaseWithApi = configuredApiBase.endsWith("/api")
   ? configuredApiBase
   : `${configuredApiBase}/api`;
