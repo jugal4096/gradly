@@ -97,10 +97,11 @@ export async function confirmPasswordResetOtp(req: Request, res: Response) {
     if (!validEmail(email) || password.length < 6 || password.length > 128) return res.status(400).json({ message: "Choose a password between 6 and 128 characters." });
     if (claims.purpose !== "gradly-password-reset" || claims.email?.toLowerCase() !== email) return res.status(403).json({ message: "Password reset verification has expired. Request a new code." });
     const user = await firebaseAuth.getUserByEmail(email);
-    if (!user.emailVerified) return res.status(403).json({ message: "This email is not verified. Contact Gradly support." });
+    // A successful one-time code proves control of this mailbox, including for
+    // legacy accounts created before Gradly required verified email addresses.
     const consumed = await consumePasswordResetProof(email);
     if (!consumed) return res.status(400).json({ message: "This reset code has expired or was already used. Request a new code." });
-    await firebaseAuth.updateUser(user.uid, { password });
+    await firebaseAuth.updateUser(user.uid, { password, emailVerified: true });
     return res.status(200).json({ message: "Password updated successfully. You can now log in." });
   } catch (error) {
     const status = Number((error as { status?: number }).status) || 400;
