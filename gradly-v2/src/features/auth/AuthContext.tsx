@@ -162,6 +162,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await sendPasswordResetEmail(auth, email.trim());
   }
 
+  async function linkPendingGoogleAccount(email: string) {
+    if (!pendingGoogleCredential) return false;
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Sign in with your email and password first.");
+    if (pendingGoogleEmail && pendingGoogleEmail.toLowerCase() !== email.trim().toLowerCase()) {
+      throw new Error("Use the same email address you selected for Google.");
+    }
+    await linkWithCredential(currentUser, pendingGoogleCredential);
+    pendingGoogleCredential = null;
+    pendingGoogleEmail = "";
+    await syncUserWithBackend(currentUser);
+    return true;
+  }
+
   async function loginWithGoogle() {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
@@ -172,6 +186,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       firebaseUser = result.user;
     } catch (error) {
       const code = (error as { code?: string })?.code;
+      if (code === "auth/account-exists-with-different-credential") {
+        pendingGoogleCredential = GoogleAuthProvider.credentialFromError(error);
+        pendingGoogleEmail = String((error as { customData?: { email?: string } })?.customData?.email || "");
+        throw error;
+      }
       const shouldUseRedirect = [
         "auth/network-request-failed",
         "auth/popup-blocked",
@@ -226,6 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loginWithEmail,
         registerWithEmail,
         sendPasswordReset,
+        linkPendingGoogleAccount,
         continueAsGuest,
         returnToLogin,
         logout,
