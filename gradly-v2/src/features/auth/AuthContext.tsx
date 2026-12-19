@@ -46,6 +46,22 @@ function hasRememberedGuestSession() {
   );
 }
 
+async function syncUserWithBackend(firebaseUser: FirebaseUser) {
+  const idToken = await firebaseUser.getIdToken();
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com";
+  const response = await fetch(`${apiBaseUrl}/api/auth/sync`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.message || "Failed to synchronize user with Gradly backend.");
+  }
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -54,22 +70,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isGuest, setIsGuest] = useState(
     () => sessionStorage.getItem(GUEST_SESSION_KEY) === "true" || hasRememberedGuestSession(),
   );
-
-  async function syncUserWithBackend(firebaseUser: FirebaseUser) {
-    const idToken = await firebaseUser.getIdToken();
-    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com";
-    const response = await fetch(`${apiBaseUrl}/api/auth/sync`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        "Content-Type": "application/json",
-      },
-    });
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => null);
-      throw new Error(errorData?.message || "Failed to synchronize user with Gradly backend.");
-    }
-  }
 
   useEffect(() => {
     let mounted = true;
