@@ -32,8 +32,8 @@ export async function requestSignupOtp(req: Request, res: Response) {
 export async function verifySignupEmailOtp(req: Request, res: Response) {
   try {
     const email = String(req.body?.email || "").trim().toLowerCase();
-    const code = String(req.body?.code || "").replace(/\\D/g, "");
-    if (!validEmail(email) || !/^\\d{6}$/.test(code)) return res.status(400).json({ message: "Enter your email and the 6-digit OTP." });
+    const code = String(req.body?.code || "").replace(/\D/g, "");
+    if (!validEmail(email) || !/^\d{6}$/.test(code)) return res.status(400).json({ message: "Enter your email and the 6-digit OTP." });
     await verifySignupOtp(email, code);
     const proof = jwt.sign({ email, purpose: "gradly-email-otp" }, proofSecret(), { expiresIn: "10m" });
     return res.status(200).json({ proof, message: "Email verified. You can now create your account." });
@@ -78,8 +78,8 @@ export async function requestPasswordResetOtp(req: Request, res: Response) {
 export async function verifyPasswordResetOtp(req: Request, res: Response) {
   try {
     const email = String(req.body?.email || "").trim().toLowerCase();
-    const code = String(req.body?.code || "").replace(/\\D/g, "");
-    if (!validEmail(email) || !/^\\d{6}$/.test(code)) return res.status(400).json({ message: "Enter your email and the 6-digit code." });
+    const code = String(req.body?.code || "").replace(/\D/g, "");
+    if (!validEmail(email) || !/^\d{6}$/.test(code)) return res.status(400).json({ message: "Enter your email and the 6-digit code." });
     await verifyPasswordResetCode(email, code);
     const proof = jwt.sign({ email, purpose: "gradly-password-reset" }, proofSecret(), { expiresIn: "10m" });
     return res.status(200).json({ proof, message: "Email verified. Choose a new password." });
