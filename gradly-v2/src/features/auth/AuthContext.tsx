@@ -8,8 +8,11 @@ import {
 
 import {
   GoogleAuthProvider,
+  createUserWithEmailAndPassword,
   getRedirectResult,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithPopup,
   signInWithRedirect,
   signInWithEmailAndPassword,
@@ -25,6 +28,8 @@ interface AuthContextType {
   isGuest: boolean;
   loginWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
+  registerWithEmail: (email: string, password: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
   continueAsGuest: () => void;
   returnToLogin: () => void;
   logout: () => Promise<void>;
@@ -76,6 +81,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       if (!mounted) return;
+      if (firebaseUser && firebaseUser.providerData.some((provider) => provider.providerId === "password") && !firebaseUser.emailVerified) {
+        setUser(null);
+        setLoading(false);
+        void signOut(auth);
+        return;
+      }
       setUser(firebaseUser);
       if (firebaseUser) {
         sessionStorage.removeItem(GUEST_SESSION_KEY);
@@ -85,8 +96,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    // Complete a Google redirect sign-in when returning from the identity provider.
-    // This also synchronizes the authenticated identity with the Gradly API.
     getRedirectResult(auth)
       .then(async (result) => {
         if (result?.user) {
@@ -110,7 +119,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function loginWithEmail(email: string, password: string) {
-    const result = await signInWithEmailAndPassword(auth, email, password);
+    const result = await signInWithEmailAndPassword(auth, email.trim(), password);
+    if (!result.user.emailVerified) {
+      await signOut(auth);
+      throw new Error("Please verify your email using the link we sent before signing in.");
+    }
     sessionStorage.removeItem(GUEST_SESSION_KEY);
     setIsGuest(false);
     try {
@@ -119,6 +132,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await signOut(auth);
       throw error;
     }
+  }
+
+  async function registerWithEmail(email: string, password: string) {
+    const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    try {
+      await sendEmailVerification(result.user);
+    } finally {
+      await signOut(auth);
+    }
+  }
+
+  async function sendPasswordReset(email: string) {
+    await sendPasswordResetEmail(auth, email.trim());
   }
 
   async function loginWithGoogle() {
@@ -139,8 +165,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!shouldUseRedirect) throw error;
 
-      // Redirect is more reliable when the browser blocks popup storage or
-      // cross-origin window communication (common in embedded/mobile browsers).
       await signInWithRedirect(auth, provider);
       return;
     }
@@ -185,6 +209,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isGuest,
         loginWithGoogle,
         loginWithEmail,
+        registerWithEmail,
+        sendPasswordReset,
         continueAsGuest,
         returnToLogin,
         logout,
