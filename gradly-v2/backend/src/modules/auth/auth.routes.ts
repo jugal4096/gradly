@@ -12,12 +12,18 @@ import {
   requestSignupOtp,
   verifySignupEmailOtp,
   confirmSignupEmailOtp,
+  requestPasswordResetOtp,
+  verifyPasswordResetOtp,
+  confirmPasswordResetOtp,
 } from "./email-otp.controller";
 
 const router = Router();
 
 router.post("/email-otp/request", requestSignupOtp);
 router.post("/email-otp/verify", verifySignupEmailOtp);
+router.post("/password-reset/request", requestPasswordResetOtp);
+router.post("/password-reset/verify", verifyPasswordResetOtp);
+router.post("/password-reset/confirm", confirmPasswordResetOtp);
 router.post(
   "/email-otp/confirm",
   authenticateFirebaseTokenForAdminApplication,
