@@ -33,7 +33,7 @@ function friendlyAuthError(error: unknown) {
 }
 
 export default function LoginPage() {
-  const { user, loginWithGoogle, loginWithEmail, registerWithEmail, sendPasswordReset, continueAsGuest } = useAuth();
+  const { user, loginWithGoogle, loginWithEmail, registerWithEmail, sendPasswordReset, linkPendingGoogleAccount, continueAsGuest } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -62,7 +62,16 @@ export default function LoginPage() {
       navigate("/academic-setup", { replace: true });
     } catch (loginError) {
       console.error(loginError);
-      setError(friendlyAuthError(loginError));
+      const code = (loginError as { code?: string })?.code;
+      if (code === "auth/account-exists-with-different-credential") {
+        const googleEmail = String((loginError as { customData?: { email?: string } })?.customData?.email || "");
+        if (googleEmail) setEmail(googleEmail);
+        setMode("login");
+        setNotice("This email already has a password account. Sign in with that password now; Gradly will connect Google to the same account.");
+        setError("");
+      } else {
+        setError(friendlyAuthError(loginError));
+      }
     } finally {
       setLoggingIn(false);
     }
@@ -97,6 +106,7 @@ export default function LoginPage() {
         setConfirmPassword("");
       } else {
         await loginWithEmail(email, password);
+        await linkPendingGoogleAccount(email);
         navigate("/academic-setup", { replace: true });
       }
     } catch (authError) {
