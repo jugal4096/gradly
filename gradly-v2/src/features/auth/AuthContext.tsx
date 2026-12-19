@@ -125,11 +125,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
 
+    let firebaseUser: FirebaseUser;
     try {
       const result = await signInWithPopup(auth, provider);
-      sessionStorage.removeItem(GUEST_SESSION_KEY);
-      setIsGuest(false);
-      await syncUserWithBackend(result.user);
+      firebaseUser = result.user;
     } catch (error) {
       const code = (error as { code?: string })?.code;
       const shouldUseRedirect = [
@@ -143,6 +142,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Redirect is more reliable when the browser blocks popup storage or
       // cross-origin window communication (common in embedded/mobile browsers).
       await signInWithRedirect(auth, provider);
+      return;
+    }
+
+    sessionStorage.removeItem(GUEST_SESSION_KEY);
+    setIsGuest(false);
+    try {
+      await syncUserWithBackend(firebaseUser);
+    } catch (error) {
+      await signOut(auth);
+      throw error;
     }
   }
 
