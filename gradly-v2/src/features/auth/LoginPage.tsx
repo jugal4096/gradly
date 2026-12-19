@@ -33,19 +33,21 @@ function friendlyAuthError(error: unknown) {
 }
 
 export default function LoginPage() {
-  const { user, loginWithGoogle, loginWithEmail, requestSignupOtp, verifySignupOtp, registerWithEmail, sendPasswordReset, linkPendingGoogleAccount, continueAsGuest } = useAuth();
+  const { user, loginWithGoogle, loginWithEmail, requestSignupOtp, verifySignupOtp, registerWithEmail, requestPasswordResetOtp, verifyPasswordResetOtp, confirmPasswordReset, linkPendingGoogleAccount, continueAsGuest } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
   const [messageIndex, setMessageIndex] = useState(0);
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "reset">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [signupStep, setSignupStep] = useState<"email" | "otp" | "password">("email");
   const [otp, setOtp] = useState("");
   const [otpProof, setOtpProof] = useState("");
+  const [resetStep, setResetStep] = useState<"email" | "otp" | "password">("email");
+  const [resetProof, setResetProof] = useState("");
 
   useEffect(() => {
     if (user) navigate("/academic-setup", { replace: true });
@@ -88,11 +90,11 @@ export default function LoginPage() {
       setError("Enter your email address first.");
       return;
     }
-    if (mode === "register" && signupStep === "otp" && !/^\d{6}$/.test(otp)) {
+    if (((mode === "register" && signupStep === "otp") || (mode === "reset" && resetStep === "otp")) && !/^\d{6}$/.test(otp)) {
       setError("Enter the 6-digit code sent to your email.");
       return;
     }
-    if (mode === "register" && signupStep === "password") {
+    if ((mode === "register" && signupStep === "password") || (mode === "reset" && resetStep === "password")) {
       if (password.length < 6) {
         setError("Your password must contain at least 6 characters.");
         return;
@@ -105,7 +107,20 @@ export default function LoginPage() {
 
     try {
       setLoggingIn(true);
-      if (mode === "register" && signupStep === "email") {
+      if (mode === "reset" && resetStep === "email") {
+        await requestPasswordResetOtp(email);
+        setResetStep("otp");
+        setNotice("If an account exists for this email, a 6-digit password reset code has been sent.");
+      } else if (mode === "reset" && resetStep === "otp") {
+        const proof = await verifyPasswordResetOtp(email, otp);
+        setResetProof(proof);
+        setResetStep("password");
+        setNotice("Email verified. Choose your new password.");
+      } else if (mode === "reset" && resetStep === "password") {
+        await confirmPasswordReset(email, password, resetProof);
+        setMode("login"); setResetStep("email"); setResetProof(""); setOtp(""); setPassword(""); setConfirmPassword("");
+        setNotice("Your password has been changed. You can now log in.");
+      } else if (mode === "register" && signupStep === "email") {
         await requestSignupOtp(email);
         setSignupStep("otp");
         setNotice("We sent a 6-digit verification code to " + email + ". It expires in 10 minutes.");
@@ -150,22 +165,14 @@ export default function LoginPage() {
     }
   }
 
-  async function handlePasswordReset() {
-    setError("");
-    setNotice("");
-    if (!email.trim()) {
-      setError("Enter your email address above, then choose Forgot password.");
-      return;
-    }
+  async function handleResendPasswordResetOtp() {
+    setError(""); setNotice("");
     try {
       setLoggingIn(true);
-      await sendPasswordReset(email);
-      setNotice("Password reset email sent. Check your inbox.");
-    } catch (resetError) {
-      setError(friendlyAuthError(resetError));
-    } finally {
-      setLoggingIn(false);
-    }
+      await requestPasswordResetOtp(email);
+      setNotice("If the account exists, a new reset code has been sent.");
+    } catch (resetError) { setError(friendlyAuthError(resetError)); }
+    finally { setLoggingIn(false); }
   }
 
   function handleGuest() {
@@ -211,24 +218,24 @@ export default function LoginPage() {
         </div>
 
         <div className="central-entry" aria-label="Choose how to enter Gradly">
-          <div className="entry-topline"><span className="entry-lock">✦</span><span>{mode === "login" ? "WELCOME BACK" : signupStep === "email" ? "CREATE YOUR GRADLY ACCOUNT" : signupStep === "otp" ? "VERIFY YOUR EMAIL" : "SET YOUR PASSWORD"}</span><span className="entry-lock">✦</span></div>
+          <div className="entry-topline"><span className="entry-lock">✦</span><span>{mode === "login" ? "WELCOME BACK" : mode === "reset" ? (resetStep === "email" ? "RESET YOUR PASSWORD" : resetStep === "otp" ? "VERIFY YOUR EMAIL" : "CHOOSE A NEW PASSWORD") : signupStep === "email" ? "CREATE YOUR GRADLY ACCOUNT" : signupStep === "otp" ? "VERIFY YOUR EMAIL" : "SET YOUR PASSWORD"}</span><span className="entry-lock">✦</span></div>
           <form className="entry-email-form" onSubmit={handleEmailSubmit}>
             <label className="entry-field-label" htmlFor="gradly-email">Email address</label>
-            <input id="gradly-email" className="entry-input" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={mode === "register" && signupStep !== "email"} />
-            {mode === "register" && signupStep === "otp" && (
+            <input id="gradly-email" className="entry-input" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={(mode === "register" && signupStep !== "email") || (mode === "reset" && resetStep !== "email")} />
+            {((mode === "register" && signupStep === "otp") || (mode === "reset" && resetStep === "otp")) && (
               <>
                 <p className="entry-step-hint">Enter the 6-digit code sent to <strong>{email}</strong>.</p>
-                <label className="entry-field-label" htmlFor="gradly-otp">Email verification code</label>
+                <label className="entry-field-label" htmlFor="gradly-otp">{mode === "reset" ? "Password reset code" : "Email verification code"}</label>
                 <input id="gradly-otp" className="entry-input entry-otp-input" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
                 <button className="entry-forgot-button" type="button" onClick={() => { setSignupStep("email"); setOtp(""); setNotice(""); }} disabled={loggingIn}>Change email address</button>
                 <button className="entry-forgot-button" type="button" onClick={handleResendSignupOtp} disabled={loggingIn}>Resend verification code</button>
               </>
             )}
-            {(mode === "login" || (mode === "register" && signupStep === "password")) && (
+            {(mode === "login" || (mode === "register" && signupStep === "password") || (mode === "reset" && resetStep === "password")) && (
               <>
                 <label className="entry-field-label" htmlFor="gradly-password">Password</label>
-                <input id="gradly-password" className="entry-input" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
-                {mode === "register" && (
+                <input id="gradly-password" className="entry-input" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
+                {(mode === "register" || mode === "reset") && (
                   <>
                     <label className="entry-field-label" htmlFor="gradly-confirm-password">Confirm password</label>
                     <input id="gradly-confirm-password" className="entry-input" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={6} required />
@@ -236,18 +243,17 @@ export default function LoginPage() {
                 )}
               </>
             )}
-            {mode === "login" && <button className="entry-forgot-button" type="button" onClick={handlePasswordReset} disabled={loggingIn}>Forgot password?</button>}
-            <button className="entry-email-button" type="submit" disabled={loggingIn || (mode === "register" && signupStep === "password" && !otpProof)}>
+            {mode === "login" && <button className="entry-forgot-button" type="button" onClick={() => { setMode("reset"); setResetStep("email"); setOtp(""); setPassword(""); setConfirmPassword(""); setError(""); setNotice(""); }}>Forgot password?</button>}
+            <button className="entry-email-button" type="submit" disabled={loggingIn || (mode === "register" && signupStep === "password" && !otpProof) || (mode === "reset" && resetStep === "password" && !resetProof)}>
               {loggingIn ? "Please wait…" : mode === "login" ? "Login with email" : signupStep === "email" ? "Send verification code" : signupStep === "otp" ? "Verify email" : "Create account"}
             </button>
           </form>
-          <button className="entry-mode-toggle" type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setSignupStep("email"); setOtp(""); setOtpProof(""); setError(""); setNotice(""); }}>
-            {mode === "login" ? "New to Gradly? Create an account" : "Already have an account? Log in"}
-          </button>
+          {mode === "reset" ? <button className="entry-mode-toggle" type="button" onClick={() => { setMode("login"); setResetStep("email"); setResetProof(""); setOtp(""); setError(""); setNotice(""); }}>Back to login</button> : <button className="entry-mode-toggle" type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setSignupStep("email"); setOtp(""); setOtpProof(""); setError(""); setNotice(""); }}>{mode === "login" ? "New to Gradly? Create an account" : "Already have an account? Log in"}</button>}
           <div className="entry-separator"><span>OR</span></div>
           <button className="entry-google-button" type="button" onClick={handleGoogleLogin} disabled={loggingIn}>
             <GoogleGlyph /><span>{loggingIn ? "Connecting…" : "Continue with Google"}</span><b>↗</b>
           </button>
+          {mode === "reset" && resetStep === "otp" && <button className="entry-forgot-button" type="button" onClick={handleResendPasswordResetOtp} disabled={loggingIn}>Resend reset code</button>}
           <button className="entry-guest-button" type="button" onClick={handleGuest}>Continue as guest <span>→</span></button>
           {error && <p className="entry-error" role="alert">{error}</p>}
           {notice && <p className="entry-notice" role="status">{notice}</p>}
