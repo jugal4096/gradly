@@ -136,6 +136,20 @@ export default function LoginPage() {
     }
   }
 
+  async function handleResendSignupOtp() {
+    setError("");
+    setNotice("");
+    try {
+      setLoggingIn(true);
+      await requestSignupOtp(email);
+      setNotice("A new 6-digit code has been sent. Check your inbox.");
+    } catch (resendError) {
+      setError(friendlyAuthError(resendError));
+    } finally {
+      setLoggingIn(false);
+    }
+  }
+
   async function handlePasswordReset() {
     setError("");
     setNotice("");
@@ -207,6 +221,7 @@ export default function LoginPage() {
                 <label className="entry-field-label" htmlFor="gradly-otp">Email verification code</label>
                 <input id="gradly-otp" className="entry-input entry-otp-input" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
                 <button className="entry-forgot-button" type="button" onClick={() => { setSignupStep("email"); setOtp(""); setNotice(""); }} disabled={loggingIn}>Change email address</button>
+                <button className="entry-forgot-button" type="button" onClick={handleResendSignupOtp} disabled={loggingIn}>Resend verification code</button>
               </>
             )}
             {(mode === "login" || (mode === "register" && signupStep === "password")) && (
