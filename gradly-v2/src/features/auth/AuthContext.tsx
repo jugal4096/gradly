@@ -14,7 +14,6 @@ import {
   linkWithCredential,
   getRedirectResult,
   onAuthStateChanged,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithPopup,
   signInWithRedirect,
@@ -45,6 +44,7 @@ interface AuthContextType {
 
 let pendingGoogleCredential: AuthCredential | null = null;
 let pendingGoogleEmail = "";
+let signupVerificationInProgress = false;
 
 const GUEST_SESSION_KEY = "gradly_guest_session";
 const GUEST_ID_KEY = "gradly_guest_id";
@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (firebaseUser && firebaseUser.providerData.some((provider) => provider.providerId === "password") && !firebaseUser.emailVerified) {
         setUser(null);
         setLoading(false);
-        void signOut(auth);
+        if (!signupVerificationInProgress) void signOut(auth);
         return;
       }
       setUser(firebaseUser);
@@ -175,8 +175,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function registerWithEmail(email: string, password: string, proof: string) {
-    const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    signupVerificationInProgress = true;
+    let result: Awaited<ReturnType<typeof createUserWithEmailAndPassword>> | null = null;
     try {
+      result = await createUserWithEmailAndPassword(auth, email.trim(), password);
       const idToken = await result.user.getIdToken();
       const response = await fetch(authApiBase + "/api/auth/email-otp/confirm", {
         method: "POST",
@@ -188,9 +190,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await reload(result.user);
       await result.user.getIdToken(true);
     } catch (error) {
-      await deleteUser(result.user).catch(() => undefined);
+      if (result?.user) await deleteUser(result.user).catch(() => undefined);
       throw error;
     } finally {
+      signupVerificationInProgress = false;
       await signOut(auth).catch(() => undefined);
     }
   }
