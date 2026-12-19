@@ -17,11 +17,15 @@ function GoogleGlyph() {
 }
 
 export default function LoginPage() {
-  const { loginWithGoogle, continueAsGuest } = useAuth();
+  const { user, loginWithGoogle, continueAsGuest } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
   const [messageIndex, setMessageIndex] = useState(0);
+
+  useEffect(() => {
+    if (user) navigate("/academic-setup", { replace: true });
+  }, [user, navigate]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setMessageIndex((index) => (index + 1) % rotatingMessages.length), 3600);

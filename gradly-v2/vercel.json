@@ -1,12 +1,9 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
       "source": "/__/auth/:path*",
       "destination": "https://gradly-v2.firebaseapp.com/__/auth/:path*"
-    },
-    {
-      "source": "/__/firebase/:path*",
-      "destination": "https://gradly-v2.firebaseapp.com/__/firebase/:path*"
     },
     {
       "source": "/(.*)",

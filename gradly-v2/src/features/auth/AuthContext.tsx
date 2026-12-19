@@ -8,8 +8,10 @@ import {
 
 import {
   GoogleAuthProvider,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signInWithEmailAndPassword,
   signOut,
   type User as FirebaseUser,
@@ -43,6 +45,23 @@ function hasRememberedGuestSession() {
     localStorage.getItem(GUEST_INSTITUTE_KEY),
   );
 }
+
+async function syncUserWithBackend(firebaseUser: FirebaseUser) {
+  const idToken = await firebaseUser.getIdToken();
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com";
+  const response = await fetch(`${apiBaseUrl}/api/auth/sync`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.message || "Failed to synchronize user with Gradly backend.");
+  }
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -53,7 +72,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    let mounted = true;
+
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (!mounted) return;
       setUser(firebaseUser);
       if (firebaseUser) {
         sessionStorage.removeItem(GUEST_SESSION_KEY);
@@ -63,22 +85,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    return unsubscribe;
-  }, []);
+    // Complete a Google redirect sign-in when returning from the identity provider.
+    // This also synchronizes the authenticated identity with the Gradly API.
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (result?.user) {
+          sessionStorage.removeItem(GUEST_SESSION_KEY);
+          localStorage.removeItem(GUEST_REMEMBER_KEY);
+          setIsGuest(false);
+          await syncUserWithBackend(result.user);
+        }
+      })
+      .catch(async (error) => {
+        console.error("Google redirect sign-in could not be completed:", error);
+        if (auth.currentUser) {
+          await signOut(auth).catch(() => undefined);
+        }
+      });
 
-  async function syncUserWithBackend(firebaseUser: FirebaseUser) {
-    const idToken = await firebaseUser.getIdToken();
-    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com";
-    const response = await fetch(`${apiBaseUrl}/api/auth/sync`, { method: "POST", headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" } });
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => null);
-      throw new Error(errorData?.message || "Failed to synchronize user with Gradly backend.");
-    }
-  }
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
 
   async function loginWithEmail(email: string, password: string) {
     const result = await signInWithEmailAndPassword(auth, email, password);
-    sessionStorage.removeItem(GUEST_SESSION_KEY); setIsGuest(false);
+    sessionStorage.removeItem(GUEST_SESSION_KEY);
+    setIsGuest(false);
     try {
       await syncUserWithBackend(result.user);
     } catch (error) {
@@ -89,14 +123,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function loginWithGoogle() {
     const provider = new GoogleAuthProvider();
-    const result = await signInWithPopup(auth, provider);
-    const firebaseUser = result.user;
+    provider.setCustomParameters({ prompt: "select_account" });
+
+    let firebaseUser: FirebaseUser;
+    try {
+      const result = await signInWithPopup(auth, provider);
+      firebaseUser = result.user;
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      const shouldUseRedirect = [
+        "auth/network-request-failed",
+        "auth/popup-blocked",
+        "auth/operation-not-supported-in-this-environment",
+      ].includes(code || "");
+
+      if (!shouldUseRedirect) throw error;
+
+      // Redirect is more reliable when the browser blocks popup storage or
+      // cross-origin window communication (common in embedded/mobile browsers).
+      await signInWithRedirect(auth, provider);
+      return;
+    }
+
     sessionStorage.removeItem(GUEST_SESSION_KEY);
     setIsGuest(false);
     try {
       await syncUserWithBackend(firebaseUser);
     } catch (error) {
-      // Do not leave a deleted/disabled Firebase identity signed in locally.
       await signOut(auth);
       throw error;
     }
@@ -110,7 +163,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function continueAsGuest() {
     sessionStorage.setItem(GUEST_SESSION_KEY, "true");
-    // Reuse a completed guest workspace on this browser instead of asking for its ID again.
     if (hasRememberedGuestSession()) localStorage.setItem(GUEST_REMEMBER_KEY, "true");
     setIsGuest(true);
   }
@@ -118,8 +170,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function logout() {
     sessionStorage.removeItem(GUEST_SESSION_KEY);
     localStorage.removeItem(GUEST_ID_KEY);
-    localStorage.removeItem("gradly_guest_session_token");
-    localStorage.removeItem("gradly_guest_institute");
+    localStorage.removeItem(GUEST_TOKEN_KEY);
+    localStorage.removeItem(GUEST_INSTITUTE_KEY);
     localStorage.removeItem(GUEST_REMEMBER_KEY);
     setIsGuest(false);
     await signOut(auth);
