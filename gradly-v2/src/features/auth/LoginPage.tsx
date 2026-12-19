@@ -227,8 +227,8 @@ export default function LoginPage() {
                 <p className="entry-step-hint">Enter the 6-digit code sent to <strong>{email}</strong>.</p>
                 <label className="entry-field-label" htmlFor="gradly-otp">{mode === "reset" ? "Password reset code" : "Email verification code"}</label>
                 <input id="gradly-otp" className="entry-input entry-otp-input" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
-                <button className="entry-forgot-button" type="button" onClick={() => { setSignupStep("email"); setOtp(""); setNotice(""); }} disabled={loggingIn}>Change email address</button>
-                <button className="entry-forgot-button" type="button" onClick={handleResendSignupOtp} disabled={loggingIn}>Resend verification code</button>
+                <button className="entry-forgot-button" type="button" onClick={() => { if (mode === "reset") setResetStep("email"); else setSignupStep("email"); setOtp(""); setResetProof(""); setNotice(""); }} disabled={loggingIn}>Change email address</button>
+                <button className="entry-forgot-button" type="button" onClick={mode === "reset" ? handleResendPasswordResetOtp : handleResendSignupOtp} disabled={loggingIn}>{mode === "reset" ? "Resend reset code" : "Resend verification code"}</button>
               </>
             )}
             {(mode === "login" || (mode === "register" && signupStep === "password") || (mode === "reset" && resetStep === "password")) && (
@@ -245,7 +245,7 @@ export default function LoginPage() {
             )}
             {mode === "login" && <button className="entry-forgot-button" type="button" onClick={() => { setMode("reset"); setResetStep("email"); setOtp(""); setPassword(""); setConfirmPassword(""); setError(""); setNotice(""); }}>Forgot password?</button>}
             <button className="entry-email-button" type="submit" disabled={loggingIn || (mode === "register" && signupStep === "password" && !otpProof) || (mode === "reset" && resetStep === "password" && !resetProof)}>
-              {loggingIn ? "Please wait…" : mode === "login" ? "Login with email" : signupStep === "email" ? "Send verification code" : signupStep === "otp" ? "Verify email" : "Create account"}
+              {loggingIn ? "Please wait…" : mode === "login" ? "Login with email" : mode === "reset" ? (resetStep === "email" ? "Send reset code" : resetStep === "otp" ? "Verify code" : "Update password") : signupStep === "email" ? "Send verification code" : signupStep === "otp" ? "Verify email" : "Create account"}
             </button>
           </form>
           {mode === "reset" ? <button className="entry-mode-toggle" type="button" onClick={() => { setMode("login"); setResetStep("email"); setResetProof(""); setOtp(""); setError(""); setNotice(""); }}>Back to login</button> : <button className="entry-mode-toggle" type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setSignupStep("email"); setOtp(""); setOtpProof(""); setError(""); setNotice(""); }}>{mode === "login" ? "New to Gradly? Create an account" : "Already have an account? Log in"}</button>}
@@ -253,7 +253,6 @@ export default function LoginPage() {
           <button className="entry-google-button" type="button" onClick={handleGoogleLogin} disabled={loggingIn}>
             <GoogleGlyph /><span>{loggingIn ? "Connecting…" : "Continue with Google"}</span><b>↗</b>
           </button>
-          {mode === "reset" && resetStep === "otp" && <button className="entry-forgot-button" type="button" onClick={handleResendPasswordResetOtp} disabled={loggingIn}>Resend reset code</button>}
           <button className="entry-guest-button" type="button" onClick={handleGuest}>Continue as guest <span>→</span></button>
           {error && <p className="entry-error" role="alert">{error}</p>}
           {notice && <p className="entry-notice" role="status">{notice}</p>}
