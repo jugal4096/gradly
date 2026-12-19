@@ -8,12 +8,17 @@ import {
 
 import {
   GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  deleteUser,
+  reload,
+  linkWithCredential,
   getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
   signInWithEmailAndPassword,
   signOut,
+  type AuthCredential,
   type User as FirebaseUser,
 } from "firebase/auth";
 
@@ -25,11 +30,22 @@ interface AuthContextType {
   isGuest: boolean;
   loginWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
+  requestSignupOtp: (email: string) => Promise<void>;
+  verifySignupOtp: (email: string, code: string) => Promise<string>;
+  registerWithEmail: (email: string, password: string, proof: string) => Promise<void>;
+  requestPasswordResetOtp: (email: string) => Promise<void>;
+  verifyPasswordResetOtp: (email: string, code: string) => Promise<string>;
+  confirmPasswordReset: (email: string, password: string, proof: string) => Promise<void>;
+  linkPendingGoogleAccount: (email: string) => Promise<boolean>;
   continueAsGuest: () => void;
   returnToLogin: () => void;
   logout: () => Promise<void>;
   signOut: () => Promise<void>;
 }
+
+let pendingGoogleCredential: AuthCredential | null = null;
+let pendingGoogleEmail = "";
+let signupVerificationInProgress = false;
 
 const GUEST_SESSION_KEY = "gradly_guest_session";
 const GUEST_ID_KEY = "gradly_guest_id";
@@ -46,10 +62,15 @@ function hasRememberedGuestSession() {
   );
 }
 
+const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com").replace(/\/+$/, "");
+const apiBaseWithApi = configuredApiBase.endsWith("/api")
+  ? configuredApiBase
+  : `${configuredApiBase}/api`;
+const authApiUrl = (path: string) => `${apiBaseWithApi}${path.startsWith("/") ? path : `/${path}`}`;
+
 async function syncUserWithBackend(firebaseUser: FirebaseUser) {
   const idToken = await firebaseUser.getIdToken();
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com";
-  const response = await fetch(`${apiBaseUrl}/api/auth/sync`, {
+  const response = await fetch(authApiUrl("/auth/sync"), {
     method: "POST",
     headers: {
       Authorization: `Bearer ${idToken}`,
@@ -76,6 +97,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       if (!mounted) return;
+      if (firebaseUser && firebaseUser.providerData.some((provider) => provider.providerId === "password") && !firebaseUser.emailVerified) {
+        setUser(null);
+        setLoading(false);
+        if (!signupVerificationInProgress) void signOut(auth);
+        return;
+      }
       setUser(firebaseUser);
       if (firebaseUser) {
         sessionStorage.removeItem(GUEST_SESSION_KEY);
@@ -85,8 +112,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    // Complete a Google redirect sign-in when returning from the identity provider.
-    // This also synchronizes the authenticated identity with the Gradly API.
     getRedirectResult(auth)
       .then(async (result) => {
         if (result?.user) {
@@ -110,7 +135,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function loginWithEmail(email: string, password: string) {
-    const result = await signInWithEmailAndPassword(auth, email, password);
+    const result = await signInWithEmailAndPassword(auth, email.trim(), password);
+    if (!result.user.emailVerified) {
+      await signOut(auth);
+      throw new Error("Please complete email verification before signing in.");
+    }
+    if (pendingGoogleCredential) {
+      if (pendingGoogleEmail && pendingGoogleEmail.toLowerCase() !== email.trim().toLowerCase()) {
+        await signOut(auth);
+        throw new Error("Sign in using the same email address you entered for Google.");
+      }
+      await linkWithCredential(result.user, pendingGoogleCredential);
+      pendingGoogleCredential = null;
+      pendingGoogleEmail = "";
+    }
     sessionStorage.removeItem(GUEST_SESSION_KEY);
     setIsGuest(false);
     try {
@@ -119,6 +157,91 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await signOut(auth);
       throw error;
     }
+  }
+
+  async function requestSignupOtp(email: string) {
+    const response = await fetch(authApiUrl("/auth/email-otp/request"), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Could not send verification code.");
+  }
+
+  async function verifySignupOtp(email: string, code: string) {
+    const response = await fetch(authApiUrl("/auth/email-otp/verify"), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), code }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.proof) throw new Error(data.message || "OTP verification failed.");
+    return String(data.proof);
+  }
+
+  async function registerWithEmail(email: string, password: string, proof: string) {
+    signupVerificationInProgress = true;
+    let result: Awaited<ReturnType<typeof createUserWithEmailAndPassword>> | null = null;
+    try {
+      result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      const idToken = await result.user.getIdToken();
+      const response = await fetch(authApiUrl("/auth/email-otp/confirm"), {
+        method: "POST",
+        headers: { Authorization: "Bearer " + idToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ proof }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Could not confirm email verification.");
+      await reload(result.user);
+      await result.user.getIdToken(true);
+    } catch (error) {
+      if (result?.user) await deleteUser(result.user).catch(() => undefined);
+      throw error;
+    } finally {
+      signupVerificationInProgress = false;
+      await signOut(auth).catch(() => undefined);
+    }
+  }
+
+  async function requestPasswordResetOtp(email: string) {
+    const response = await fetch(authApiUrl("/auth/password-reset/request"), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Could not send password reset code.");
+  }
+
+  async function verifyPasswordResetOtp(email: string, code: string) {
+    const response = await fetch(authApiUrl("/auth/password-reset/verify"), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), code }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.proof) throw new Error(data.message || "OTP verification failed.");
+    return String(data.proof);
+  }
+
+  async function confirmPasswordReset(email: string, password: string, proof: string) {
+    const response = await fetch(authApiUrl("/auth/password-reset/confirm"), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password, proof }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Could not reset your password.");
+  }
+
+  async function linkPendingGoogleAccount(email: string) {
+    if (!pendingGoogleCredential) return false;
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Sign in with your email and password first.");
+    if (pendingGoogleEmail && pendingGoogleEmail.toLowerCase() !== email.trim().toLowerCase()) {
+      throw new Error("Use the same email address you selected for Google.");
+    }
+    await linkWithCredential(currentUser, pendingGoogleCredential);
+    pendingGoogleCredential = null;
+    pendingGoogleEmail = "";
+    await syncUserWithBackend(currentUser);
+    return true;
   }
 
   async function loginWithGoogle() {
@@ -131,6 +254,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       firebaseUser = result.user;
     } catch (error) {
       const code = (error as { code?: string })?.code;
+      if (code === "auth/account-exists-with-different-credential") {
+        pendingGoogleCredential = GoogleAuthProvider.credentialFromError(error);
+        pendingGoogleEmail = String((error as { customData?: { email?: string } })?.customData?.email || "");
+        throw error;
+      }
       const shouldUseRedirect = [
         "auth/network-request-failed",
         "auth/popup-blocked",
@@ -139,8 +267,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!shouldUseRedirect) throw error;
 
-      // Redirect is more reliable when the browser blocks popup storage or
-      // cross-origin window communication (common in embedded/mobile browsers).
       await signInWithRedirect(auth, provider);
       return;
     }
@@ -185,6 +311,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isGuest,
         loginWithGoogle,
         loginWithEmail,
+        requestSignupOtp,
+        verifySignupOtp,
+        registerWithEmail,
+        requestPasswordResetOtp,
+        verifyPasswordResetOtp,
+        confirmPasswordReset,
+        linkPendingGoogleAccount,
         continueAsGuest,
         returnToLogin,
         logout,
