@@ -9,7 +9,7 @@ import {
 } from "./password-reset-otp.service";
 
 const proofSecret = () => process.env.EMAIL_OTP_TOKEN_SECRET || process.env.FIREBASE_PRIVATE_KEY || "";
-const validEmail = (email: string) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 export async function requestSignupOtp(req: Request, res: Response) {
   try {
