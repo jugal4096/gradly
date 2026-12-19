@@ -9,6 +9,8 @@ import {
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  deleteUser,
+  reload,
   linkWithCredential,
   getRedirectResult,
   onAuthStateChanged,
@@ -30,7 +32,9 @@ interface AuthContextType {
   isGuest: boolean;
   loginWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
-  registerWithEmail: (email: string, password: string) => Promise<void>;
+  requestSignupOtp: (email: string) => Promise<void>;
+  verifySignupOtp: (email: string, code: string) => Promise<string>;
+  registerWithEmail: (email: string, password: string, proof: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   linkPendingGoogleAccount: (email: string) => Promise<boolean>;
   continueAsGuest: () => void;
@@ -149,12 +153,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function registerWithEmail(email: string, password: string) {
+  const authApiBase = import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com";
+
+  async function requestSignupOtp(email: string) {
+    const response = await fetch(authApiBase + "/api/auth/email-otp/request", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Could not send verification code.");
+  }
+
+  async function verifySignupOtp(email: string, code: string) {
+    const response = await fetch(authApiBase + "/api/auth/email-otp/verify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), code }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.proof) throw new Error(data.message || "OTP verification failed.");
+    return String(data.proof);
+  }
+
+  async function registerWithEmail(email: string, password: string, proof: string) {
     const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
     try {
-      await sendEmailVerification(result.user);
+      const idToken = await result.user.getIdToken();
+      const response = await fetch(authApiBase + "/api/auth/email-otp/confirm", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + idToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ proof }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Could not confirm email verification.");
+      await reload(result.user);
+      await result.user.getIdToken(true);
+    } catch (error) {
+      await deleteUser(result.user).catch(() => undefined);
+      throw error;
     } finally {
-      await signOut(auth);
+      await signOut(auth).catch(() => undefined);
     }
   }
 
@@ -243,6 +280,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isGuest,
         loginWithGoogle,
         loginWithEmail,
+        requestSignupOtp,
+        verifySignupOtp,
         registerWithEmail,
         sendPasswordReset,
         linkPendingGoogleAccount,
