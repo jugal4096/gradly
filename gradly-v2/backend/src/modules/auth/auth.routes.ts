@@ -8,8 +8,21 @@ import {
   getCurrentGradlyUser,
   syncAuthUser,
 } from "./auth.controller";
+import {
+  requestSignupOtp,
+  verifySignupEmailOtp,
+  confirmSignupEmailOtp,
+} from "./email-otp.controller";
 
-const router = Router();\n\nrouter.post("/email-otp/request", requestSignupOtp);\nrouter.post("/email-otp/verify", verifySignupEmailOtp);\nrouter.post("/email-otp/confirm", authenticateFirebaseTokenForAdminApplication, confirmSignupEmailOtp);
+const router = Router();
+
+router.post("/email-otp/request", requestSignupOtp);
+router.post("/email-otp/verify", verifySignupEmailOtp);
+router.post(
+  "/email-otp/confirm",
+  authenticateFirebaseTokenForAdminApplication,
+  confirmSignupEmailOtp
+);
 
 // Allow disabled or previously deleted users to establish their Firebase identity
 // for the Admin application flow. syncUser preserves active=false on existing users.
