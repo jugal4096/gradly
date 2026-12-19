@@ -132,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await signInWithEmailAndPassword(auth, email.trim(), password);
     if (!result.user.emailVerified) {
       await signOut(auth);
-      throw new Error("Please verify your email using the link we sent before signing in.");
+      throw new Error("Please complete email verification before signing in.");
     }
     if (pendingGoogleCredential) {
       if (pendingGoogleEmail && pendingGoogleEmail.toLowerCase() !== email.trim().toLowerCase()) {
