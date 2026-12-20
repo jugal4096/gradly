@@ -1,20 +1,9 @@
-import nodemailer from "nodemailer";
 import bcrypt from "bcrypt";
 import { randomInt } from "node:crypto";
 import { pool } from "../../config/database";
-
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT || 465),
-  secure: process.env.SMTP_SECURE
-    ? String(process.env.SMTP_SECURE).toLowerCase() === "true"
-    : Number(process.env.SMTP_PORT || 465) === 465,
-  auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD },
-});
+import { sendBrevoTransactionalEmail } from "./brevo-email.service";
 
 export async function sendPasswordResetOtp(email: string) {
-  const { SMTP_HOST, SMTP_USER, SMTP_PASSWORD } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASSWORD) throw new Error("Email delivery is not configured on the Gradly backend.");
   const normalizedEmail = email.trim().toLowerCase();
   const recent = await pool.query("SELECT 1 FROM public.email_password_reset_otps WHERE email = $1 AND sent_at > NOW() - INTERVAL '60 seconds'", [normalizedEmail]);
   if (recent.rowCount) throw Object.assign(new Error("Please wait 60 seconds before requesting another OTP."), { status: 429 });
@@ -27,8 +16,7 @@ export async function sendPasswordResetOtp(email: string) {
        attempts = 0, sent_at = NOW(), verified_at = NULL, used_at = NULL`,
     [normalizedEmail, codeHash]
   );
-  await transporter.sendMail({
-    from: process.env.SMTP_FROM || `"Gradly" <${SMTP_USER}>`,
+  await sendBrevoTransactionalEmail({
     to: normalizedEmail,
     subject: "Your Gradly password reset code",
     text: `Your Gradly password reset code is ${code}. It expires in 10 minutes. If you did not request this code, ignore this email.`,

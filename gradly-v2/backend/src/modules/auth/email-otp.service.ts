@@ -1,23 +1,9 @@
-import nodemailer from "nodemailer";
 import bcrypt from "bcrypt";
 import { randomInt } from "node:crypto";
 import { pool } from "../../config/database";
-
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT || 465),
-  secure: process.env.SMTP_SECURE
-    ? String(process.env.SMTP_SECURE).toLowerCase() === "true"
-    : Number(process.env.SMTP_PORT || 465) === 465,
-  auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD },
-});
+import { sendBrevoTransactionalEmail } from "./brevo-email.service";
 
 export async function sendSignupOtp(email: string) {
-  const { SMTP_HOST, SMTP_USER, SMTP_PASSWORD } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASSWORD) {
-    throw new Error("Email delivery is not configured on the Gradly backend.");
-  }
-
   const normalizedEmail = email.trim().toLowerCase();
   const existing = await pool.query(
     "SELECT 1 FROM public.email_signup_otps WHERE email = $1 AND sent_at > NOW() - INTERVAL '60 seconds'",
@@ -37,8 +23,7 @@ export async function sendSignupOtp(email: string) {
     [normalizedEmail, codeHash]
   );
 
-  await transporter.sendMail({
-    from: process.env.SMTP_FROM || `"Gradly" <${SMTP_USER}>`,
+  await sendBrevoTransactionalEmail({
     to: normalizedEmail,
     subject: "Your Gradly verification code",
     text: `Your Gradly verification code is ${code}. It expires in 10 minutes. If you did not request this code, ignore this email.`,
