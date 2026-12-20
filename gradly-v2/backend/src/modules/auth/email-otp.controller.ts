@@ -43,14 +43,15 @@ export async function verifySignupEmailOtp(req: Request, res: Response) {
   }
 }
 
-export async function confirmSignupEmailOtp(req: any, res: Response) {
+export async function confirmSignupEmailOtp(req: Request, res: Response) {
   try {
-    if (!req.firebaseUser?.uid || !req.firebaseUser.email) return res.status(401).json({ message: "Sign-in is required to complete account verification." });
+    const firebaseUser = (req as Request & { firebaseUser?: { uid: string; email?: string } }).firebaseUser;
+    if (!firebaseUser?.uid || !firebaseUser.email) return res.status(401).json({ message: "Sign-in is required to complete account verification." });
     const claims = jwt.verify(String(req.body?.proof || ""), proofSecret()) as { email?: string; purpose?: string };
-    if (claims.purpose !== "gradly-email-otp" || claims.email?.toLowerCase() !== req.firebaseUser.email.toLowerCase()) {
+    if (claims.purpose !== "gradly-email-otp" || claims.email?.toLowerCase() !== firebaseUser.email.toLowerCase()) {
       return res.status(403).json({ message: "Email verification proof is invalid or does not match this account." });
     }
-    await firebaseAuth.updateUser(req.firebaseUser.uid, { emailVerified: true });
+    await firebaseAuth.updateUser(firebaseUser.uid, { emailVerified: true });
     return res.status(200).json({ message: "Email verified successfully." });
   } catch (error) {
     console.error("Signup email OTP confirmation failed:", error);
