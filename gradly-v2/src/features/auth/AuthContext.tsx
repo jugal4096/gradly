@@ -38,7 +38,6 @@ interface AuthContextType {
   verifyPasswordResetOtp: (email: string, code: string) => Promise<string>;
   confirmPasswordReset: (email: string, password: string, proof: string) => Promise<void>;
   linkPendingGoogleAccount: (email: string) => Promise<boolean>;
-  continueAsGuest: () => void;
   returnToLogin: () => void;
   logout: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -53,15 +52,6 @@ const GUEST_ID_KEY = "gradly_guest_id";
 const GUEST_TOKEN_KEY = "gradly_guest_session_token";
 const GUEST_INSTITUTE_KEY = "gradly_guest_institute";
 const GUEST_REMEMBER_KEY = "gradly_guest_remembered_session";
-
-function hasRememberedGuestSession() {
-  return Boolean(
-    localStorage.getItem(GUEST_REMEMBER_KEY) === "true" &&
-    localStorage.getItem(GUEST_ID_KEY) &&
-    localStorage.getItem(GUEST_TOKEN_KEY) &&
-    localStorage.getItem(GUEST_INSTITUTE_KEY),
-  );
-}
 
 const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || "https://gradly-backend-1q7s.onrender.com").replace(/\/+$/, "");
 const apiBaseWithApi = configuredApiBase.endsWith("/api")
@@ -89,11 +79,16 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isGuest, setIsGuest] = useState(
-    () => sessionStorage.getItem(GUEST_SESSION_KEY) === "true" || hasRememberedGuestSession(),
-  );
+  const [isGuest, setIsGuest] = useState(false);
 
   useEffect(() => {
+    // Retire any guest sessions created by older Gradly versions.
+    sessionStorage.removeItem(GUEST_SESSION_KEY);
+    localStorage.removeItem(GUEST_ID_KEY);
+    localStorage.removeItem(GUEST_TOKEN_KEY);
+    localStorage.removeItem(GUEST_INSTITUTE_KEY);
+    localStorage.removeItem(GUEST_REMEMBER_KEY);
+    setIsGuest(false);
     let mounted = true;
 
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -290,12 +285,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsGuest(false);
   }
 
-  function continueAsGuest() {
-    sessionStorage.setItem(GUEST_SESSION_KEY, "true");
-    if (hasRememberedGuestSession()) localStorage.setItem(GUEST_REMEMBER_KEY, "true");
-    setIsGuest(true);
-  }
-
   async function logout() {
     sessionStorage.removeItem(GUEST_SESSION_KEY);
     localStorage.removeItem(GUEST_ID_KEY);
@@ -321,7 +310,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         verifyPasswordResetOtp,
         confirmPasswordReset,
         linkPendingGoogleAccount,
-        continueAsGuest,
         returnToLogin,
         logout,
         signOut: logout,
