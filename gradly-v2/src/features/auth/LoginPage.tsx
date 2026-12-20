@@ -33,7 +33,7 @@ function friendlyAuthError(error: unknown) {
 }
 
 export default function LoginPage() {
-  const { user, loginWithGoogle, loginWithEmail, requestSignupOtp, verifySignupOtp, registerWithEmail, requestPasswordResetOtp, verifyPasswordResetOtp, confirmPasswordReset, linkPendingGoogleAccount, continueAsGuest } = useAuth();
+  const { user, loginWithGoogle, loginWithEmail, requestSignupOtp, verifySignupOtp, registerWithEmail, requestPasswordResetOtp, verifyPasswordResetOtp, confirmPasswordReset, linkPendingGoogleAccount } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -181,11 +181,6 @@ export default function LoginPage() {
     finally { setLoggingIn(false); }
   }
 
-  function handleGuest() {
-    continueAsGuest();
-    navigate("/dashboard", { replace: true });
-  }
-
   return (
     <main className="gradly-login">
       <div className="colour-cloud cloud-peach" aria-hidden="true" />
@@ -223,7 +218,7 @@ export default function LoginPage() {
           <p>Keep your subjects, marks and semester progress together — and make every little win count.</p>
         </div>
 
-        <div className="central-entry" aria-label="Choose how to enter Gradly">
+        <div className="central-entry" aria-label="Sign in to Gradly">
           <div className="entry-topline"><span className="entry-lock">✦</span><span>{mode === "login" ? "WELCOME BACK" : mode === "reset" ? (resetStep === "email" ? "RESET YOUR PASSWORD" : resetStep === "otp" ? "VERIFY YOUR EMAIL" : "CHOOSE A NEW PASSWORD") : signupStep === "email" ? "CREATE YOUR GRADLY ACCOUNT" : signupStep === "otp" ? "VERIFY YOUR EMAIL" : "SET YOUR PASSWORD"}</span><span className="entry-lock">✦</span></div>
           <form className="entry-email-form" onSubmit={handleEmailSubmit}>
             <label className="entry-field-label" htmlFor="gradly-email">Email address</label>
@@ -259,7 +254,6 @@ export default function LoginPage() {
           <button className="entry-google-button" type="button" onClick={handleGoogleLogin} disabled={loggingIn}>
             <GoogleGlyph /><span>{loggingIn ? "Connecting…" : "Continue with Google"}</span><b>↗</b>
           </button>
-          <button className="entry-guest-button" type="button" onClick={handleGuest}>Continue as guest <span>→</span></button>
           {error && <p className="entry-error" role="alert">{error}</p>}
           {notice && <p className="entry-notice" role="status">{notice}</p>}
           <p className="entry-privacy">Your academic space. Your pace. Your progress.</p>
