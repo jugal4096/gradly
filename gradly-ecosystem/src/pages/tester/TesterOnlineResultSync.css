@@ -39,7 +39,7 @@
 
 /* Focused loading dialog for the GECA archive and PDF scan */
 .sp-online-result-panel{position:relative}
-.sp-online-loading-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:22px;background:rgba(9,18,28,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:sp-online-backdrop-in .2s ease-out}
+.sp-online-loading-backdrop{position:fixed!important;inset:0!important;z-index:2147483000!important;display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:22px;background:rgba(9,18,28,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:sp-online-backdrop-in .2s ease-out}
 .sp-online-loading-dialog{width:min(430px,100%);padding:30px 30px 24px;border:1px solid rgba(255,255,255,.72);border-radius:22px;background:linear-gradient(155deg,#fff 0%,#f7fafb 100%);box-shadow:0 28px 90px rgba(0,0,0,.28);text-align:center;animation:sp-online-dialog-in .28s cubic-bezier(.2,.8,.2,1)}
 .sp-online-loader-art{position:relative;width:92px;height:92px;margin:0 auto 19px;display:grid;place-items:center}
 .sp-online-loader-orbit{position:absolute;inset:5px;border:1px solid rgba(32,112,119,.2);border-radius:50%}
