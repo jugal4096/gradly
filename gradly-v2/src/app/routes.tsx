@@ -7,10 +7,11 @@ import StudentPlatform from "../features/dashboard/StudentPlatform";
 import CommunitiesVerifyPage from "../features/dashboard/CommunitiesVerifyPage";
 import AcademicSetupPage from "../features/dashboard/AcademicSetupPage";
 import { useAuth } from "../features/auth/AuthContext";
+import WorkspaceLoader from "../features/auth/WorkspaceLoader";
 
 function HomePage() {
   const { user, isGuest, loading } = useAuth();
-  if (loading) return <div className="route-loading" role="status">Restoring your Gradly session…</div>;
+  if (loading) return <WorkspaceLoader message="Restoring your Gradly session" />;
   if (user) return <Navigate to="/dashboard" replace />;
   if (isGuest) return <Navigate to="/dashboard" replace />;
   return <LoginPage />;
