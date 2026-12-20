@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { API_BASE_URL } from "../../lib/superAdminSession";
 import "./TesterStudentPlatform.css";
 import "./TesterHomeDashboard.css";
-import HomeDashboardBoost from "./TesterHomeDashboardBoost";
 import TesterOnlineResultSync from "./TesterOnlineResultSync";
 import "./TesterOnlineResultSync.css";
 // Reuse the normal student workspace presentation so both modes share the same visual system.
