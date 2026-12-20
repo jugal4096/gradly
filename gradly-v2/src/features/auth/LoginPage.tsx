@@ -43,6 +43,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [signupStep, setSignupStep] = useState<"email" | "otp" | "password">("email");
   const [otp, setOtp] = useState("");
   const [otpProof, setOtpProof] = useState("");
@@ -238,11 +240,11 @@ export default function LoginPage() {
             {(mode === "login" || (mode === "register" && signupStep === "password") || (mode === "reset" && resetStep === "password")) && (
               <>
                 <label className="entry-field-label" htmlFor="gradly-password">Password</label>
-                <input id="gradly-password" className="entry-input" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
+                <div className="entry-password-wrap"><input id="gradly-password" className="entry-input" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required /><button className="entry-password-toggle" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? "Hide" : "Show"}</button></div>
                 {(mode === "register" || mode === "reset") && (
                   <>
                     <label className="entry-field-label" htmlFor="gradly-confirm-password">Confirm password</label>
-                    <input id="gradly-confirm-password" className="entry-input" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={6} required />
+                    <div className="entry-password-wrap"><input id="gradly-confirm-password" className="entry-input" type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={6} required /><button className="entry-password-toggle" type="button" onClick={() => setShowConfirmPassword((visible) => !visible)} aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} aria-pressed={showConfirmPassword}>{showConfirmPassword ? "Hide" : "Show"}</button></div>
                   </>
                 )}
               </>
