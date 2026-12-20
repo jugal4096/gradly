@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import "./TesterOnlineResultSync.css";
 
 type TesterSubject = { name: string; credits: number; grade: string; courseCode?: string; electiveKind?: string | null; electiveSlotCode?: string; isCustom?: boolean; curriculumSubjectId?: string | null };
 type ResultGrade = { courseCode: string; grade: string; courseName?: string; courseNameSource?: "PDF" | "WEB_SEARCH"; credits?: number; useDefault?: boolean; isNewSubject?: boolean; titleAutoDetected?: boolean; courseCategory?: string; creditStatus?: string };

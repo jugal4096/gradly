@@ -1,7 +1,7 @@
 import "./StudentDashboardHome.css";
 
 type HomeResult = { id:string; semester:number; sgpa:number; credits:number; savedAt:string };
-type HomeProfile = { institutionName:string; programName:string; branchName:string; semester:string; scheme:string };
+type HomeProfile = { institutionName:string; programName:string; branchName:string; semester:string; scheme:string; admissionMode?:string; enrollment?:string };
 type Props = {
  firstName:string; isGuest:boolean; results:HomeResult[]; profile:HomeProfile;
  cgpaValue:number; cgpaCredits:number; totalProgrammeSemesters:number;
@@ -26,8 +26,11 @@ export default function StudentDashboardHome({firstName,isGuest,results,profile,
  const ordered=[...results].sort((a,b)=>a.semester-b.semester);
  const recent=ordered.slice(-6);
  const latest=recent.length?recent[recent.length-1]:null;
- const progress=Math.min(100,Math.round(results.length/Math.max(1,totalProgrammeSemesters)*100));
- const currentSemester=Number(profile.semester)||latest?.semester||1;
+ const isDse=/\bDSE\b|DIRECT\s+SECOND\s+YEAR|SECOND\s+YEAR\s+DIRECT/i.test(profile.admissionMode||"")||String(profile.enrollment||"").trim().toUpperCase().replace(/\s+/g,"")[4]==="S";
+ const firstDegreeSemester=isDse?3:1;
+ const currentSemester=Math.max(firstDegreeSemester,Number(profile.semester)||latest?.semester||firstDegreeSemester);
+ const completedSemesters=Math.max(0,Math.min(totalProgrammeSemesters,currentSemester-firstDegreeSemester));
+ const progress=Math.min(100,Math.round(completedSemesters/Math.max(1,totalProgrammeSemesters)*100));
  const maxSgpa=Math.max(10,...recent.map(row=>row.sgpa));
  return <div className="atlas-home">
   <section className="atlas-intro">
@@ -55,7 +58,7 @@ export default function StudentDashboardHome({firstName,isGuest,results,profile,
     <button onClick={()=>onNavigate("cgpa")}><small>CUMULATIVE GPA <b>↗</b></small><strong>{results.length?cgpaValue.toFixed(2):"—"}<span>/10</span></strong><i>{results.length?cgpaStanding:"Awaiting first saved result"}</i></button>
     <button onClick={()=>onNavigate("sgpa")}><small>LAST SEMESTER <b>↗</b></small><strong>{latest?latest.sgpa.toFixed(2):"—"}<span>/10</span></strong><i>{latest?"Semester "+latest.semester:"No saved SGPA yet"}</i></button>
     <button onClick={()=>onNavigate("credits")}><small>CREDITS EARNED <b>↗</b></small><strong>{cgpaCredits}<span>CR</span></strong><i>{homeCreditCaption}</i></button>
-    <button onClick={()=>onNavigate("tracker")}><small>DEGREE COMPLETION <b>↗</b></small><strong>{progress}<span>%</span></strong><i>{results.length} / {totalProgrammeSemesters} semesters recorded</i></button>
+    <button onClick={()=>onNavigate("tracker")}><small>DEGREE COMPLETION <b>↗</b></small><strong>{progress}<span>%</span></strong><i>{completedSemesters} / {totalProgrammeSemesters} semesters completed</i></button>
    </>}
   </section>}
   {!isGuest&&widgets.performance!==false&&<section className="atlas-performance">
@@ -65,7 +68,7 @@ export default function StudentDashboardHome({firstName,isGuest,results,profile,
      {recent.length?<div className="atlas-bars">{recent.map(row=><div className="atlas-bar-item" key={row.id}><strong>{row.sgpa.toFixed(2)}</strong><div className="atlas-bar-track"><i style={{height:Math.max(3,row.sgpa/maxSgpa*100)+"%"}}/></div><small>SEM {row.semester}</small></div>)}</div>:<div className="atlas-chart-empty"><span>—</span><p>Your semester scores will appear here after you save a result.</p><button onClick={()=>onNavigate("sgpa")}>Create first result ↗</button></div>}
      <div className="atlas-chart-scale"><span>0</span><span>5</span><span>10</span></div>
     </div>
-    <aside className="atlas-progress-note"><span>DEGREE PROGRESS</span><strong>{progress}<small>%</small></strong><div className="atlas-progress-line"><i style={{width:progress+"%"}}/></div><p>{results.length} of {totalProgrammeSemesters} semesters have a saved result. Every record makes your progress easier to understand.</p><button onClick={()=>onNavigate("credits")}>Review credit ledger <b>↗</b></button></aside>
+    <aside className="atlas-progress-note"><span>DEGREE PROGRESS</span><strong>{progress}<small>%</small></strong><div className="atlas-progress-line"><i style={{width:progress+"%"}}/></div><p>{completedSemesters} of {totalProgrammeSemesters} semesters completed. Semester {currentSemester} is currently in progress.</p><button onClick={()=>onNavigate("credits")}>Review credit ledger <b>↗</b></button></aside>
    </div>
   </section>}
   {widgets.toolkit!==false&&<section className="atlas-toolkit">

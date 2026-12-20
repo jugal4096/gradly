@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Point
 import { Navigate, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useAuth } from "../auth/AuthContext";
+import WorkspaceLoader from "../auth/WorkspaceLoader";
 import "./StudentPlatform.css";
 import StudentDashboardHome from "./StudentDashboardHome";
 import StudentSoundEffects from "./StudentSoundEffects";
@@ -1402,11 +1403,12 @@ export default function StudentPlatform() {
   const degreeCreditProgress=getDegreeCreditProgress(profile,savedSubjectsBySemester);
   const homeCreditCaption=nepCreditProgress ? "NEP degree credits earned" : degreeCreditProgress ? "New CBCS degree credits earned" : results.length ? "Credits across saved semesters" : "Save results to track credits";
   const programmeName=profile.programName.toLowerCase();
-  const totalProgrammeSemesters=programmeName.includes("mca")||programmeName.includes("m.tech")||programmeName.includes("mtech")?4:8;
+  const isPostgraduateProgramme=programmeName.includes("mca")||programmeName.includes("m.tech")||programmeName.includes("mtech");
+  const totalProgrammeSemesters=isPostgraduateProgramme?4:isDseAdmission(profile.admissionMode,profile.enrollment)?6:8;
   const dashboardWidgets=(()=>{try{return {metrics:true,performance:true,toolkit:true,records:true,identity:true,support:true,...JSON.parse(localStorage.getItem("gradly_dashboard_widgets")||"{}")};}catch{return {metrics:true,performance:true,toolkit:true,records:true,identity:true,support:true};}})();
 
   if (isGuest && !guestSessionReady) return <GuestOnboarding onComplete={() => setGuestSessionReady(true)} />;
-  if (!isGuest && user && !profileCheckComplete) return <div className="route-loading" role="status">Restoring your Gradly workspace…</div>;
+  if (!isGuest && user && !profileCheckComplete) return <WorkspaceLoader message="Loading your academic workspace" />;
   if (onboarding && !isGuest) return <Navigate to="/academic-setup" replace />;
 
   return <div className={"sp-shell sp-redesign-shell "+(isGuest?"sp-guest-mode":"sp-user-mode")+(theme==="dark"?" sp-dark-theme":"")} style={{fontFamily:`"${fontFamily}", sans-serif`,fontSize:`${textSize}px`}}>
@@ -1582,7 +1584,7 @@ export default function StudentPlatform() {
 {section==="settings"&&<SettingsCenter profile={profile} user={user} api={API} isGuest={isGuest} themeMode={themeMode} setThemeMode={setThemeMode} fontFamily={fontFamily} setFontFamily={setFontFamily} textSize={textSize} setTextSize={setTextSize} onDeleteAccount={deleteStudentAccount} deletingAccount={deletingAccount}/>}
 
 {section==="joinTeam"&&<JoinGradlyTeam/>}
-{section==="downloadApp"&&<><SectionTitle kicker="GRADLY ON YOUR DEVICES" title="Download Gradly" copy="Take your academic workspace with you. The Gradly application package will be available here soon."/><Card className="sp-coming-soon-card"><div className="sp-coming-soon-icon">↓</div><span className="sp-coming-soon-label">APPLICATION COMING SOON</span><h2>Gradly, wherever you go.</h2><p>We’re preparing the official app distribution link. Check back here for the verified download.</p><div className="sp-coming-soon-foot">OFFICIAL GRADLY APPLICATION · DOWNLOAD LINK PENDING</div></Card></>}
+{section==="downloadApp"&&<><SectionTitle kicker="GRADLY ON YOUR DEVICES" title="Download Gradly" copy="Take your academic workspace with you. Download the Android app directly from the official Gradly release."/><Card className="sp-coming-soon-card"><div className="sp-coming-soon-icon">↓</div><span className="sp-coming-soon-label">ANDROID APP · AVAILABLE NOW</span><h2>Gradly, wherever you go.</h2><p>Get the Gradly Android application package. After downloading, open the APK on your phone and follow Android’s installation prompts.</p><a className="sp-primary" href="https://github.com/jugal4096/gradly/releases/download/v2.0.0/gradly-v1.0.0-8.apk" target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",textDecoration:"none",marginTop:16}}>↓ Download Gradly APK</a><div className="sp-coming-soon-foot">OFFICIAL GRADLY APPLICATION · ANDROID APK</div></Card></>}
       </div>
       <footer className="sp-footer"><span>© {new Date().getFullYear()} Gradly</span><span>CALCULATE · UNDERSTAND · PLAN</span><span>Built for your next chapter ✦</span></footer>
     </main>

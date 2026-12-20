@@ -1,0 +1,32 @@
+.gradly-workspace-loader{--loader-ink:#18243a;--loader-muted:#718096;position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;padding:24px;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.98) 0%,rgba(247,250,255,.98) 48%,#edf3fc 100%);color:var(--loader-ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.gradly-loader-card{position:relative;z-index:2;width:min(100%,430px);padding:34px 34px 30px;border:1px solid rgba(208,220,239,.85);border-radius:28px;background:rgba(255,255,255,.88);box-shadow:0 24px 80px rgba(44,72,117,.12),0 4px 16px rgba(44,72,117,.05);text-align:center;backdrop-filter:blur(18px);animation:gradly-loader-enter .55s cubic-bezier(.2,.8,.2,1) both}
+.gradly-loader-brand{display:flex;align-items:center;justify-content:center;gap:10px}
+.gradly-loader-mark{display:grid;width:42px;height:42px;place-items:center;border-radius:14px;background:linear-gradient(145deg,#2563eb,#1646a8);color:white;box-shadow:0 7px 16px rgba(37,99,235,.24)}
+.gradly-loader-mark svg{width:31px;height:31px}
+.gradly-loader-wordmark{color:#18243a;font-size:25px;font-weight:850;letter-spacing:-1.5px;line-height:1}
+.gradly-loader-wordmark>span{color:#2563eb}
+.gradly-loader-wordmark small{display:block;margin-top:5px;color:#8794a8;font-size:8px;font-weight:800;letter-spacing:2px}
+.gradly-loader-visual{position:relative;display:grid;width:142px;height:142px;margin:28px auto 20px;place-items:center}
+.gradly-loader-ring{position:absolute;inset:7px;border:1px solid rgba(59,130,246,.18);border-radius:50%}
+.gradly-loader-ring-back{inset:0;border:1px dashed rgba(59,130,246,.38);animation:gradly-loader-spin 16s linear infinite}
+.gradly-loader-ring-front{inset:17px;border:2px solid transparent;border-top-color:#3b82f6;border-right-color:#93c5fd;animation:gradly-loader-spin 2.4s linear infinite reverse}
+.gradly-loader-core{display:grid;width:76px;height:76px;place-items:center;border:1px solid #e2eaf8;border-radius:24px;background:linear-gradient(145deg,#fff,#edf4ff);color:#2563eb;box-shadow:0 12px 28px rgba(37,99,235,.13);animation:gradly-loader-float 2.8s ease-in-out infinite}
+.gradly-loader-core svg{width:48px;height:48px}
+.gradly-loader-spark{position:absolute;width:8px;height:8px;border-radius:3px;background:#f5bd43;box-shadow:0 0 0 5px rgba(245,189,67,.13);animation:gradly-loader-twinkle 1.8s ease-in-out infinite}
+.gradly-loader-spark-one{top:17px;right:18px}.gradly-loader-spark-two{bottom:22px;left:12px;width:6px;height:6px;background:#60a5fa;animation-delay:.7s}
+.gradly-loader-eyebrow{color:#4d78b8;font-size:9px;font-weight:850;letter-spacing:2.1px}
+.gradly-loader-card h1{margin:10px 0 8px;color:#1b2940;font-size:clamp(21px,5vw,25px);font-weight:780;letter-spacing:-.7px}
+.gradly-loader-ellipsis{display:inline-block;width:18px;text-align:left;animation:gradly-loader-dots 1.2s steps(4,end) infinite}
+.gradly-loader-card p{margin:0;color:var(--loader-muted);font-size:13px;line-height:1.6}
+.gradly-loader-progress{height:5px;margin:25px 0 17px;overflow:hidden;border-radius:99px;background:#e9eff8}
+.gradly-loader-progress span{display:block;width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,#2563eb,#60a5fa,#f3c45d);animation:gradly-loader-progress 1.65s ease-in-out infinite}
+.gradly-loader-foot{display:flex;align-items:center;justify-content:center;gap:8px;color:#8b98aa;font-size:9px;font-weight:800;letter-spacing:1.3px}
+.gradly-loader-pulse{width:7px;height:7px;border-radius:50%;background:#22b981;box-shadow:0 0 0 4px rgba(34,185,129,.12);animation:gradly-loader-pulse 1.5s ease-out infinite}
+.gradly-loader-orbit{position:absolute;width:440px;height:440px;border:1px solid rgba(93,139,207,.09);border-radius:50%;pointer-events:none}
+.gradly-loader-orbit-one{transform:translate(-38%,-20%)}.gradly-loader-orbit-two{width:660px;height:660px;transform:translate(35%,24%)}
+.gradly-loader-decoration{position:absolute;bottom:27px;color:#a1aec0;font-size:8px;font-weight:800;letter-spacing:2px}
+.gradly-loader-decoration-left{left:30px}.gradly-loader-decoration-right{right:30px}
+@keyframes gradly-loader-spin{to{transform:rotate(360deg)}}@keyframes gradly-loader-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}@keyframes gradly-loader-twinkle{0%,100%{transform:scale(.75);opacity:.55}50%{transform:scale(1.15);opacity:1}}@keyframes gradly-loader-dots{0%{opacity:0}50%{opacity:1}100%{opacity:0}}@keyframes gradly-loader-progress{0%{transform:translateX(-120%)}100%{transform:translateX(270%)}}@keyframes gradly-loader-pulse{0%{box-shadow:0 0 0 0 rgba(34,185,129,.28)}100%{box-shadow:0 0 0 7px rgba(34,185,129,0)}}@keyframes gradly-loader-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:520px){.gradly-loader-card{padding:28px 21px 25px;border-radius:23px}.gradly-loader-decoration{display:none}.gradly-loader-visual{margin-top:25px}}
+@media(prefers-reduced-motion:reduce){.gradly-workspace-loader *{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+@media(prefers-color-scheme:dark){.gradly-workspace-loader{background:radial-gradient(ellipse at 50% 42%,#1c2a42 0%,#111b2d 58%,#0b1220 100%);color:#edf4ff}.gradly-loader-card{border-color:rgba(113,143,188,.2);background:rgba(23,36,57,.92);box-shadow:0 24px 80px rgba(0,0,0,.28)}.gradly-loader-wordmark,.gradly-loader-card h1{color:#f2f6ff}.gradly-loader-wordmark small,.gradly-loader-card p{color:#a6b5ca}.gradly-loader-core{border-color:#344766;background:linear-gradient(145deg,#243754,#182941)}.gradly-loader-progress{background:#33445e}.gradly-loader-foot,.gradly-loader-decoration{color:#91a2ba}}
