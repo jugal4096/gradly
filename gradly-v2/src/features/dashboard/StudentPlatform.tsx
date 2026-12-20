@@ -1403,7 +1403,8 @@ export default function StudentPlatform() {
   const degreeCreditProgress=getDegreeCreditProgress(profile,savedSubjectsBySemester);
   const homeCreditCaption=nepCreditProgress ? "NEP degree credits earned" : degreeCreditProgress ? "New CBCS degree credits earned" : results.length ? "Credits across saved semesters" : "Save results to track credits";
   const programmeName=profile.programName.toLowerCase();
-  const totalProgrammeSemesters=programmeName.includes("mca")||programmeName.includes("m.tech")||programmeName.includes("mtech")?4:8;
+  const isPostgraduateProgramme=programmeName.includes("mca")||programmeName.includes("m.tech")||programmeName.includes("mtech");
+  const totalProgrammeSemesters=isPostgraduateProgramme?4:isDseAdmission(profile.admissionMode,profile.enrollment)?6:8;
   const dashboardWidgets=(()=>{try{return {metrics:true,performance:true,toolkit:true,records:true,identity:true,support:true,...JSON.parse(localStorage.getItem("gradly_dashboard_widgets")||"{}")};}catch{return {metrics:true,performance:true,toolkit:true,records:true,identity:true,support:true};}})();
 
   if (isGuest && !guestSessionReady) return <GuestOnboarding onComplete={() => setGuestSessionReady(true)} />;
