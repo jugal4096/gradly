@@ -8,7 +8,6 @@ import adminRoutes from "./modules/admin/admin.routes";
 import superAdminRoutes from "./modules/super-admin/superAdmin.routes";
 import authRoutes from "./modules/auth/auth.routes";
 import studentRoutes from "./modules/student/student.routes";
-import guestRoutes from "./modules/guest/guest.routes";
 import testerRoutes from "./modules/tester/tester.routes";
 import testerManagementRoutes from "./modules/tester/tester-management.routes";
 
@@ -74,17 +73,9 @@ app.use("/api/auth", authRoutes);
 
 app.use("/api/student", studentRoutes);
 
-/* =========================================================
-   GUEST
-   ========================================================= */
-
-app.use("/api/guest", guestRoutes);
-
-// Tester endpoints are isolated from student, guest and administrator routes.
+// Tester endpoints are isolated from student and administrator routes.
 app.use("/api/tester", testerRoutes);
 app.use("/api/super-admin/testers", testerManagementRoutes);
-
-/* Guest Mode intentionally exposes generic calculators only; legacy semester-based guest routes are disabled. */
 
 /* =========================================================
    ADMIN APPLICATIONS

@@ -9,13 +9,13 @@ interface ProtectedRouteProps {
 }
 
 export default function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { user, isGuest, loading } = useAuth();
+  const { user, loading } = useAuth();
 
   if (loading) {
     return <WorkspaceLoader />;
   }
 
-  if (!user && !isGuest) {
+  if (!user) {
     return <Navigate to="/" replace />;
   }
 
