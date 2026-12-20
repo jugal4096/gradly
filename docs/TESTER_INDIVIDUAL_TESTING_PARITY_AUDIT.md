@@ -41,4 +41,14 @@ The **Tester Mode → Individual Testing** workspace should match the normal Gra
 
 ## Important status
 
-This commit records the source-code audit and parity requirements only. It does **not** claim that UI or feature parity has been implemented. The next implementation step is to consolidate shared presentation/feature components while retaining the tester-specific isolated data adapter.
+## Implementation update — initial visual parity
+
+- The tester workspace now imports the same `StudentPlatform.css` visual system used by the normal student platform. Tester-specific styles remain available for tester identity and isolated-session controls.
+- The signed-in/individual-testing dashboard now renders the shared `StudentDashboardHome` component used by normal Gradly, with tester-safe callbacks for sign-in and grievance actions.
+- The tester identity, session-scoped storage adapter, and change-identity/exit controls were not replaced by normal student authentication or storage.
+
+## Remaining work (not yet complete)
+
+- The rest of `TesterStudentPlatform.tsx` is still a separate implementation. Navigation composition, academic profile/management, settings, Join Gradly Team, Download App, sound controls, events, and other sections still need a deliberate feature-by-feature parity pass.
+- The normal student stylesheet and shared dashboard are imported across the two app folders. Verify that the `gradly-ecosystem` Vite build permits these cross-package imports; run both app builds before merging.
+- This branch is an implementation-in-progress, not a claim of full UI/feature parity. Do not merge to `main` until the remaining checklist is completed and both builds pass.
