@@ -22,6 +22,7 @@ import {
   type User as FirebaseUser,
 } from "firebase/auth";
 
+import { FirebaseError } from "firebase/app";
 import { auth } from "../../config/firebase";
 
 interface AuthContextType {
@@ -255,7 +256,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       const code = (error as { code?: string })?.code;
       if (code === "auth/account-exists-with-different-credential") {
-        pendingGoogleCredential = GoogleAuthProvider.credentialFromError(error);
+        pendingGoogleCredential = error instanceof FirebaseError
+          ? GoogleAuthProvider.credentialFromError(error)
+          : null;
         pendingGoogleEmail = String((error as { customData?: { email?: string } })?.customData?.email || "");
         throw error;
       }
