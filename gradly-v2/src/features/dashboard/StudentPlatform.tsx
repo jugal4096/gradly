@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Point
 import { Navigate, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useAuth } from "../auth/AuthContext";
+import WorkspaceLoader from "../auth/WorkspaceLoader";
 import "./StudentPlatform.css";
 import StudentDashboardHome from "./StudentDashboardHome";
 import StudentSoundEffects from "./StudentSoundEffects";
@@ -1406,7 +1407,7 @@ export default function StudentPlatform() {
   const dashboardWidgets=(()=>{try{return {metrics:true,performance:true,toolkit:true,records:true,identity:true,support:true,...JSON.parse(localStorage.getItem("gradly_dashboard_widgets")||"{}")};}catch{return {metrics:true,performance:true,toolkit:true,records:true,identity:true,support:true};}})();
 
   if (isGuest && !guestSessionReady) return <GuestOnboarding onComplete={() => setGuestSessionReady(true)} />;
-  if (!isGuest && user && !profileCheckComplete) return <div className="route-loading" role="status">Restoring your Gradly workspace…</div>;
+  if (!isGuest && user && !profileCheckComplete) return <WorkspaceLoader message="Loading your academic workspace" />;
   if (onboarding && !isGuest) return <Navigate to="/academic-setup" replace />;
 
   return <div className={"sp-shell sp-redesign-shell "+(isGuest?"sp-guest-mode":"sp-user-mode")+(theme==="dark"?" sp-dark-theme":"")} style={{fontFamily:`"${fontFamily}", sans-serif`,fontSize:`${textSize}px`}}>
