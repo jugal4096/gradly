@@ -1401,7 +1401,8 @@ export default function TesterStudentPlatform({ onExit, onChangeIdentity }: { on
   const nepCreditProgress=getNepCreditProgress(profile,savedSubjectsBySemester);
   const degreeCreditProgress=getDegreeCreditProgress(profile,savedSubjectsBySemester);
   const programmeName=profile.programName.toLowerCase();
-  const totalProgrammeSemesters=programmeName.includes("mca")||programmeName.includes("m.tech")||programmeName.includes("mtech")?4:8;
+  const isPostgraduateProgramme=programmeName.includes("mca")||programmeName.includes("m.tech")||programmeName.includes("mtech");
+  const totalProgrammeSemesters=isPostgraduateProgramme?4:isDseAdmission(profile.admissionMode,profile.enrollment)?6:8;
 
   if (onboarding && !isTester) return null;
 
