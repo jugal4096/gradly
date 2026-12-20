@@ -1,0 +1,56 @@
+import bcrypt from "bcrypt";
+import { randomInt } from "node:crypto";
+import { pool } from "../../config/database";
+import { sendBrevoTransactionalEmail } from "./brevo-email.service";
+
+export async function sendSignupOtp(email: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const existing = await pool.query(
+    "SELECT 1 FROM public.email_signup_otps WHERE email = $1 AND sent_at > NOW() - INTERVAL '60 seconds'",
+    [normalizedEmail]
+  );
+  if (existing.rowCount) {
+    throw Object.assign(new Error("Please wait 60 seconds before requesting another OTP."), { status: 429 });
+  }
+
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const codeHash = await bcrypt.hash(code, 10);
+  await pool.query(
+    `INSERT INTO public.email_signup_otps (email, code_hash, expires_at, attempts, sent_at, verified_at)
+     VALUES ($1, $2, NOW() + INTERVAL '10 minutes', 0, NOW(), NULL)
+     ON CONFLICT (email) DO UPDATE SET code_hash = EXCLUDED.code_hash,
+       expires_at = EXCLUDED.expires_at, attempts = 0, sent_at = NOW(), verified_at = NULL`,
+    [normalizedEmail, codeHash]
+  );
+
+  await sendBrevoTransactionalEmail({
+    to: normalizedEmail,
+    subject: "Your Gradly verification code",
+    text: `Your Gradly verification code is ${code}. It expires in 10 minutes. If you did not request this code, ignore this email.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:28px;color:#202944"><h2 style="margin-bottom:8px">Verify your email</h2><p>Use this one-time code to create your Gradly account.</p><div style="font-size:32px;font-weight:800;letter-spacing:9px;padding:18px;background:#f3f5ff;border-radius:12px;text-align:center">${code}</div><p>This code expires in <b>10 minutes</b>. Never share it with anyone.</p><p style="color:#7b859b">Gradly · Your academic world, in one place.</p></div>`,
+  });
+}
+
+export async function verifySignupOtp(email: string, code: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const result = await pool.query(
+    "SELECT code_hash, expires_at, attempts FROM public.email_signup_otps WHERE email = $1",
+    [normalizedEmail]
+  );
+  const row = result.rows[0];
+  if (!row || new Date(row.expires_at).getTime() <= Date.now()) {
+    throw Object.assign(new Error("That OTP has expired. Request a new code."), { status: 400 });
+  }
+  if (Number(row.attempts) >= 5) {
+    throw Object.assign(new Error("Too many incorrect attempts. Request a new OTP."), { status: 429 });
+  }
+  const matches = await bcrypt.compare(code, row.code_hash);
+  if (!matches) {
+    await pool.query("UPDATE public.email_signup_otps SET attempts = attempts + 1 WHERE email = $1", [normalizedEmail]);
+    throw Object.assign(new Error("Incorrect OTP. Please check the code and try again."), { status: 400 });
+  }
+  await pool.query(
+    "UPDATE public.email_signup_otps SET verified_at = NOW() WHERE email = $1",
+    [normalizedEmail]
+  );
+}

@@ -24,6 +24,13 @@ export async function syncAuthUser(
       });
     }
 
+    if (req.firebaseUser.emailVerified !== true) {
+      return res.status(403).json({
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Verify your email before accessing Gradly.",
+      });
+    }
+
     const user = await synchronizeUser(uid, email, name);
 
     if (user && user.active !== true) {
