@@ -68,6 +68,10 @@ export default function LoginPage() {
     } catch (loginError) {
       console.error(loginError);
       const code = (loginError as { code?: string })?.code;
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        // The user intentionally closed the Google sign-in window; keep the login page quiet.
+        return;
+      }
       if (code === "auth/account-exists-with-different-credential") {
         const googleEmail = String((loginError as { customData?: { email?: string } })?.customData?.email || "");
         if (googleEmail) setEmail(googleEmail);
