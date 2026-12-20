@@ -26,7 +26,7 @@ export default function StudentDashboardHome({firstName,isGuest,results,profile,
  const ordered=[...results].sort((a,b)=>a.semester-b.semester);
  const recent=ordered.slice(-6);
  const latest=recent.length?recent[recent.length-1]:null;
- const isDse=/\\bDSE\\b|DIRECT\\s+SECOND\\s+YEAR|SECOND\\s+YEAR\\s+DIRECT/i.test(profile.admissionMode||"")||String(profile.enrollment||"").trim().toUpperCase().replace(/\\s+/g,"")[4]==="S";
+ const isDse=/\bDSE\b|DIRECT\s+SECOND\s+YEAR|SECOND\s+YEAR\s+DIRECT/i.test(profile.admissionMode||"")||String(profile.enrollment||"").trim().toUpperCase().replace(/\s+/g,"")[4]==="S";
  const firstDegreeSemester=isDse?3:1;
  const currentSemester=Math.max(firstDegreeSemester,Number(profile.semester)||latest?.semester||firstDegreeSemester);
  const completedSemesters=Math.max(0,Math.min(totalProgrammeSemesters,currentSemester-firstDegreeSemester));
