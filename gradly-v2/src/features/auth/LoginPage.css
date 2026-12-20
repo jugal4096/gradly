@@ -201,6 +201,25 @@
   transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
 .gradly-login .entry-input::placeholder { color: #a6afc1; font-weight: 500; }
+
+.gradly-login .entry-password-wrap { position: relative; width: 100%; }
+.gradly-login .entry-password-wrap .entry-input { padding-right: 62px; }
+.gradly-login .entry-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  padding: 5px 2px;
+  border: 0;
+  background: transparent;
+  color: #5868ce;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+}
+.gradly-login .entry-password-toggle:hover { color: #3546b7; text-decoration: underline; }
+.gradly-login .entry-password-toggle:focus-visible { outline: 2px solid rgba(91, 105, 220, .45); outline-offset: 3px; border-radius: 4px; }
+
 .gradly-login .entry-input:focus {
   border-color: #8b96e8;
   background: #fff;
