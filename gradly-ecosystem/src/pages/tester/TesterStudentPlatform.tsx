@@ -6,8 +6,8 @@ import HomeDashboardBoost from "./TesterHomeDashboardBoost";
 import TesterOnlineResultSync from "./TesterOnlineResultSync";
 import "./TesterOnlineResultSync.css";
 // Reuse the normal student workspace presentation so both modes share the same visual system.
-import "../../../gradly-v2/src/features/dashboard/StudentPlatform.css";
-import StudentDashboardHome from "../../../gradly-v2/src/features/dashboard/StudentDashboardHome";
+import "../../../../gradly-v2/src/features/dashboard/StudentPlatform.css";
+import StudentDashboardHome from "../../../../gradly-v2/src/features/dashboard/StudentDashboardHome";
 
 type Section = "home" | "sgpa" | "sgpaWhatIf" | "sgpaPlanner" | "tracker" | "cgpa" | "cgpaWhatIf" | "planner" | "cgpaTracker" | "community" | "events" | "assistant" | "aiStudyPlanner" | "profile" | "academicManagement" | "settings" | "credits";
 type Profile = { institutionId: string; institutionName: string; programId: string; programName: string; branchId: string; branchName: string; curriculumId: string; semester: string; enrollment: string; admissionYear: string; admissionMode: string; admissionNumber: string; scheme: string };
