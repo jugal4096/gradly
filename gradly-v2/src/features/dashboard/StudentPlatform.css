@@ -6806,3 +6806,26 @@
   outline:3px solid rgba(147,180,255,.55)!important;
   outline-offset:3px!important;
 }
+
+/* Account deletion confirmation */
+.sp-delete-confirm-backdrop{z-index:80;background:rgba(5,4,13,.76);backdrop-filter:blur(10px);padding:20px}
+.sp-modal.sp-delete-confirm{width:min(440px,100%);max-height:calc(100dvh - 40px);overflow:auto;padding:28px;background:linear-gradient(155deg,#211a36 0%,#151226 72%);border:1px solid rgba(248,113,113,.24);border-radius:22px;box-shadow:0 28px 100px rgba(0,0,0,.55);text-align:left}
+.sp-delete-confirm-mark{width:46px;height:46px;display:grid;place-items:center;margin-bottom:20px;border-radius:15px;background:rgba(248,83,102,.12);border:1px solid rgba(248,113,113,.25)}
+.sp-delete-confirm-mark span{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#f87171;color:#210b13;font:800 15px/1 Manrope,sans-serif}
+.sp-delete-confirm-copy .sp-kicker{color:#f29aa5;letter-spacing:.14em;font-size:9px;font-weight:800}
+.sp-delete-confirm-copy h2{margin:9px 0 9px;color:#fff;font:800 23px/1.2 Manrope,sans-serif;letter-spacing:-.035em}
+.sp-delete-confirm-copy p{margin:0;color:#b8b1c9;font-size:12px;line-height:1.7}
+.sp-delete-confirm-detail{display:flex;align-items:flex-start;gap:10px;margin-top:20px;padding:13px 14px;border:1px solid rgba(171,151,219,.17);border-radius:13px;background:rgba(255,255,255,.035)}
+.sp-delete-confirm-detail-icon{flex:0 0 18px;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:rgba(167,139,250,.16);color:#c4b5fd;font:700 11px Manrope,sans-serif}
+.sp-delete-confirm-detail p{margin:0;color:#a9a1bc;font-size:10px;line-height:1.65}
+.sp-delete-confirm-detail a{color:#c4b5fd;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+.sp-delete-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.sp-delete-confirm-actions button{min-height:43px;padding:0 13px;border-radius:11px;font:700 11px Manrope,sans-serif;cursor:pointer;transition:transform .16s ease,background .16s ease,border-color .16s ease}
+.sp-delete-confirm-actions button:hover:not(:disabled){transform:translateY(-1px)}
+.sp-delete-confirm-actions button:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}
+.sp-delete-confirm-actions button:disabled{opacity:.6;cursor:not-allowed}
+.sp-delete-cancel{background:rgba(255,255,255,.045);border:1px solid rgba(196,181,253,.2);color:#ddd6ee}
+.sp-delete-cancel:hover:not(:disabled){background:rgba(255,255,255,.09)}
+.sp-delete-commit{background:linear-gradient(135deg,#ef6677,#d9435d);border:1px solid #f17b89;color:#fff;box-shadow:0 7px 18px rgba(217,67,93,.2)}
+.sp-delete-commit:hover:not(:disabled){background:linear-gradient(135deg,#f27a88,#e34d67)}
+@media(max-width:480px){.sp-modal.sp-delete-confirm{padding:23px 20px;border-radius:19px}.sp-delete-confirm-copy h2{font-size:21px}.sp-delete-confirm-actions{grid-template-columns:1fr}.sp-delete-confirm-actions button{min-height:45px}}
